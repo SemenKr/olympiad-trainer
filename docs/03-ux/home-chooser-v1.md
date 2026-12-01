@@ -76,3 +76,7 @@ native keyboard jumps and deferred storage/progress fixtures. It compares
 both lists across readiness, loading, retry and refresh, including retained
 node identity, displacement, overflow and text clipping. The design keeps
 the visual conventions of the existing desktop and mobile Figma frames.
+
+## Ordinary Practice length
+
+The chooser includes a secondary “Обычная тренировка” link. On the Practice route, verified unfinished work takes precedence. With storage ready and nothing to resume, a native radio group offers 3, 5 or 10 tasks, with 5 selected. One “Начать тренировку” button starts the chosen plan. The learner can finish early. On small screens the options stack, and wider screens place them in one row. The form uses the chooser's heading, control sizing and focus conventions.

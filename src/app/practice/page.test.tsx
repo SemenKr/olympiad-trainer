@@ -71,7 +71,10 @@ import PracticePage from "./page";
 import TransferPracticePage from "./transfer/page";
 import PackPracticePage from "./pack/page";
 import { readServerNextUsefulProblem } from "../../app/progress/actions";
-import { PRACTICE_PACKS } from "../../modules/practice/application/completed-practice-episode";
+import {
+  CORE_PLAN_V1_PROBLEM_IDS,
+  PRACTICE_PACKS,
+} from "../../modules/practice/application/completed-practice-episode";
 
 const sessionId = "00000000-0000-4000-8000-000000000001";
 let container: HTMLDivElement;
@@ -124,6 +127,85 @@ async function mountPractice(
     root.render(<PracticeSession {...props} />);
   });
 }
+
+describe("ordinary Practice length entry", () => {
+  function startButton() {
+    return [...container.querySelectorAll("button")].find(
+      (button) => button.textContent === "Начать тренировку",
+    )!;
+  }
+
+  it.each([3, 5, 10])(
+    "starts %i tasks only once after explicit submit",
+    async (length) => {
+      await mountPractice();
+      expect(
+        container.querySelector<HTMLInputElement>("input[type=radio]:checked")
+          ?.value,
+      ).toBe("5");
+      expect(localStorage.getItem(PRACTICE_SESSION_STORAGE_KEY)).toBeNull();
+
+      if (length !== 5)
+        await act(async () =>
+          container
+            .querySelector<HTMLInputElement>(`input[value="${length}"]`)!
+            .click(),
+        );
+      const button = startButton();
+      await act(async () => {
+        button.click();
+        button.click();
+      });
+      expect(container.textContent).toContain(`Задача 1 из ${length}`);
+      const snapshot = validatePracticeSessionSnapshot(
+        JSON.parse(localStorage.getItem(PRACTICE_SESSION_STORAGE_KEY)!),
+      );
+      const problemIds = CORE_PLAN_V1_PROBLEM_IDS.slice(0, length);
+      expect(snapshot).toMatchObject({
+        problemIds,
+        plan: { version: 1, problemIds },
+        activeProblemIndex: 0,
+      });
+      expect(container.querySelector('input[type="radio"]')).toBeNull();
+      const raw = localStorage.getItem(PRACTICE_SESSION_STORAGE_KEY);
+      await mountPractice();
+      expect(localStorage.getItem(PRACTICE_SESSION_STORAGE_KEY)).toBe(raw);
+    },
+  );
+
+  it("resumes a draft written after length selection became available", async () => {
+    await mountPractice();
+    expect(startButton()).toBeDefined();
+    const raw = JSON.stringify({
+      sessionId,
+      problemIds: CORE_PLAN_V1_PROBLEM_IDS.slice(0, 3),
+      activeProblemIndex: 0,
+      completedResults: [],
+      activePractice: startPractice(),
+      rawAnswer: "17",
+    });
+    localStorage.setItem(PRACTICE_SESSION_STORAGE_KEY, raw);
+    await act(async () => startButton().click());
+    expect(container.textContent).toContain("Задача 1 из 3");
+    expect(
+      container.querySelector<HTMLInputElement>('input[inputmode="numeric"]')
+        ?.value,
+    ).toBe("17");
+    expect(localStorage.getItem(PRACTICE_SESSION_STORAGE_KEY)).toBe(raw);
+  });
+
+  it("keeps the selector closed while a Finish request cannot be reconciled", async () => {
+    const key = "olympiad-trainer:practice-server-finish-request";
+    localStorage.setItem(key, "unresolved");
+    await mountPractice();
+    expect(startButton()).toBeUndefined();
+    expect(container.textContent).toContain(
+      "Не удалось проверить сохранённую тренировку.",
+    );
+    expect(localStorage.getItem(key)).toBe("unresolved");
+    expect(localStorage.getItem(PRACTICE_SESSION_STORAGE_KEY)).toBeNull();
+  });
+});
 
 function savedTransfer(
   problemId: "brothers-ages-products" | "parrots-guaranteed-colors",

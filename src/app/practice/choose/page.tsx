@@ -58,6 +58,9 @@ export default function ChoosePracticePage() {
         <p className={styles.eyebrow}>5 КЛАСС · МАТЕМАТИКА</p>
         <h1>Выбери тренировку</h1>
         <p>Не знаешь, с чего начать? Попробуй наборы пути по порядку.</p>
+        <Link className={styles["text-link"]} href="/practice">
+          Обычная тренировка
+        </Link>
       </header>
       <nav aria-label="Разделы каталога" className={styles["catalog-nav"]}>
         <a className={styles.secondary} href={`#${PATH_SECTION}`}>

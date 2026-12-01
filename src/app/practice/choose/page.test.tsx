@@ -48,6 +48,11 @@ afterEach(() => {
 });
 
 function catalog(container: HTMLElement) {
+  expect(
+    [...container.querySelectorAll('a[href="/practice"]')].some(
+      (link) => link.textContent === "Обычная тренировка",
+    ),
+  ).toBe(true);
   const cards = [...container.querySelectorAll("article")];
   expect(cards).toHaveLength(32);
   const additional = PRACTICE_PACKS.filter(

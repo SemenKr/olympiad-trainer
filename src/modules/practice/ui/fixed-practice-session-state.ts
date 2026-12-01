@@ -7,6 +7,7 @@ import {
 } from "./two-problem-session-state";
 import {
   CORE_EPISODE_PROBLEM_IDS,
+  CORE_PLAN_V1_PROBLEM_IDS,
   packProblemIds,
   type CorePracticePlan,
   type PackId,
@@ -82,6 +83,20 @@ export function startPracticeSession(): PracticeSessionState {
     sessionId: crypto.randomUUID(),
     activeProblemIndex: 0,
     completedResults: [],
+  };
+}
+
+export const CORE_PRACTICE_LENGTHS = [3, 5, 10] as const;
+export type CorePracticeLength = (typeof CORE_PRACTICE_LENGTHS)[number];
+
+export function startCorePracticeSession(
+  length: CorePracticeLength,
+): PracticeSessionState {
+  const problemIds = CORE_PLAN_V1_PROBLEM_IDS.slice(0, length);
+  return {
+    ...startPracticeSession(),
+    problemIds,
+    plan: { version: 1, problemIds },
   };
 }
 
