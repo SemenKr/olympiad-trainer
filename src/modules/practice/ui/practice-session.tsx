@@ -7,6 +7,7 @@ import {
 } from "../../learner/local-ownership";
 
 import Link from "next/link";
+import { HomeNavigation } from "../../../app/home-navigation";
 import { KnowledgeSupport } from "../../knowledge-support/ui/knowledge-support";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
@@ -105,7 +106,9 @@ import {
   isPracticeProblemSkipAvailable,
   requestPracticeSkip,
   skipFinalPracticeSession,
-  startPracticeSession,
+  startCorePracticeSession,
+  CORE_PRACTICE_LENGTHS,
+  type CorePracticeLength,
   startPackPracticeSession,
   startAdaptivePracticeSession,
   isFixedPracticeSession,
@@ -377,6 +380,53 @@ export async function finishPracticeSessionAndNavigate(
   }
 }
 
+function PracticeLengthSelector({
+  onStart,
+}: {
+  onStart: (length: CorePracticeLength) => void;
+}) {
+  const [length, setLength] = useState<CorePracticeLength>(5);
+  return (
+    <main className={navigationStyles.chooser}>
+      <HomeNavigation current="Тренировка" />
+      <header className={navigationStyles.introduction}>
+        <h1>Тренировка</h1>
+        <p>Выбери, сколько задач хочешь решить. Можно закончить раньше.</p>
+      </header>
+      <form
+        className={styles["length-form"]}
+        onSubmit={(event) => {
+          event.preventDefault();
+          onStart(length);
+        }}
+      >
+        <fieldset>
+          <legend>Сколько задач?</legend>
+          <div className={styles["length-options"]}>
+            {CORE_PRACTICE_LENGTHS.map((option) => (
+              <label key={option}>
+                <input
+                  type="radio"
+                  name="practice-length"
+                  value={option}
+                  checked={length === option}
+                  onChange={() => setLength(option)}
+                />
+                <span>
+                  {option} {option === 3 ? "задачи" : "задач"}
+                </span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+        <button className={navigationStyles.primary} type="submit">
+          Начать тренировку
+        </button>
+      </form>
+    </main>
+  );
+}
+
 export function PracticeSession({
   problems,
   packs,
@@ -415,6 +465,9 @@ export function PracticeSession({
   const [packUnavailable, setPackUnavailable] = useState(false);
   const [reviewUnavailable, setReviewUnavailable] = useState(false);
   const [restoreRetry, setRestoreRetry] = useState(0);
+  const [chooseLength, setChooseLength] = useState(false);
+  const [requestedLength, setRequestedLength] =
+    useState<CorePracticeLength | null>(null);
   const [focusNextProblem, setFocusNextProblem] = useState(false);
   const restoreHeadingRef = useRef<HTMLHeadingElement>(null);
   const unavailableHeadingRef = useRef<HTMLHeadingElement>(null);
@@ -460,6 +513,10 @@ export function PracticeSession({
             setLoaded({ session: snapshot });
             return;
           }
+          if (!snapshot && startMode === "core" && requestedLength === null) {
+            setChooseLength(true);
+            return;
+          }
           if (!snapshot && startMode === "transfer") {
             await ensureServerProgressImported(learnerStorage);
             const recommendation = await readServerNextUsefulProblem();
@@ -492,7 +549,7 @@ export function PracticeSession({
               ? startAdaptivePracticeSession(startTransferProblemId)
               : startMode === "pack"
                 ? startPackPracticeSession(startPackId)
-                : startPracticeSession();
+                : startCorePracticeSession(requestedLength ?? 5);
           if (!snapshot && startMode === "review") {
             await ensureServerProgressImported(learnerStorage);
             const sessionId = await startServerReview();
@@ -554,7 +611,10 @@ export function PracticeSession({
             observation: snapshot?.reasoningCheckpointObservation ?? null,
             interpretation,
           });
-          if (snapshot && snapshot.activeProblemIndex > 0)
+          if (
+            requestedLength !== null ||
+            (snapshot && snapshot.activeProblemIndex > 0)
+          )
             setFocusNextProblem(true);
         })
         .catch((error: unknown) => {
@@ -574,6 +634,7 @@ export function PracticeSession({
   }, [
     learnerStorage,
     restoreRetry,
+    requestedLength,
     problems,
     packs,
     startPackId,
@@ -600,6 +661,8 @@ export function PracticeSession({
   }, [packConflict]);
 
   const retryRestore = () => {
+    setChooseLength(false);
+    setRequestedLength(null);
     setRestoreError(false);
     setUnsupportedState(false);
     setAdaptiveUnavailable(false);
@@ -712,6 +775,21 @@ export function PracticeSession({
         <Link href="/practice">Начать тренировку</Link>
       </main>
     );
+
+  if (
+    startMode === "core" &&
+    chooseLength &&
+    requestedLength === null &&
+    !loaded
+  ) {
+    return (
+      <PracticeLengthSelector
+        onStart={(length) => {
+          setRequestedLength((pending) => pending ?? length);
+        }}
+      />
+    );
+  }
 
   if (!loaded) {
     return (

@@ -272,3 +272,61 @@
     border: var(--ot-border-width-default) solid CanvasText;
   }
 }
+
+.length-form {
+  display: grid;
+  width: 100%;
+  max-width: 440px;
+  gap: var(--ot-space-16);
+
+  fieldset {
+    min-inline-size: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  legend {
+    margin-block-end: var(--ot-space-12);
+    font-weight: 600;
+  }
+}
+
+.length-options {
+  display: grid;
+  gap: var(--ot-space-8);
+
+  label {
+    display: flex;
+    min-height: 48px;
+    align-items: center;
+    gap: var(--ot-space-12);
+    padding: var(--ot-space-12);
+    border: 1px solid var(--ot-color-border-strong);
+    border-radius: var(--ot-radius-12);
+    background: var(--ot-color-surface);
+    cursor: pointer;
+  }
+
+  input {
+    inline-size: 1.125rem;
+    block-size: 1.125rem;
+    margin: 0;
+    accent-color: var(--ot-color-primary);
+  }
+
+  label:has(input:checked) {
+    border-color: var(--ot-color-primary);
+    background: var(--ot-color-surface-soft);
+    font-weight: 600;
+  }
+
+  label:has(input:focus-visible) {
+    outline: 2px solid var(--ot-color-primary);
+    outline-offset: 2px;
+  }
+
+  @media (width >= 390px) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
