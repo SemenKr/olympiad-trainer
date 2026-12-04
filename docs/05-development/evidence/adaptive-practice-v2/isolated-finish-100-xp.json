@@ -1,0 +1,23 @@
+{
+  "chrome": "158.0.8127.108",
+  "evidence": [
+    {
+      "name": "Full native ten-task V2 Finish earns 100 XP and replays identical request bytes after an interrupted acknowledgment",
+      "sourceTree": "851d9a69e2e2854e0b4b005558233bd11572114f",
+      "database": "existing isolated PostgreSQL 17 ot_v2b_browser",
+      "schema": {
+        "markers": 21,
+        "latest": "0024_practice_session_xp.sql",
+        "xp_check": "CHECK (((earned_xp >= 0) AND (earned_xp <= 100)))"
+      },
+      "problemsAnswered": 10,
+      "skills": 7,
+      "requestSha256": "e1a5b9372f0d644db1bfdcc8b1a6787c96185741ec378e4c8a7bda4e6daf5866",
+      "receipts": 1,
+      "episodes": 1,
+      "awards": 1,
+      "earnedXp": 100,
+      "totalXp": 100
+    }
+  ]
+}

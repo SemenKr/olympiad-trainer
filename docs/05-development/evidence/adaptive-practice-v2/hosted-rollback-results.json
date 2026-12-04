@@ -1,0 +1,15 @@
+{
+  "chrome": "158.0.8127.108",
+  "evidence": [
+    {
+      "name": "exact Phase A rollback resumed the same native v2 ten-task draft at position two and recorded its early Finish"
+    },
+    {
+      "name": "exact Phase A rollback replayed the native v2 pending Finish byte-for-byte with one durable receipt and episode",
+      "requestSha256": "e6840622df66097cf4c6ebc971e7300d08972af8aaf81eb92edee643a4e3d08a"
+    },
+    {
+      "name": "exact Phase A rollback admits new fixed v1 core only"
+    }
+  ]
+}

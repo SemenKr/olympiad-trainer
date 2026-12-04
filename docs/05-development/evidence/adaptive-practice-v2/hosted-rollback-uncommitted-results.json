@@ -1,0 +1,12 @@
+{
+  "chrome": "158.0.8127.108",
+  "evidence": [
+    {
+      "name": "Phase A submitted the exact pending V2 Finish which had never reached Phase B, with one durable receipt and episode",
+      "requestSha256": "871c4e5496e6bc0031fc1cf1eff892c750e449425a35f863fd98756a0c82e35a",
+      "receiptsBefore": 0,
+      "episodesBefore": 0,
+      "receiptsAndEpisodesAfter": 1
+    }
+  ]
+}

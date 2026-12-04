@@ -1,0 +1,34 @@
+{
+  "chrome": "158.0.8127.108",
+  "evidence": [
+    {
+      "name": "native 3-task plan survives reload with exact order and required primary skill coverage",
+      "length": 3,
+      "primarySkills": 3
+    },
+    {
+      "name": "native 5-task plan survives reload with exact order and required primary skill coverage",
+      "length": 5,
+      "primarySkills": 5
+    },
+    {
+      "name": "native 10-task plan survives reload with exact order and required primary skill coverage",
+      "length": 10,
+      "primarySkills": 7
+    },
+    {
+      "name": "opt-in selector's explicit fixed choice starts the existing v1 sequence"
+    },
+    {
+      "name": "saved wrong socks option reveals only its correction and a separately gated reinforcement solution"
+    },
+    {
+      "name": "continue after reinforcement then early Finish survives dropped acknowledgement and sends exact retry bytes",
+      "requestSha256": "b189b7155f5211a7fc7d5bcd8e3563077615ecf5ae6545989a8d15129457fcf8"
+    },
+    {
+      "name": "fresh Chrome Recovery restored the same learner’s native v2 durable checkpoint and History"
+    }
+  ],
+  "failed": []
+}
