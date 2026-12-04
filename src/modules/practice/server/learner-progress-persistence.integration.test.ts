@@ -2832,3 +2832,209 @@ describe.skipIf(!testUrl)(
     });
   },
 );
+
+describe.skipIf(!testUrl)(
+  "adaptive core v2 protocol with admission off",
+  () => {
+    const carrierIds = [
+      "table-impossible-sums",
+      "parrots-guaranteed-colors",
+      "pages-without-digit-one",
+      "guaranteed-sock-pair",
+      "brothers-ages-products",
+    ];
+    const problemIds = [
+      ...carrierIds,
+      "coinciding-seats",
+      "bicycle-lock-code",
+      "four-houses-distance-cases",
+      "exact-coin-payments",
+      "winter-day-number",
+    ];
+    const plan = { version: 2, problemIds };
+
+    function completed(
+      problemId: string,
+      checkpoint: { checkpointId: string; outcome: string } | null = null,
+    ) {
+      return {
+        problemId,
+        outcome: "eventually-correct",
+        skipped: false,
+        validSubmissionCount: 1,
+        hintLevelsExposed: [],
+        solutionExposed: false,
+        checkpoint,
+      };
+    }
+
+    it("accepts all five checkpoint carriers, isolates legacy evidence, and replays normalized buckets", async () => {
+      const id = await learner();
+      const context = learnerContext(id);
+      await importLegacyProgress(context, null);
+      const { getProblemDefinition } = await import("./problem-catalog");
+      const contributions = carrierIds.map((problemId, i) => {
+        const checkpoint = getProblemDefinition(problemId).reasoningCheckpoint!;
+        return {
+          bucket: (
+            [
+              "impossibility",
+              "guarantee",
+              "enumeration",
+              "guarantee",
+              "impossibility",
+            ] as const
+          )[i],
+          value: {
+            problemId,
+            observation: {
+              checkpointId: checkpoint.id,
+              selectedOptionId: checkpoint.correctOptionId,
+              outcome: "correct",
+              validSubmissionCountAtSubmit: 1,
+            },
+            hintLevelsExposedBeforeCheckpoint: [],
+            solutionExposedBeforeCheckpoint: false,
+          },
+        };
+      });
+      const problems = problemIds.map((id, i) =>
+        completed(
+          id,
+          i < contributions.length
+            ? {
+                checkpointId: contributions[i].value.observation.checkpointId,
+                outcome: "correct",
+              }
+            : null,
+        ),
+      );
+      const episode = { mode: "core", facts: { version: 2, plan, problems } };
+      const sessionId = randomUUID();
+      const finish = (
+        input: unknown = contributions,
+        facts = episode,
+        session = sessionId,
+      ) =>
+        persistFinishContributions(
+          context,
+          session,
+          input,
+          undefined,
+          facts,
+          2,
+        );
+      const priorEvidence = await readLearnerProgress(context);
+      const award = await finish();
+      expect(award).toMatchObject({ earnedXp: 100, totalXp: 100 });
+      expect(await finish([...contributions].reverse())).toEqual(award);
+      expect(await readLearnerProgress(context)).toEqual(priorEvidence);
+      expect(
+        await getProgressDb()
+          .select()
+          .from(practiceAdaptiveTargetUsage)
+          .where(eq(practiceAdaptiveTargetUsage.learnerId, id)),
+      ).toEqual([]);
+      const [durable] = await readRecentPracticeEpisodes(context);
+      expect(
+        durable.problems
+          .map(({ checkpoint }) => checkpoint?.outcome)
+          .filter(Boolean),
+      ).toHaveLength(5);
+      expect(await readPracticeJourneyTotal(context)).toBe(100);
+
+      await expect(
+        finish([...contributions.slice(0, -1), contributions[0]]),
+      ).rejects.toThrow("Duplicate Practice contribution.");
+      await expect(finish(contributions.slice(0, -1))).rejects.toThrow(
+        "Completed checkpoint conflicts",
+      );
+      const falseObservation = structuredClone(contributions);
+      falseObservation[0].value.observation.outcome = "incorrect";
+      await expect(finish(falseObservation)).rejects.toThrow(
+        "Invalid Practice contribution.",
+      );
+      const changedPlan = {
+        ...plan,
+        problemIds: [...problemIds.slice(0, -1), "fruit-weight-order"],
+      };
+      await expect(
+        finish(contributions, {
+          ...episode,
+          facts: {
+            ...episode.facts,
+            plan: changedPlan,
+            problems: [
+              ...problems.slice(0, -1),
+              completed("fruit-weight-order"),
+            ],
+          },
+        }),
+      ).rejects.toThrow("Session contribution changed after Finish.");
+      await expect(
+        finish(
+          contributions,
+          {
+            ...episode,
+            facts: { ...episode.facts, problems: problems.slice(0, 3) },
+          },
+          randomUUID(),
+        ),
+      ).rejects.toThrow("Core evidence must belong to an opened problem.");
+    });
+
+    it("keeps a later-index qualifying Review source through pruning and serializes Review starts", async () => {
+      const id = await learner();
+      const context = learnerContext(id);
+      await importLegacyProgress(context, null);
+      const ids = [
+        "granddaughters-first",
+        "coinciding-seats",
+        "bicycle-lock-code",
+      ];
+      const plan = { version: 2, problemIds: ids };
+      const finish = (sessionId: string, count: number) =>
+        persistFinishContributions(
+          context,
+          sessionId,
+          [],
+          undefined,
+          {
+            mode: "core",
+            facts: {
+              version: 2,
+              plan,
+              problems: ids.slice(0, count).map((id) => completed(id)),
+            },
+          },
+          2,
+        );
+
+      await finish(randomUUID(), 2);
+      expect(await readReviewAvailability(context)).toBe(false);
+      const sourceId = randomUUID();
+      await finish(sourceId, 3);
+      for (let i = 0; i < 51; i++) await finish(randomUUID(), 1);
+      expect(await readReviewAvailability(context)).toBe(true);
+      const [first, second] = await Promise.all([
+        startReview(context),
+        startReview(context),
+      ]);
+      expect(first).toBeTruthy();
+      expect(second).toBe(first);
+      const [assignment] = await getProgressDb()
+        .select()
+        .from(practiceReviewAssignments)
+        .where(eq(practiceReviewAssignments.learnerId, id));
+      expect(assignment.reviewSourceSessionId).toBe(sourceId);
+      await persistFinishContributions(
+        context,
+        first,
+        [],
+        undefined,
+        reviewEpisode,
+      );
+      expect(await readReviewAvailability(context)).toBe(false);
+    });
+  },
+);
