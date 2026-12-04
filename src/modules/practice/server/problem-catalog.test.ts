@@ -111,8 +111,8 @@ describe("practice problem catalog", () => {
     ]);
     const expected = [
       ["Самое большое число", "2023/24", "school", 5, 2, 3, "98598598"],
-      ["Три загадочных числа", "2021/22", "invitational", 6, 2, 11, "247"],
-      ["Рейсы между городами", "2021/22", "invitational", 8, 3, 13, "81"],
+      ["Три загадочных числа", "2020/21", "invitational", 6, 2, 11, "247"],
+      ["Рейсы между городами", "2020/21", "invitational", 8, 3, 13, "81"],
     ] as const;
     PACK_C_PROBLEM_IDS.forEach((id, index) => {
       const definition = getProblemDefinition(id);

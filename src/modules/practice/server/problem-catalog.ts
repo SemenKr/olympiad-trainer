@@ -986,7 +986,7 @@ const threeNumbersDigitSumsProblem = {
   provenance: {
     olympiad: "Всероссийская олимпиада школьников",
     subject: "mathematics",
-    academicYear: "2021/22",
+    academicYear: "2020/21",
     stage: "invitational",
     region: "Moscow",
     sourceArchive: "vos.olimpiada.ru",
@@ -1038,7 +1038,7 @@ const mountainPlainFlightsProblem = {
   provenance: {
     olympiad: "Всероссийская олимпиада школьников",
     subject: "mathematics",
-    academicYear: "2021/22",
+    academicYear: "2020/21",
     stage: "invitational",
     region: "Moscow",
     sourceArchive: "vos.olimpiada.ru",
