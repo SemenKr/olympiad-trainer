@@ -11,7 +11,6 @@ import type {
 import { SOCK_REASONING_CHECKPOINT_ID } from "./reasoning-checkpoint";
 
 const problemIds = Object.keys(ADAPTIVE_CONTENT) as AdaptiveContentProblemId[];
-const minimumCapabilities = { 3: 3, 5: 5, 10: 7 } as const;
 const recentEpisodeCount = 3;
 
 type FocusReason = "unresolved" | "hinted" | "checkpoint" | "clean-answer";
@@ -137,9 +136,9 @@ export function composeAdaptiveCorePlan(
       (lastSeen.get(right) ?? episodes.length) -
       (lastSeen.get(left) ?? episodes.length),
   );
-  const freshIds = rankedIds.filter(
-    (id) => (lastSeen.get(id) ?? recentEpisodeCount) >= recentEpisodeCount,
-  );
+  const isFresh = (id: AdaptiveContentProblemId) =>
+    (lastSeen.get(id) ?? recentEpisodeCount) >= recentEpisodeCount;
+  const freshIds = rankedIds.filter(isFresh);
   const focus =
     findReinforcement(sources, freshIds, "unresolved") ??
     findReinforcement(sources, rankedIds, "unresolved") ??
@@ -156,17 +155,25 @@ export function composeAdaptiveCorePlan(
   );
   for (const id of rankedIds) {
     if (selected.length === length) break;
-    if (id === focus) continue;
     const capability = ADAPTIVE_CONTENT[id].primary;
-    if (
-      capabilities.has(capability) &&
-      length - selected.length <=
-        minimumCapabilities[length] - capabilities.size
-    ) {
-      continue;
-    }
+    if (capabilities.has(capability)) continue;
     selected.push(id);
     capabilities.add(capability);
   }
+
+  const remaining = rankedIds.filter((id) => !selected.includes(id));
+  while (selected.length < length && remaining.length > 0) {
+    const previous = ADAPTIVE_CONTENT[selected[selected.length - 1]].primary;
+    const allowRecent = !isFresh(remaining[0]);
+    // Alternate skills within the best available recency tier.
+    const alternate = remaining.findIndex(
+      (id) =>
+        (allowRecent || isFresh(id)) &&
+        ADAPTIVE_CONTENT[id].primary !== previous,
+    );
+    const [next] = remaining.splice(alternate < 0 ? 0 : alternate, 1);
+    selected.push(next);
+  }
+
   return { version: 2, problemIds: selected };
 }

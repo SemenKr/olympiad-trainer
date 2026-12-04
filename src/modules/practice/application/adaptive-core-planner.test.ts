@@ -242,6 +242,39 @@ describe("adaptive core focus", () => {
 });
 
 describe("adaptive core breadth", () => {
+  it("introduces every primary skill before interleaving repeats in a cold ten-task plan", () => {
+    for (let count = 0; count < bankIds.length; count += 1) {
+      const { problemIds } = composeAdaptiveCorePlan(10, [], count);
+      const order = problemIds.map((id) => skills[id]);
+
+      expect(problemIds[0]).toBe(bankIds[count]);
+      expect(new Set(order.slice(0, 7)).size).toBe(7);
+      expect(order.slice(1).every((skill, i) => skill !== order[i])).toBe(true);
+    }
+  });
+
+  it("keeps the reviewed focus first, fills breadth, and interleaves fresh repeats in a mixed ten-task plan", () => {
+    const episodes = [
+      [incorrect(table), correct(socks), fact(seats)],
+      [fact("pages-without-digit-one"), fact("cutout-area-ratio")],
+      [fact("boastful-fisherman-streak"), fact("five-fridays-calendar")],
+      [fact("domino-placements")],
+    ];
+    const plan = composeAdaptiveCorePlan(10, episodes, 0);
+    const order = plan.problemIds.map((id) => skills[id]);
+    const exposedIds = episodes.flat().map(({ problemId }) => problemId);
+
+    expect(plan).toEqual(composeAdaptiveCorePlan(10, episodes, 0));
+    expect(plan.problemIds.slice(0, 2)).toEqual([
+      brothers,
+      "granddaughters-first",
+    ]);
+    expect(validateCorePracticePlan(plan)).toEqual(plan);
+    expect(new Set(order.slice(0, 7)).size).toBe(7);
+    expect(order.slice(1).every((skill, i) => skill !== order[i])).toBe(true);
+    expect(plan.problemIds.every((id) => !exposedIds.includes(id))).toBe(true);
+  });
+
   it.each([
     [3, 3],
     [5, 5],
