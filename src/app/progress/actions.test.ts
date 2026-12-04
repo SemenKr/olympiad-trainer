@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+vi.mock("server-only", () => ({}));
+
 vi.mock("../../modules/practice/server/learner-identity", () => ({
   resolveExpectedLearnerFromCookie: vi.fn(async () => "cookie-owned-learner"),
   resolveLearnerFromCookie: vi.fn(async () => "cookie-owned-learner"),

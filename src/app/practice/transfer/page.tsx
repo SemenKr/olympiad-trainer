@@ -1,3 +1,4 @@
+import { adaptiveCoreAdmissionEnabled } from "../../../modules/practice/server/adaptive-core-admission";
 import {
   ADAPTIVE_TRANSFER_PROBLEM_ID,
   PARROTS_TRANSFER_PROBLEM_ID,
@@ -27,9 +28,11 @@ export default async function TransferPracticePage({
     ReturnType<typeof getLearnerSafePracticeProblem>,
     ReturnType<typeof getLearnerSafePracticeProblem>,
   ];
+  const adaptive = adaptiveCoreAdmissionEnabled();
   return (
     <PracticeSession
       problems={problems}
+      checkpointFeedbackEnabled={adaptive}
       packs={getLearnerSafePackProblems()}
       transferProblem={getLearnerSafePracticeProblem(
         ADAPTIVE_TRANSFER_PROBLEM_ID,

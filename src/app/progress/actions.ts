@@ -6,6 +6,7 @@ import type { LocalLearnerOwner } from "../../modules/learner/local-owner-contex
 import {
   importLegacyProgress,
   readReviewAvailability,
+  readAdaptiveCorePlan,
   startReview,
   persistFinishContributions,
   readAdaptiveRecommendation,
@@ -16,6 +17,8 @@ import {
   readPracticeJourneyTotal,
   readCompletedPackIds,
 } from "../../modules/practice/server/learner-progress-persistence";
+import { adaptiveCoreAdmissionEnabled } from "../../modules/practice/server/adaptive-core-admission";
+import { getLearnerSafePracticeProblem } from "../../modules/practice/server/problem-catalog";
 import type { PracticeJourneyFinish } from "../../modules/practice/application/practice-journey";
 
 export async function importBrowserProgressEvidence(
@@ -81,6 +84,22 @@ export async function readServerAdaptiveRecommendation(
 ) {
   const learnerId = await resolveExpectedLearnerFromCookie(expected);
   return readAdaptiveRecommendation(learnerId);
+}
+
+export async function prepareServerAdaptiveCore(
+  length: unknown,
+  expected: LocalLearnerOwner,
+) {
+  if (!adaptiveCoreAdmissionEnabled()) return { status: "disabled" as const };
+  if (length !== 3 && length !== 5 && length !== 10)
+    throw new Error("Invalid Practice length.");
+  const owner = await resolveExpectedLearnerFromCookie(expected);
+  const plan = await readAdaptiveCorePlan(owner, length);
+  return {
+    status: "ready" as const,
+    plan,
+    problems: plan.problemIds.map(getLearnerSafePracticeProblem),
+  };
 }
 
 export async function readServerProgress(

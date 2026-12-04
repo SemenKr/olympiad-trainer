@@ -10,6 +10,10 @@ import type { ComponentProps } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const navigate = vi.hoisted(() => vi.fn());
+vi.mock("./checkpoint-feedback-actions", () => ({
+  readCheckpointFeedback: vi.fn(),
+  revealCheckpointReinforcementSolution: vi.fn(),
+}));
 vi.mock("./actions", () => ({
   verifyPersistedReasoningCheckpointObservation: vi.fn(),
 }));

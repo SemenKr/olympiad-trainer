@@ -1,0 +1,21 @@
+# Adaptive Practice V2 policy
+
+Phase B consumes the [full-bank registry and compatible protocol](adaptive-practice-v2-foundation.md). It adds no migration or IndexedDB version. Production uses fixed starts. Local or Vercel Preview admission needs `ADAPTIVE_CORE_V2_ENABLED=true`. Vercel Production, a production-mode local process, and the explicit rollback mode always deny admission. Keep any opted-in Preview protected. The switch is checked on the server before reading history or returning a plan. The saved-plan and Finish readers work independently of admission.
+
+## Selection
+
+Planning reads up to 50 recent non-Review episodes with a receipt for the same learner and session. Results are ordered by completion timestamp and session ID, and the saved opened prefix supplies their problem order. The observation reader validates known plan and problem identities and masks pre-V2 bicycle-lock results. Unsupported Pack formats may be omitted only when their receipt and shape establish a known-compatible historical boundary. Invalid applicable history aborts adaptive planning. The learner can retry or explicitly start fixed Practice. Neither an unopened suffix nor absent history supplies a learning signal.
+
+A skip and a visit without a valid answer affect recent exposure only. The latest actionable fact for a problem can justify reinforcement after an unresolved attempt, incorrect checkpoint, solution exposure, or hint exposure. Use a reviewed reinforcement target if available, then another problem in the same primary capability. Transfer follows only reviewed directed edges. A correct checkpoint must assess the reasoning shared with the target. For a source with no recorded checkpoint observation, a single correct submission with no recorded help can justify offering the related task. These are selection rules over observed facts.
+
+Choose at most one focus problem. Fill breadth first with distinct IDs, reaching 3, 5, and 7 distinct primary skills for 3, 5, and 10 tasks. Prefer targets outside the last three eligible episodes, then unseen and least-recently-seen IDs. Rotate stable catalog order by durable non-Review Finish count for ties. If coverage conflicts with a focus, give coverage priority. Once admitted, the plan uses the existing owner lease, exclusive Practice lock, snapshot, and exact Finish envelope.
+
+Home and Progress offer the same adaptive entry after Resume. The length selector offers fixed Practice without a planning read. Standalone legacy recommendations remain separately available and keep their original evidence and target-use rules. Existing sessions resume by their stored plan on either setting.
+
+## Feedback
+
+Five checkpoints support option-specific feedback for their incorrect choices. The UI requests it after saving the checkpoint or recovering and verifying the saved observation. The protected action checks the expected owner and verifies the browser-attested problem, checkpoint, and selected option against that task's canonical assessment and applies the Simulation assistance guard. Wrong numeric and selection-set answers keep their existing feedback. A correction comments on the selected reasoning. It does not record a diagnosis. The preserved sock reinforcement exercise is optional and its worked solution has a separate reveal. Feedback and reinforcement add no plan entries, Finish facts, or XP.
+
+## Release and rollback
+
+Use the compatible Phase A tree from PR #134. The tested HEAD `cb90a71dec47794176130e2babcd25a8c5a7cb3f` and merge `b77ceac94268794cca669210dcc38b04ba7b5732` have identical tree `f04d7b1bf850c3ed5b535439a621252a10899a1c`. Keep the same browser origin and data binding for a rollback so existing V2 snapshots and the pending Finish can be read and replayed. Before activation, retain a protected artifact with admission off and rehearse a switch after either side of the server commit. Review the [source rights procedure](../05-development/content-sources-attribution-v1.md), the [original-problem suitability gate](../02-research/original-pack-u.md#integration-and-rights-gates), and the learner-facing feedback with a human educational reviewer. Production activation requires separate authorization.
