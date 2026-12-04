@@ -1,6 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { installImmediatePracticeSessionLock } from "./practice-session-lock.test-helper";
 
+vi.mock("../../../app/practice/checkpoint-feedback-actions", () => ({
+  readCheckpointFeedback: vi.fn(),
+  revealCheckpointReinforcementSolution: vi.fn(),
+}));
 vi.mock("../../../app/practice/knowledge-support-actions", () => ({
   readKnowledgeSupport: vi.fn(async () => null),
   readKnowledgeSupportEligibility: vi.fn(async () => false),

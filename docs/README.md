@@ -10,7 +10,7 @@ Learning Path v1: [архитектурный контракт](04-architecture/
 
 Adaptive Practice v1: [принятый контракт следующей полезной задачи](04-architecture/adaptive-practice-v1.md) — три существующих носителя, объяснимый детерминированный выбор, фактические Finish-маркеры и совместимость со старой историей. Заменяет правила выбора adaptive v0; результат не является оценкой знаний.
 
-Adaptive Practice v2: [реестр навыков и совместимость планов](04-architecture/adaptive-practice-v2-foundation.md). Новые адаптивные сессии отключены.
+Adaptive Practice v2: [реестр навыков и совместимость планов](04-architecture/adaptive-practice-v2-foundation.md) и [правила подбора и обратной связи](04-architecture/adaptive-practice-v2-policy.md). Адаптивный старт в Production выключен.
 
 Adaptive v1 release: [expand–migrate–contract procedure](05-development/adaptive-v1-expand-release.md) and [Stage A evidence](05-development/adaptive-v1-stage-a-evidence.md).
 

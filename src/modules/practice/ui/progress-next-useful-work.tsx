@@ -13,6 +13,7 @@ import {
   type PackId,
 } from "../application/completed-practice-episode";
 import { selectNextPracticeWork } from "../application/next-practice-work";
+import { AdaptiveCoreEntry } from "./adaptive-core-entry";
 import { AdaptiveRecommendationCard } from "./adaptive-recommendation";
 import { ensureServerProgressImported } from "./server-progress-import";
 import {
@@ -30,6 +31,7 @@ type NextWork =
       unfinished: UnfinishedPracticeSessionSnapshot | null;
       availability: AdaptiveRecommendationResult;
       returning: boolean;
+      adaptiveCoreAvailable?: boolean;
     };
 
 export function ProgressNextUsefulWork({
@@ -67,6 +69,7 @@ export function ProgressNextUsefulWork({
         status: "ready" as const,
         unfinished: null,
         availability: adaptive.availability,
+        adaptiveCoreAvailable: adaptive.adaptiveCoreAvailable,
         returning: adaptive.hasPracticeHistory || summary.value !== null,
       };
     })().then(
@@ -128,6 +131,7 @@ export function ProgressNextUsefulWorkContent({
         <button className={actionClassName} type="button" onClick={onRetry}>
           Повторить
         </button>
+        <Link href="/practice">Открыть тренировку</Link>
         <Link href="/practice/choose">Выбрать набор</Link>
       </section>
     );
@@ -146,6 +150,7 @@ export function ProgressNextUsefulWorkContent({
     );
   const nextWork = selectNextPracticeWork({
     hasUnfinished: !!state.unfinished,
+    adaptiveCoreAvailable: state.adaptiveCoreAvailable,
     recommendation: state.availability,
     returning: state.returning,
     completedPackIds,
@@ -177,6 +182,21 @@ export function ProgressNextUsefulWorkContent({
       </section>
     );
   }
+  if (nextWork.kind === "adaptive-core")
+    return (
+      <>
+        <AdaptiveCoreEntry
+          actionClassName={actionClassName}
+          className={className}
+        />
+        {state.availability.status === "recommendation" ? (
+          <AdaptiveRecommendationCard
+            recommendation={state.availability}
+            className={className}
+          />
+        ) : null}
+      </>
+    );
   if (nextWork.kind === "adaptive")
     return (
       <AdaptiveRecommendationCard

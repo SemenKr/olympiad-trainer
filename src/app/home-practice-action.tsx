@@ -1,4 +1,6 @@
 "use client";
+
+import { AdaptiveCoreEntry } from "../modules/practice/ui/adaptive-core-entry";
 import { selectNextPracticeWork } from "../modules/practice/application/next-practice-work";
 
 import Link from "next/link";
@@ -53,6 +55,7 @@ type StoredPractice = Readonly<{
   completedLoadError?: boolean;
   availability: AdaptiveRecommendationResult;
   hasPracticeHistory: boolean;
+  adaptiveCoreAvailable?: boolean;
   reviewAvailable?: boolean | null;
   completedPackIds?: readonly PackId[] | null;
 }>;
@@ -141,6 +144,7 @@ export function HomePracticeAction({ enabled = true }: { enabled?: boolean }) {
           let adaptive: Pick<
             StoredPractice,
             | "availability"
+            | "adaptiveCoreAvailable"
             | "hasPracticeHistory"
             | "reviewAvailable"
             | "completedPackIds"
@@ -291,6 +295,7 @@ export function HomePracticeContent({
   const returning = stored.completed !== null || stored.hasPracticeHistory;
   const nextWork = selectNextPracticeWork({
     hasUnfinished: !!stored.unfinished,
+    adaptiveCoreAvailable: stored.adaptiveCoreAvailable,
     recommendation: stored.availability,
     returning,
     completedPackIds:
@@ -300,6 +305,7 @@ export function HomePracticeContent({
     nextWork.kind === "pack" ? packById(nextWork.packId) : null;
   const neutral =
     !stored.unfinished &&
+    !stored.adaptiveCoreAvailable &&
     stored.availability.status !== "recommendation" &&
     returning &&
     path?.allRecorded === true;
@@ -346,6 +352,8 @@ export function HomePracticeContent({
               : "Продолжить тренировку"}
           </Link>
         </section>
+      ) : nextWork.kind === "adaptive-core" ? (
+        <AdaptiveCoreEntry actionClassName={styles.primary} />
       ) : nextWork.kind === "adaptive" ? (
         <AdaptiveRecommendationCard
           recommendation={nextWork.recommendation}
@@ -507,6 +515,15 @@ function HomePracticeLayout({
                 Выбрать набор
               </Link>
             </section>
+            {stored?.adaptiveCoreAvailable &&
+            !stored.unfinished &&
+            stored.availability.status === "recommendation" ? (
+              <AdaptiveRecommendationCard
+                recommendation={stored.availability}
+                actionClassName={styles.secondary}
+                className={styles.card}
+              />
+            ) : null}
             {stored &&
             !stored.unfinished &&
             stored.reviewAvailable !== undefined ? (

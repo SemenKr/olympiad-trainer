@@ -1,3 +1,4 @@
+import { adaptiveCoreAdmissionEnabled } from "../../modules/practice/server/adaptive-core-admission";
 import {
   getLearnerSafePracticeProblem,
   getLearnerSafePackProblems,
@@ -15,9 +16,12 @@ export default function PracticePage() {
     getLearnerSafePracticeProblem(PRACTICE_SESSION_PROBLEM_IDS[2]),
   ] as const;
 
+  const adaptive = adaptiveCoreAdmissionEnabled();
   return (
     <PracticeSession
       problems={problems}
+      checkpointFeedbackEnabled={adaptive}
+      adaptiveCoreEnabled={adaptive}
       packs={getLearnerSafePackProblems()}
       transferProblem={getLearnerSafePracticeProblem(
         ADAPTIVE_TRANSFER_PROBLEM_ID,

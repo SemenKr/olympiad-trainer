@@ -8,6 +8,7 @@ import {
 
 import Link from "next/link";
 import { HomeNavigation } from "../../../app/home-navigation";
+import { CheckpointFeedback } from "./checkpoint-feedback";
 import { KnowledgeSupport } from "../../knowledge-support/ui/knowledge-support";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
@@ -23,6 +24,7 @@ import {
 } from "@/app/practice/actions";
 import {
   persistPracticeFinishEvidence,
+  prepareServerAdaptiveCore,
   readServerAdaptiveRecommendation,
   readServerNextUsefulProblem,
   startServerReview,
@@ -152,6 +154,8 @@ type PracticeSessionProps = Readonly<{
     | "parrots-guaranteed-colors"
     | "pages-without-digit-one";
   startMode?: "core" | "transfer" | "pack" | "review";
+  adaptiveCoreEnabled?: boolean;
+  checkpointFeedbackEnabled?: boolean;
 }>;
 
 export function getActivePracticeProblem(
@@ -201,6 +205,7 @@ export function getActivePracticeProblem(
 type PracticeProblemEpisodeProps = Readonly<{
   position?: string;
   review?: boolean;
+  checkpointFeedbackEnabled?: boolean;
   sessionId: string;
   problem: LearnerSafePracticeProblem;
   hasNextProblem: boolean;
@@ -388,12 +393,23 @@ export async function finishPracticeSessionAndNavigate(
   }
 }
 
+type CoreStart = Readonly<{
+  length: CorePracticeLength;
+  kind: "adaptive" | "fixed";
+}>;
+
 function PracticeLengthSelector({
+  adaptive,
+  failed,
+  initialLength = 5,
   onStart,
 }: {
-  onStart: (length: CorePracticeLength) => void;
+  adaptive: boolean;
+  failed: boolean;
+  initialLength?: CorePracticeLength;
+  onStart: (request: CoreStart) => void;
 }) {
-  const [length, setLength] = useState<CorePracticeLength>(5);
+  const [length, setLength] = useState<CorePracticeLength>(initialLength);
   return (
     <main className={navigationStyles.chooser}>
       <HomeNavigation current="Тренировка" />
@@ -401,11 +417,16 @@ function PracticeLengthSelector({
         <h1>Тренировка</h1>
         <p>Выбери, сколько задач хочешь решить. Можно закончить раньше.</p>
       </header>
+      {failed ? (
+        <p role="alert">
+          Не удалось подобрать задачи. Попробуй ещё раз или начни без подбора.
+        </p>
+      ) : null}
       <form
         className={styles["length-form"]}
         onSubmit={(event) => {
           event.preventDefault();
-          onStart(length);
+          onStart({ length, kind: adaptive ? "adaptive" : "fixed" });
         }}
       >
         <fieldset>
@@ -428,8 +449,21 @@ function PracticeLengthSelector({
           </div>
         </fieldset>
         <button className={navigationStyles.primary} type="submit">
-          Начать тренировку
+          {adaptive
+            ? failed
+              ? "Повторить подбор"
+              : "Подобрать задачи"
+            : "Начать тренировку"}
         </button>
+        {adaptive ? (
+          <button
+            className={navigationStyles.secondary}
+            type="button"
+            onClick={() => onStart({ length, kind: "fixed" })}
+          >
+            Начать без подбора
+          </button>
+        ) : null}
       </form>
     </main>
   );
@@ -444,6 +478,8 @@ export function PracticeSession({
   pagesProblem,
   startTransferProblemId = "brothers-ages-products",
   startMode = "core",
+  adaptiveCoreEnabled = false,
+  checkpointFeedbackEnabled = false,
 }: PracticeSessionProps) {
   const adaptiveProblem =
     startTransferProblemId === "parrots-guaranteed-colors"
@@ -474,8 +510,8 @@ export function PracticeSession({
   const [reviewUnavailable, setReviewUnavailable] = useState(false);
   const [restoreRetry, setRestoreRetry] = useState(0);
   const [chooseLength, setChooseLength] = useState(false);
-  const [requestedLength, setRequestedLength] =
-    useState<CorePracticeLength | null>(null);
+  const [requestedStart, setRequestedStart] = useState<CoreStart | null>(null);
+  const [adaptivePlanError, setAdaptivePlanError] = useState(false);
   const [focusNextProblem, setFocusNextProblem] = useState(false);
   const restoreHeadingRef = useRef<HTMLHeadingElement>(null);
   const unavailableHeadingRef = useRef<HTMLHeadingElement>(null);
@@ -522,7 +558,7 @@ export function PracticeSession({
             setLoaded({ session: snapshot });
             return;
           }
-          if (!snapshot && startMode === "core" && requestedLength === null) {
+          if (!snapshot && startMode === "core" && requestedStart === null) {
             setChooseLength(true);
             return;
           }
@@ -532,6 +568,33 @@ export function PracticeSession({
             if (!active) return;
             if (recommendation?.problemId !== startTransferProblemId) {
               if (active) setAdaptiveUnavailable(true);
+              return;
+            }
+          }
+          let prepared:
+            | Extract<
+                Awaited<ReturnType<typeof prepareServerAdaptiveCore>>,
+                { status: "ready" }
+              >
+            | undefined;
+          if (
+            !snapshot &&
+            startMode === "core" &&
+            requestedStart?.kind === "adaptive"
+          ) {
+            try {
+              await ensureServerProgressImported(learnerStorage);
+              const candidate = await prepareServerAdaptiveCore(
+                requestedStart.length,
+              );
+              if (!active) return;
+              if (candidate.status !== "ready") {
+                setAdaptivePlanError(true);
+                return;
+              }
+              prepared = candidate;
+            } catch {
+              if (active) setAdaptivePlanError(true);
               return;
             }
           }
@@ -558,7 +621,15 @@ export function PracticeSession({
               ? startAdaptivePracticeSession(startTransferProblemId)
               : startMode === "pack"
                 ? startPackPracticeSession(startPackId)
-                : startCorePracticeSession(requestedLength ?? 5);
+                : prepared
+                  ? {
+                      sessionId: crypto.randomUUID(),
+                      plan: prepared.plan,
+                      problemIds: prepared.plan.problemIds,
+                      activeProblemIndex: 0,
+                      completedResults: [],
+                    }
+                  : startCorePracticeSession(requestedStart?.length ?? 5);
           if (!snapshot && startMode === "review") {
             await ensureServerProgressImported(learnerStorage);
             const sessionId = await startServerReview();
@@ -579,9 +650,10 @@ export function PracticeSession({
             return;
           }
           const plannedProblems =
-            isFixedPracticeSession(session) && session.plan?.version === 2
+            prepared?.problems ??
+            (isFixedPracticeSession(session) && session.plan?.version === 2
               ? await readSavedCorePracticeProblems(session.plan)
-              : undefined;
+              : undefined);
           const answer = snapshot
             ? restoreAnswerState(snapshot)
             : createPracticeAnswerState(
@@ -589,7 +661,7 @@ export function PracticeSession({
                   ? adaptiveProblem
                   : startMode === "pack"
                     ? packs![startPackId][0]
-                    : problems[0],
+                    : (plannedProblems?.[0] ?? problems[0]),
               );
           if (!snapshot && startMode === "pack") {
             await ensureServerProgressImported(learnerStorage);
@@ -626,7 +698,7 @@ export function PracticeSession({
             interpretation,
           });
           if (
-            requestedLength !== null ||
+            requestedStart !== null ||
             (snapshot && snapshot.activeProblemIndex > 0)
           )
             setFocusNextProblem(true);
@@ -648,7 +720,7 @@ export function PracticeSession({
   }, [
     learnerStorage,
     restoreRetry,
-    requestedLength,
+    requestedStart,
     problems,
     packs,
     startPackId,
@@ -676,7 +748,8 @@ export function PracticeSession({
 
   const retryRestore = () => {
     setChooseLength(false);
-    setRequestedLength(null);
+    setRequestedStart(null);
+    setAdaptivePlanError(false);
     setRestoreError(false);
     setUnsupportedState(false);
     setAdaptiveUnavailable(false);
@@ -793,13 +866,19 @@ export function PracticeSession({
   if (
     startMode === "core" &&
     chooseLength &&
-    requestedLength === null &&
+    (requestedStart === null || adaptivePlanError) &&
     !loaded
   ) {
     return (
       <PracticeLengthSelector
-        onStart={(length) => {
-          setRequestedLength((pending) => pending ?? length);
+        adaptive={adaptiveCoreEnabled}
+        failed={adaptivePlanError}
+        initialLength={requestedStart?.length}
+        onStart={(request) => {
+          setAdaptivePlanError(false);
+          setRequestedStart((pending) =>
+            adaptivePlanError ? request : (pending ?? request),
+          );
         }}
       />
     );
@@ -1091,6 +1170,7 @@ export function PracticeSession({
       }
       problem={activeProblem}
       review={sessionState.mode === "review"}
+      checkpointFeedbackEnabled={checkpointFeedbackEnabled}
     />
   );
 }
@@ -1098,6 +1178,7 @@ export function PracticeSession({
 function PracticeProblemEpisode({
   position,
   review,
+  checkpointFeedbackEnabled,
   sessionId,
   problem,
   hasNextProblem,
@@ -1877,6 +1958,17 @@ function PracticeProblemEpisode({
                 <p>{checkpointInterpretation.progressGroup}</p>
               ) : null}
               <p>{checkpointInterpretation.conclusion}</p>
+              {checkpointFeedbackEnabled &&
+              !review &&
+              checkpointObservation?.outcome === "incorrect" ? (
+                <CheckpointFeedback
+                  problemId={problem.problemId}
+                  observation={checkpointObservation}
+                  summary={getPracticeSummary(
+                    finishPractice(answerState.practice),
+                  )}
+                />
+              ) : null}
             </section>
           ) : null}
         </div>

@@ -20,6 +20,7 @@ import {
   persistFinishContributions,
   readRecentPracticeEpisodes,
   readAdaptiveRecommendation,
+  readAdaptiveCorePlan,
   readLearnerProgress,
   readNextUsefulProblem,
   readPracticeJourneyTotal,
@@ -3035,6 +3036,74 @@ describe.skipIf(!testUrl)(
         reviewEpisode,
       );
       expect(await readReviewAvailability(context)).toBe(false);
+    });
+  },
+);
+
+describe.skipIf(!testUrl)(
+  "adaptive core planning reads owned durable history",
+  () => {
+    it("uses a Finish-backed checkpoint for its reviewed transfer and isolates other learners", async () => {
+      const owner = learnerContext(await learner());
+      const other = learnerContext(await learner());
+      await importLegacyProgress(owner, null);
+      await importLegacyProgress(other, null);
+      const otherPlan = await readAdaptiveCorePlan(other, 3);
+      const problemIds = [
+        "guaranteed-sock-pair",
+        "winter-day-number",
+        "bicycle-lock-code",
+      ];
+      const sessionId = randomUUID();
+      await persistFinishContributions(
+        owner,
+        sessionId,
+        [{ bucket: "guarantee", value: guarantee }],
+        undefined,
+        {
+          mode: "core",
+          facts: {
+            version: 2,
+            plan: { version: 2, problemIds },
+            problems: [
+              {
+                problemId: problemIds[0],
+                outcome: "eventually-correct",
+                skipped: false,
+                validSubmissionCount: 1,
+                hintLevelsExposed: [],
+                solutionExposed: false,
+                checkpoint: {
+                  checkpointId: guarantee.observation.checkpointId,
+                  outcome: "correct",
+                },
+              },
+            ],
+          },
+        },
+        2,
+      );
+
+      const earlierPlan = await readAdaptiveCorePlan(owner, 5);
+      expect(earlierPlan).toMatchObject({ version: 2 });
+      expect(earlierPlan.problemIds).toHaveLength(5);
+      expect(earlierPlan.problemIds).toContain("parrots-guaranteed-colors");
+      expect(await readAdaptiveCorePlan(owner, 5)).toEqual(earlierPlan);
+      expect(await readAdaptiveCorePlan(other, 3)).toEqual(otherPlan);
+
+      await getProgressDb()
+        .update(practiceCompletedEpisodes)
+        .set({ episodeFacts: { version: 2, plan: {}, problems: [] } })
+        .where(
+          and(
+            eq(practiceCompletedEpisodes.learnerId, owner.learnerId),
+            eq(practiceCompletedEpisodes.sessionId, sessionId),
+          ),
+        );
+      await expect(readAdaptiveCorePlan(owner, 5)).rejects.toThrow(
+        "Adaptive Practice history could not be verified.",
+      );
+      expect(await readAdaptiveCorePlan(other, 3)).toEqual(otherPlan);
     });
   },
 );

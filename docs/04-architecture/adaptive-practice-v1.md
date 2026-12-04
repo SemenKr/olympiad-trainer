@@ -88,3 +88,9 @@ Implementation ownership:
 | Framework/style/type/metadata compatibility                                                    | `pnpm verify` (includes production build and metadata checks), diff check |
 
 This is safe as a bounded deterministic product slice, not a validated pedagogical recommender. Hint-priority usefulness still needs learner research. Existing evidence is browser-attested with canonical checkpoint reverification, not server-authoritative independent assessment. Pruned unresolved legacy history cannot be reconstructed. Unfinished drafts and latest Summary retain their existing device-local Recovery limitations. No new content, grade, Foundations, parent accounts, CMS or new routes/modes are introduced.
+
+### Optional correction in Practice
+
+The [V2 feedback policy](adaptive-practice-v2-policy.md#feedback) governs admission for this correction.
+
+After Practice saves and verifies an incorrect `guaranteed-sock-pair` checkpoint observation, it can show feedback for that saved option and offer a twelve-token example. Restored drafts use their reverified observation. Only the Practice feedback actions serve this material, with the same assistance guard as the checkpoint. The example's solution is fetched on explicit reveal. A learner can continue Practice without opening the example or its solution. The example has no persisted result. The original observation still supplies the input to Finish, history, rewards and adaptive recommendations.

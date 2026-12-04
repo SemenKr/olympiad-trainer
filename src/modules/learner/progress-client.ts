@@ -25,3 +25,8 @@ export const readServerPracticeJourneyFinish = (sessionId: string) =>
 export const persistPracticeFinishEvidence = (
   ...args: Parameters<typeof actions.persistPracticeFinishEvidence>
 ) => actions.persistPracticeFinishEvidence(...args);
+
+export const prepareServerAdaptiveCore = (length: 3 | 5 | 10) =>
+  readForCurrentOwner((owner) =>
+    actions.prepareServerAdaptiveCore(length, owner),
+  );

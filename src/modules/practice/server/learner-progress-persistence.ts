@@ -1,8 +1,11 @@
 import "server-only";
 
+import { readAdaptiveEpisodeObservations } from "../application/adaptive-episode-observations";
+import { composeAdaptiveCorePlan } from "../application/adaptive-core-planner";
+import { adaptiveCoreAdmissionEnabled } from "./adaptive-core-admission";
 import { isEligibleReviewSource } from "../application/review";
 import { randomUUID, createHash } from "node:crypto";
-import { and, desc, eq, sql } from "drizzle-orm";
+import { and, count, desc, eq, sql } from "drizzle-orm";
 import {
   packById,
   packIdFromCompletedProblemIds,
@@ -933,6 +936,96 @@ export async function readRecentPracticeEpisodes(
   });
 }
 
+export async function readAdaptiveCorePlan(
+  context: AuthenticatedLearner,
+  length: 3 | 5 | 10,
+) {
+  return withAuthenticatedLearner(context, async (tx, learner) => {
+    if (learner.legacyImportHash === null)
+      throw new Error("Legacy Progress import is required.");
+    const rows = await tx
+      .select({
+        facts: practiceCompletedEpisodes.episodeFacts,
+        mode: practiceCompletedEpisodes.mode,
+        receiptMode: practiceFinishReceipts.episodeMode,
+        receiptPackId: practiceFinishReceipts.packId,
+      })
+      .from(practiceCompletedEpisodes)
+      .innerJoin(
+        practiceFinishReceipts,
+        and(
+          eq(
+            practiceFinishReceipts.learnerId,
+            practiceCompletedEpisodes.learnerId,
+          ),
+          eq(
+            practiceFinishReceipts.sessionId,
+            practiceCompletedEpisodes.sessionId,
+          ),
+        ),
+      )
+      .where(
+        and(
+          eq(practiceCompletedEpisodes.learnerId, context.learnerId),
+          sql`${practiceCompletedEpisodes.mode} <> 'review'`,
+        ),
+      )
+      .orderBy(
+        desc(practiceCompletedEpisodes.completedAt),
+        desc(practiceCompletedEpisodes.sessionId),
+      )
+      .limit(50);
+    const episodes = rows
+      .map((row) => {
+        if (row.receiptMode !== null && row.receiptMode !== row.mode)
+          throw new Error("Adaptive Practice history could not be verified.");
+        if (row.receiptPackId !== null) {
+          const facts = validatePackEpisodeStructure(row.facts);
+          if (
+            !isStoredPackId(row.receiptPackId) ||
+            row.mode !== "pack" ||
+            row.receiptMode !== "pack" ||
+            !facts
+          )
+            throw new Error("Adaptive Practice history could not be verified.");
+          const knownPackId = packIdFromCompletedProblemIds(
+            facts.problems.map(({ problemId }) => problemId),
+          );
+          const pack = packById(row.receiptPackId);
+          if (pack ? knownPackId !== pack.id : knownPackId !== null)
+            throw new Error("Adaptive Practice history could not be verified.");
+          if (!pack) return null;
+        }
+        const observations = readAdaptiveEpisodeObservations(
+          row.mode,
+          row.facts,
+        );
+        if (
+          !observations ||
+          observations.some(
+            ({ problemId, checkpoint }) =>
+              checkpoint !== null &&
+              getProblemDefinition(problemId).reasoningCheckpoint?.id !==
+                checkpoint.checkpointId,
+          )
+        )
+          throw new Error("Adaptive Practice history could not be verified.");
+        return observations;
+      })
+      .filter((episode) => episode !== null);
+    const [durable] = await tx
+      .select({ total: count() })
+      .from(practiceFinishReceipts)
+      .where(
+        and(
+          eq(practiceFinishReceipts.learnerId, context.learnerId),
+          sql`${practiceFinishReceipts.episodeMode} IS DISTINCT FROM 'review'`,
+        ),
+      );
+    return composeAdaptiveCorePlan(length, episodes, durable.total);
+  });
+}
+
 export async function readNextUsefulProblem(
   context: AuthenticatedLearner,
 ): Promise<null | Readonly<{
@@ -954,6 +1047,7 @@ export async function readAdaptiveRecommendation(
   Readonly<{
     availability: AdaptiveRecommendationResult;
     hasPracticeHistory: boolean;
+    adaptiveCoreAvailable?: true;
   }>
 > {
   return withAuthenticatedLearner(context, async (tx) => {
@@ -1013,6 +1107,9 @@ export async function readAdaptiveRecommendation(
     return {
       availability,
       hasPracticeHistory,
+      ...(adaptiveCoreAdmissionEnabled()
+        ? { adaptiveCoreAvailable: true as const }
+        : {}),
     };
   });
 }
