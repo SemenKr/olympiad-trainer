@@ -11,6 +11,18 @@ export const PARROTS_REASONING_CHECKPOINT_ID =
 export const PAGES_REASONING_CHECKPOINT_ID =
   "pages-without-digit-one-complete-enumeration" as const;
 
+const practiceCheckpointIds: ReadonlyMap<string, string> = new Map([
+  ["guaranteed-sock-pair", SOCK_REASONING_CHECKPOINT_ID],
+  ["table-impossible-sums", TABLE_REASONING_CHECKPOINT_ID],
+  ["brothers-ages-products", BROTHERS_REASONING_CHECKPOINT_ID],
+  ["parrots-guaranteed-colors", PARROTS_REASONING_CHECKPOINT_ID],
+  ["pages-without-digit-one", PAGES_REASONING_CHECKPOINT_ID],
+]);
+
+export function practiceCheckpointId(problemId: string): string | undefined {
+  return practiceCheckpointIds.get(problemId);
+}
+
 export type ReasoningCheckpointOptionId = "A" | "B" | "C";
 
 export function isKnownReasoningCheckpointId(

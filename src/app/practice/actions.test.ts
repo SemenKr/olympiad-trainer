@@ -6,6 +6,7 @@ vi.mock("../../modules/simulation/server/assistance-guard", () => ({
 }));
 
 import {
+  readSavedCorePracticeProblems,
   revealReasoningCheckpoint,
   revealPracticeHint,
   revealPracticeSolution,
@@ -474,4 +475,71 @@ describe("sock problem server boundaries", () => {
       revealPracticeSolution(sockProblemId, "coinciding-seats-full-solution"),
     ).rejects.toThrow("Unknown solution for practice problem");
   });
+});
+
+describe("saved adaptive core content", () => {
+  const ids = [
+    "table-impossible-sums",
+    "pages-without-digit-one",
+    "coinciding-seats",
+    "bicycle-lock-code",
+    "exact-coin-payments",
+    "parrots-guaranteed-colors",
+    "brothers-ages-products",
+    "bridged-grid-square-count",
+    "nested-corner-tilings",
+    "winter-day-number",
+  ];
+
+  it.each([3, 5, 10])(
+    "loads only learner-safe content in the order of a saved %i-task plan",
+    async (length) => {
+      const problemIds = ids.slice(0, length);
+      const problems = await readSavedCorePracticeProblems({
+        version: 2,
+        problemIds,
+      });
+      expect(problems.map(({ problemId }) => problemId)).toEqual(problemIds);
+      expect(problems[0].response.kind).toBe("multiple-choice-set");
+      expect(problems[1].response.kind).toBe("short-numeric");
+      expect(problems[1].reasoningCheckpoint).toBeDefined();
+      for (const problem of problems) {
+        expect(problem.solution).toEqual({ solutionId: expect.any(String) });
+        expect(JSON.stringify(problem)).not.toMatch(
+          /expectedAnswer|expectedOptionIds|correctOptionId/,
+        );
+      }
+    },
+  );
+
+  it.each([
+    {
+      version: 1,
+      problemIds: [
+        "coinciding-seats",
+        "guaranteed-sock-pair",
+        "table-impossible-sums",
+      ],
+    },
+    {
+      version: 2,
+      problemIds: [
+        "table-impossible-sums",
+        "table-impossible-sums",
+        "coinciding-seats",
+      ],
+    },
+    {
+      version: 2,
+      problemIds: ["table-impossible-sums", "__proto__", "coinciding-seats"],
+    },
+    { version: 2, problemIds: ["table-impossible-sums", , "coinciding-seats"] },
+  ])(
+    "rejects a plan that is not a valid version 2 saved plan",
+    async (plan) => {
+      await expect(readSavedCorePracticeProblems(plan)).rejects.toThrow(
+        "Invalid saved Practice plan.",
+      );
+    },
+  );
 });

@@ -1,5 +1,8 @@
 import type { PracticeSummary } from "./practice-state";
-import type { ReasoningCheckpointObservation } from "./reasoning-checkpoint";
+import {
+  practiceCheckpointId,
+  type ReasoningCheckpointObservation,
+} from "./reasoning-checkpoint";
 
 export const CORE_EPISODE_PROBLEM_IDS = [
   "coinciding-seats",
@@ -18,7 +21,7 @@ export const CORE_PLAN_V1_PROBLEM_IDS = [
 ] as const;
 
 export type CorePracticePlan = Readonly<{
-  version: 1;
+  version: 1 | 2;
   problemIds: readonly string[];
 }>;
 
@@ -28,13 +31,21 @@ export function validateCorePracticePlan(
   if (
     !record(value) ||
     !exactKeys(value, ["version", "problemIds"]) ||
-    value.version !== 1 ||
     !denseArray(value.problemIds) ||
-    ![3, 5, 10].includes(value.problemIds.length) ||
-    !value.problemIds.every((id, i) => id === CORE_PLAN_V1_PROBLEM_IDS[i])
+    ![3, 5, 10].includes(value.problemIds.length)
   )
     return null;
-  return { version: 1, problemIds: value.problemIds as string[] };
+  const ids = value.problemIds;
+  if (value.version === 1) {
+    if (!ids.every((id, i) => id === CORE_PLAN_V1_PROBLEM_IDS[i])) return null;
+  } else if (value.version === 2) {
+    if (
+      new Set(ids).size !== ids.length ||
+      !ids.every((id) => typeof id === "string" && coreV2ProblemIds.has(id))
+    )
+      return null;
+  } else return null;
+  return { version: value.version, problemIds: ids as string[] };
 }
 
 export const TRANSFER_EPISODE_PROBLEM_IDS = [
@@ -333,6 +344,15 @@ export const PRACTICE_PACKS = [
   name: string;
   problemIds: readonly [string, string, string];
 }>[];
+// This protocol allowlist includes the fixed and standalone carriers as
+// well as every Pack member. Catalog CI checks coverage against all IDs.
+const coreV2ProblemIds: ReadonlySet<string> = new Set([
+  ...CORE_EPISODE_PROBLEM_IDS,
+  ...TRANSFER_EPISODE_PROBLEM_IDS,
+  EXPLORATION_EPISODE_PROBLEM_ID,
+  ...PRACTICE_PACKS.flatMap((pack) => pack.problemIds),
+]);
+
 export type PackId = (typeof PRACTICE_PACKS)[number]["id"];
 export const PACK_A_PROBLEM_IDS = PRACTICE_PACKS[0].problemIds;
 export const PACK_B_PROBLEM_IDS = PRACTICE_PACKS[1].problemIds;
@@ -466,7 +486,12 @@ export function validateCompletedEpisode(
         (fact, i) =>
           record(fact) &&
           fact.problemId === plan.problemIds[i] &&
-          (i < CORE_EPISODE_PROBLEM_IDS.length || fact.checkpoint === null),
+          (fact.checkpoint === null ||
+            (plan.version === 2
+              ? record(fact.checkpoint) &&
+                fact.checkpoint.checkpointId ===
+                  practiceCheckpointId(plan.problemIds[i])
+              : i < CORE_EPISODE_PROBLEM_IDS.length)),
       ) ||
       !validCompletedProblemFacts(mode, value.problems)
     )

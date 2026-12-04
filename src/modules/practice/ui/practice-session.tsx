@@ -18,6 +18,7 @@ import {
   revealPracticeSolution,
   submitReasoningCheckpointOption,
   submitPracticeAnswer,
+  readSavedCorePracticeProblems,
   verifyPersistedReasoningCheckpointObservation,
 } from "@/app/practice/actions";
 import {
@@ -160,9 +161,16 @@ export function getActivePracticeProblem(
   parrotsProblem: PracticeSessionProps["parrotsProblem"],
   pagesProblem?: PracticeSessionProps["pagesProblem"],
   packs?: PracticeSessionProps["packs"],
+  plannedProblems?: readonly LearnerSafePracticeProblem[],
 ): LearnerSafePracticeProblem | null {
   if (isFixedPracticeSession(session)) {
     if (session.mode !== "pack") {
+      if (session.plan?.version === 2) {
+        const id = session.plan.problemIds[session.activeProblemIndex];
+        return (
+          plannedProblems?.find((problem) => problem.problemId === id) ?? null
+        );
+      }
       const id = session.problemIds?.[session.activeProblemIndex];
       if (!id) return problems[session.activeProblemIndex] ?? null;
       return (
@@ -474,6 +482,7 @@ export function PracticeSession({
   const [loaded, setLoaded] = useState<
     | {
         session: ActivePracticeSessionState;
+        plannedProblems?: readonly LearnerSafePracticeProblem[];
         answer: PracticeAnswerState;
         observation: ReasoningCheckpointObservation | null;
         interpretation: ReasoningCheckpointInterpretation | null;
@@ -569,6 +578,10 @@ export function PracticeSession({
             if (active) setRestoreError(true);
             return;
           }
+          const plannedProblems =
+            isFixedPracticeSession(session) && session.plan?.version === 2
+              ? await readSavedCorePracticeProblems(session.plan)
+              : undefined;
           const answer = snapshot
             ? restoreAnswerState(snapshot)
             : createPracticeAnswerState(
@@ -607,6 +620,7 @@ export function PracticeSession({
           if (!active) return;
           setLoaded({
             session,
+            plannedProblems,
             answer,
             observation: snapshot?.reasoningCheckpointObservation ?? null,
             interpretation,
@@ -859,19 +873,18 @@ export function PracticeSession({
     );
   }
 
-  const { session: sessionState } = loaded;
-  const activePackId = isFixedPracticeSession(sessionState)
-    ? packIdFromProblemIds(sessionState.problemIds ?? [])
-    : null;
-  const activePackProblems = activePackId ? packs?.[activePackId] : null;
-  const activeProblem = getActivePracticeProblem(
-    sessionState,
-    problems,
-    transferProblem,
-    parrotsProblem,
-    pagesProblem,
-    packs,
-  );
+  const { session: sessionState, plannedProblems } = loaded;
+  const resolveProblem = (session: ActivePracticeSessionState) =>
+    getActivePracticeProblem(
+      session,
+      problems,
+      transferProblem,
+      parrotsProblem,
+      pagesProblem,
+      packs,
+      plannedProblems,
+    );
+  const activeProblem = resolveProblem(sessionState);
   if (!activeProblem)
     return (
       <main>
@@ -910,18 +923,9 @@ export function PracticeSession({
       : null;
 
     if (!nextSession) return false;
-    const nextAnswer = createPracticeAnswerState(
-      nextSession.mode === "pack"
-        ? activePackProblems![nextSession.activeProblemIndex]
-        : getActivePracticeProblem(
-            nextSession,
-            problems,
-            transferProblem,
-            parrotsProblem,
-            pagesProblem,
-            packs,
-          )!,
-    );
+    const nextProblem = resolveProblem(nextSession);
+    if (!nextProblem) return false;
+    const nextAnswer = createPracticeAnswerState(nextProblem);
     if (
       !(await savePracticeSessionSnapshot(
         nextSession,
@@ -932,6 +936,7 @@ export function PracticeSession({
       return false;
     setLoaded({
       session: nextSession,
+      plannedProblems,
       answer: nextAnswer,
       observation: null,
       interpretation: null,
@@ -985,18 +990,9 @@ export function PracticeSession({
       : null;
 
     if (nextSession) {
-      const answer = createPracticeAnswerState(
-        nextSession.mode === "pack"
-          ? activePackProblems![nextSession.activeProblemIndex]
-          : getActivePracticeProblem(
-              nextSession,
-              problems,
-              transferProblem,
-              parrotsProblem,
-              pagesProblem,
-              packs,
-            )!,
-      );
+      const nextProblem = resolveProblem(nextSession);
+      if (!nextProblem) return false;
+      const answer = createPracticeAnswerState(nextProblem);
       if (
         !(await savePracticeSessionSnapshot(
           nextSession,
@@ -1007,6 +1003,7 @@ export function PracticeSession({
         return false;
       setLoaded({
         session: nextSession,
+        plannedProblems,
         answer,
         observation: null,
         interpretation: null,

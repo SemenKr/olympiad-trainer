@@ -1,5 +1,6 @@
 "use server";
 
+import { validateCorePracticePlan } from "../../modules/practice/application/completed-practice-episode";
 import { requireSimulationAssistanceAllowed } from "../../modules/simulation/server/assistance-guard";
 
 import type {
@@ -19,6 +20,7 @@ import {
 import { checkMultipleChoiceSetAnswer } from "../../modules/practice/domain/multiple-choice-set-answer";
 import {
   getProblemDefinition,
+  getLearnerSafePracticeProblem,
   getRevealedReasoningCheckpoint,
   getRevealedPracticeHint,
   getRevealedPracticeSolution,
@@ -51,6 +53,13 @@ function requireReasoningSummary(value: unknown): PracticeSummary {
     throw new Error("Invalid reasoning checkpoint context.");
   }
   return value as PracticeSummary;
+}
+
+// Reader only. New core starts still use the fixed plan.
+export async function readSavedCorePracticeProblems(value: unknown) {
+  const plan = validateCorePracticePlan(value);
+  if (plan?.version !== 2) throw new Error("Invalid saved Practice plan.");
+  return plan.problemIds.map(getLearnerSafePracticeProblem);
 }
 
 export async function submitPracticeAnswer(

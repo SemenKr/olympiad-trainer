@@ -421,7 +421,7 @@ export async function persistFinishContributions(
     typeof sessionId !== "string" ||
     !SESSION_ID.test(sessionId) ||
     !Array.isArray(input) ||
-    input.length > 2 ||
+    input.length > 5 ||
     Array.from(input.keys()).some((index) => !Object.hasOwn(input, index))
   )
     throw new Error("Invalid Practice contribution.");
@@ -433,11 +433,13 @@ export async function persistFinishContributions(
       : "problemId" in (adaptiveFacts as LegacyAdaptiveFinishFacts)
         ? (adaptiveFacts as LegacyAdaptiveFinishFacts).problemId
         : "brothers-ages-products";
+  let adaptiveCore = false;
   if (modern) {
     const candidate = episode as { mode?: unknown; facts?: unknown };
     const checked =
       candidate && validateCompletedEpisode(candidate.mode, candidate.facts);
     if (!checked) throw new Error("Invalid completed Practice episode.");
+    adaptiveCore = checked.version === 2 && checked.plan.version === 2;
     if (candidate.mode === "transfer" || candidate.mode === "exploration") {
       const target = checked.problems[0].problemId;
       if (!isAdaptiveTargetId(target))
@@ -452,14 +454,20 @@ export async function persistFinishContributions(
       !(adaptiveFacts as LegacyAdaptiveFinishFacts).attempted)
   )
     throw new Error("Enumeration Finish requires completed attempt facts.");
+  if (!adaptiveCore && input.length > 2)
+    throw new Error("Invalid Practice contribution.");
   const contributions = input.map(validateContribution);
   if (contributions.some((value) => value === null))
     throw new Error("Invalid Practice contribution.");
   const values = contributions as PracticeProgressContribution[];
-  if (new Set(values.map((value) => value.bucket)).size !== values.length)
+  const contributionKeys = values.map((value) =>
+    adaptiveCore ? value.value.problemId : value.bucket,
+  );
+  if (new Set(contributionKeys).size !== values.length)
     throw new Error("Duplicate Practice contribution.");
   if (
     adaptiveProblemId === null &&
+    !adaptiveCore &&
     values.some(
       (value) =>
         value.value.problemId === "brothers-ages-products" ||
@@ -480,7 +488,7 @@ export async function persistFinishContributions(
       (adaptiveFacts as LegacyAdaptiveFinishFacts).solutionExposed)
   )
     throw new Error("Adaptive contribution conflicts with Finish facts.");
-  const ordered = ["guarantee", "impossibility", "enumeration"].flatMap(
+  let ordered = ["guarantee", "impossibility", "enumeration"].flatMap(
     (bucket) => values.filter((value) => value.bucket === bucket),
   );
   let completedEpisode: null | Readonly<{
@@ -531,6 +539,19 @@ export async function persistFinishContributions(
         ))
     )
       throw new Error("Core evidence must belong to an opened problem.");
+    if (adaptiveCore) {
+      // The order of submissions within a bucket is part of the v2 hash.
+      ordered = ["guarantee", "impossibility", "enumeration"].flatMap(
+        (bucket) =>
+          checked.problems.flatMap((fact) =>
+            values.filter(
+              (value) =>
+                value.bucket === bucket &&
+                value.value.problemId === fact.problemId,
+            ),
+          ),
+      );
+    }
     for (const fact of checked.problems) {
       const contribution = ordered.find(
         (item) => item.value.problemId === fact.problemId,
@@ -649,29 +670,31 @@ export async function persistFinishContributions(
       if (!source || !isEligibleReviewSource(source.mode, source.episodeFacts))
         throw new Error("Review source is unavailable.");
     }
-    let current = {
-      version: 3 as const,
-      ...validatedBuckets(
-        learner.guaranteeEvidence,
-        learner.impossibilityEvidence,
-        learner.enumerationEvidence,
-      ),
-    };
-    for (const contribution of ordered) {
-      const next = appendPracticeProgressEvidence(current, contribution);
-      if (!next || !("guarantee" in next))
-        throw new Error("Progress sequence exhausted.");
-      current = { version: 3, ...progressEvidenceBuckets(next) };
+    if (!adaptiveCore) {
+      let current = {
+        version: 3 as const,
+        ...validatedBuckets(
+          learner.guaranteeEvidence,
+          learner.impossibilityEvidence,
+          learner.enumerationEvidence,
+        ),
+      };
+      for (const contribution of ordered) {
+        const next = appendPracticeProgressEvidence(current, contribution);
+        if (!next || !("guarantee" in next))
+          throw new Error("Progress sequence exhausted.");
+        current = { version: 3, ...progressEvidenceBuckets(next) };
+      }
+      await tx
+        .update(learners)
+        .set({
+          guaranteeEvidence: current.guarantee,
+          impossibilityEvidence: current.impossibility,
+          enumerationEvidence: current.enumeration,
+          updatedAt: new Date(),
+        })
+        .where(eq(learners.id, learnerId));
     }
-    await tx
-      .update(learners)
-      .set({
-        guaranteeEvidence: current.guarantee,
-        impossibilityEvidence: current.impossibility,
-        enumerationEvidence: current.enumeration,
-        updatedAt: new Date(),
-      })
-      .where(eq(learners.id, learnerId));
     if (completedEpisode) {
       await tx.insert(practiceCompletedEpisodes).values({
         learnerId,
@@ -1040,9 +1063,20 @@ export async function readLearnerProgress(
 }
 
 const eligibleReviewSource = sql`mode = 'core'
-  AND episode_facts->'problems'->0->>'problemId' = 'coinciding-seats'
-  AND episode_facts->'problems'->0->>'outcome' = 'eventually-correct'
-  AND episode_facts->'problems'->0->>'solutionExposed' = 'false'
+  AND CASE WHEN jsonb_typeof(episode_facts->'problems') = 'array' THEN
+    CASE WHEN episode_facts->>'version' = '2'
+        AND episode_facts->'plan'->>'version' = '2'
+      THEN EXISTS (
+        SELECT 1 FROM jsonb_array_elements(episode_facts->'problems') AS fact
+        WHERE fact->>'problemId' = 'coinciding-seats'
+          AND fact->>'outcome' = 'eventually-correct'
+          AND fact->>'solutionExposed' = 'false'
+      )
+      ELSE episode_facts->'problems'->0->>'problemId' = 'coinciding-seats'
+        AND episode_facts->'problems'->0->>'outcome' = 'eventually-correct'
+        AND episode_facts->'problems'->0->>'solutionExposed' = 'false'
+    END
+  ELSE false END
   AND CASE WHEN jsonb_typeof(episode_facts->'problems') = 'array' THEN
     CASE episode_facts->>'version'
       WHEN '1' THEN jsonb_array_length(episode_facts->'problems') = 3
@@ -1089,7 +1123,10 @@ export async function readReviewAvailability(
         desc(practiceCompletedEpisodes.sessionId),
       )
       .limit(1);
-    return !!source && isEligibleReviewSource(source.mode, source.episodeFacts);
+    if (!source) return false;
+    if (!isEligibleReviewSource(source.mode, source.episodeFacts))
+      throw new Error("Review source could not be verified.");
+    return true;
   });
 }
 

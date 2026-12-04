@@ -1,0 +1,25 @@
+# Adaptive Practice V2 foundation
+
+OT-ADAPTIVE-LEARNING-V2-A implements the owner-approved content registry and protocol readers. New ordinary sessions still create the fixed version 1 plan. Version 2 has no start route or selector in this phase.
+
+## Content and learning evidence
+
+[The static registry](../../src/modules/practice/domain/adaptive-content.ts) maps all 102 Grade 5 IDs to seven capabilities, the main method demonstrated by the training solution, and a secondary capability where substantially used. Its six directed reinforcement edges repeat a specific move. Eleven transfer edges change the representation, constraint, or goal. These are project learning interpretations. The catalog retains task provenance and official answer references.
+
+The lock clue for attempt 829 now explicitly excludes the other two digits. The [original statement](https://vos.olimpiada.ru/upload/files/Arhive_tasks/2024-25/school/math/tasks-math-5-sch-msk-24-25.pdf#page=1) and the [official solution](https://vos.olimpiada.ru/upload/files/Arhive_tasks/2024-25/school/math/sol-math-5-sch-msk-24-25.pdf#page=2) establish the intended single matching digit and answer 459. Exhaustive enumeration of distinct digit strings confirms uniqueness for the clarification. The episode observation reader excludes older interpretations of this problem from future recommendations. History and XP continue to report the original completed facts.
+
+The three content batches received independent mathematical and pedagogical review against local statements and worked solutions. Review checked the named move, cases and extremal witnesses where applicable, the distinction between answer correctness and reasoning recognition, and whether each proposed edge has a shared move. These reviews used the bank's existing files and source references. The lock clarification received a source comparison and a new exhaustive test. This is not a new rights clearance or a human educator's certification. The [public content policy](../05-development/content-sources-attribution-v1.md) and [Pack U dossier](../02-research/original-pack-u.md#integration-and-rights-gates) still govern release. The dossier records the pending human Grade 5 suitability check for the original content, including bead badges. Adaptive copy and learner suitability need review before activation.
+
+## Saved plan and Finish
+
+Core plan v2 uses a dense 3, 5, or 10-item list of distinct known IDs inside the existing episode and request v2 envelopes. The completed facts must follow an exact opened prefix. Resume resolves learner-safe content using the saved order and restores its numeric or selection-set answer state. Snapshot admission uses the existing owner lease, exclusive Practice lock, and IndexedDB v3 record. The first accepted Finish remains browser-attested at the existing trust level. The receipt pins the plan and all submitted facts, retries replay the original award, and changed data conflicts with that receipt.
+
+For core plan v2, all five existing reasoning checkpoints may contribute. Finish verifies their option, outcome, carrier identity, and opened prefix, then orders contributions by bucket and plan position for hashing. The episode stores checkpoint ID and outcome. These contributions do not update legacy evidence, transfer bases, imported evidence, or target-usage rows. Legacy Finish decoders and hashes preserve their existing order and bounds. Feedback content, if authorized later, must use the live or recovered verified selected option. A wrong numeric answer carries no specific misconception. Existing hints, protected solutions, Knowledge Support, and Simulation assistance boundaries still apply.
+
+History and Summary use the same validated plan and existing episode facts. Review continues to use the fully solved qualifying carrier under its existing rule for historical core sessions. In core plan v2, a full plan with a correct `coinciding-seats` result and no exposed solution on that problem qualifies regardless of its position. The Review eligibility prefilter retains those sources during history pruning and TypeScript validation checks the full facts before assigning Review. Review recognition, recovery ownership, XP rules, and the 100-point limit reuse the existing schema.
+
+## Release and rollback
+
+Rehearse the compatible reader and Finish path on a disposable database before public admission. A rollback build for any later activation must read v2 snapshots and Summary, accept the exact saved v2 outbox, and read History and Review with admission off. Keep the same origin and IndexedDB version. A build from before this foundation cannot finish a v2 plan. This foundation introduces no database migration or browser storage upgrade.
+
+Phase 3 selection, learner-facing corrective feedback, and adaptive admission each remain outside this phase. Before activation, complete learner-facing education and rights gates, verify the full-bank planner and recovery crossover, and obtain the separate activation authorization.

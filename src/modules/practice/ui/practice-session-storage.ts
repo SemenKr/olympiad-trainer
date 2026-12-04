@@ -46,11 +46,7 @@ import {
   type CompletedPracticeEpisodeMode,
 } from "../application/completed-practice-episode";
 import {
-  SOCK_REASONING_CHECKPOINT_ID,
-  TABLE_REASONING_CHECKPOINT_ID,
-  BROTHERS_REASONING_CHECKPOINT_ID,
-  PARROTS_REASONING_CHECKPOINT_ID,
-  PAGES_REASONING_CHECKPOINT_ID,
+  practiceCheckpointId,
   type ReasoningCheckpointInterpretation,
   type ReasoningCheckpointObservation,
   type ReasoningCheckpointVerification,
@@ -344,21 +340,9 @@ function validReasoningCheckpointObservation(
   firstCorrectSubmissionCount: number,
 ): value is ReasoningCheckpointObservation {
   return Boolean(
-    (problem.id === "guaranteed-sock-pair"
-      ? record(value) && value.checkpointId === SOCK_REASONING_CHECKPOINT_ID
-      : (problem.id === "table-impossible-sums" &&
-          record(value) &&
-          value.checkpointId === TABLE_REASONING_CHECKPOINT_ID) ||
-        (problem.id === "brothers-ages-products" &&
-          record(value) &&
-          value.checkpointId === BROTHERS_REASONING_CHECKPOINT_ID) ||
-        (problem.id === "parrots-guaranteed-colors" &&
-          record(value) &&
-          value.checkpointId === PARROTS_REASONING_CHECKPOINT_ID) ||
-        (problem.id === "pages-without-digit-one" &&
-          record(value) &&
-          value.checkpointId === PAGES_REASONING_CHECKPOINT_ID)) &&
     record(value) &&
+    typeof value.checkpointId === "string" &&
+    value.checkpointId === practiceCheckpointId(problem.id) &&
     exactKeys(value, [
       "checkpointId",
       "selectedOptionId",
@@ -657,7 +641,7 @@ function validateSessionShape(
       validSessionId(value.sessionId) &&
       Array.isArray(value.completedResults) &&
       value.completedResults.length === length &&
-      value.completedResults.every((result, index) =>
+      Array.from(value.completedResults).every((result, index) =>
         validResult(
           result,
           sessionProblems[index],
@@ -676,12 +660,14 @@ function validateSessionShape(
     !validSessionId(value.sessionId) ||
     !Array.isArray(value.problemIds) ||
     value.problemIds.length !== length ||
-    !value.problemIds.every((id, index) => id === sessionProblems[index].id) ||
+    !Array.from(value.problemIds).every(
+      (id, index) => id === sessionProblems[index].id,
+    ) ||
     (mode === "pack" ? value.mode !== "pack" : Object.hasOwn(value, "mode")) ||
     !validCount(value.activeProblemIndex, length - 1) ||
     !Array.isArray(value.completedResults) ||
     value.completedResults.length !== value.activeProblemIndex ||
-    !value.completedResults.every((result, index) =>
+    !Array.from(value.completedResults).every((result, index) =>
       validResult(result, sessionProblems[index], false),
     ) ||
     !validActivePractice(
@@ -1680,7 +1666,7 @@ function readServerPracticeFinishRequest(
         : null;
     if (
       expected !== value.unfinishedBefore ||
-      contributions.length > 2 ||
+      contributions.length > (corePlanOf(unfinished)?.version === 2 ? 5 : 2) ||
       JSON.stringify(value.contributions) !== JSON.stringify(contributions) ||
       (!Object.hasOwn(value, "version") &&
         JSON.stringify(value.adaptiveFacts) !== JSON.stringify(adaptiveFacts) &&
@@ -2275,7 +2261,8 @@ async function completeCanonicalPracticeSession(
                 corePlanOf(session),
               ) ||
               !validateCompletedEpisode(episodeMode, episodeFacts) ||
-              contributions.length > 2
+              contributions.length >
+                (corePlanOf(session)?.version === 2 ? 5 : 2)
             )
               return outcome;
             request = {
@@ -2443,7 +2430,7 @@ export async function completeServerBackedPracticeSession(
           !before ||
           before.unfinished !== unfinishedBefore ||
           store.getItem(PRACTICE_PROGRESS_FINISH_PENDING_KEY) !== null ||
-          contributions.length > 2
+          contributions.length > (corePlanOf(session)?.version === 2 ? 5 : 2)
         )
           return outcome;
         request = {
@@ -2627,7 +2614,11 @@ export async function completePracticeSession(
   results: readonly PracticeSessionResult[],
   storage?: Storage,
 ): Promise<boolean> {
-  if (session.mode === "review" || !validateLatestCompletedResults(results))
+  if (
+    session.mode === "review" ||
+    corePlanOf(session)?.version === 2 ||
+    !validateLatestCompletedResults(results)
+  )
     return false;
   if ("status" in session && !validatePracticeSessionSnapshot(session))
     return false;
