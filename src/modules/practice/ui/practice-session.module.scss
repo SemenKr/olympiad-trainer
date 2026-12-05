@@ -273,11 +273,51 @@
   }
 }
 
+.length-page {
+  max-width: 640px;
+}
+
+.state-page {
+  display: grid;
+  width: min(calc(100% - 2 * var(--ot-space-16)), 36rem);
+  gap: var(--ot-space-12);
+  justify-items: start;
+  margin: clamp(var(--ot-space-24), 6vw, 4rem) auto var(--ot-space-24);
+  padding: clamp(var(--ot-space-20), 5vw, var(--ot-space-28));
+  background: var(--ot-color-surface);
+  border: var(--ot-border-width-default) solid var(--ot-color-border-default);
+  border-radius: var(--ot-radius-20);
+  overflow-wrap: anywhere;
+
+  h1,
+  p {
+    margin: 0;
+  }
+
+  h1 {
+    font-size: var(--ot-font-size-heading);
+    line-height: var(--ot-line-height-heading);
+  }
+
+  p {
+    color: var(--ot-color-text-secondary);
+    line-height: var(--ot-line-height-body);
+  }
+
+  p + :where(a, button) {
+    margin-block-start: var(--ot-space-4);
+  }
+}
+
 .length-form {
   display: grid;
+  min-width: 0;
   width: 100%;
-  max-width: 440px;
-  gap: var(--ot-space-16);
+  gap: var(--ot-space-20);
+  padding: clamp(var(--ot-space-16), 5vw, var(--ot-space-28));
+  background: var(--ot-color-surface);
+  border: var(--ot-border-width-default) solid var(--ot-color-border-default);
+  border-radius: var(--ot-radius-20);
 
   fieldset {
     min-inline-size: 0;
@@ -288,24 +328,46 @@
 
   legend {
     margin-block-end: var(--ot-space-12);
+    font-size: 1.125rem;
+    line-height: var(--ot-line-height-body);
     font-weight: 600;
   }
 }
 
 .length-options {
   display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--ot-space-8);
 
   label {
     display: flex;
-    min-height: 48px;
+    min-width: 0;
+    min-height: 104px;
+    flex-direction: column;
     align-items: center;
-    gap: var(--ot-space-12);
-    padding: var(--ot-space-12);
-    border: 1px solid var(--ot-color-border-strong);
+    justify-content: center;
+    gap: var(--ot-space-8);
+    padding: var(--ot-space-12) var(--ot-space-4);
+    border: var(--ot-border-width-default) solid var(--ot-color-border-strong);
     border-radius: var(--ot-radius-12);
     background: var(--ot-color-surface);
+    text-align: center;
     cursor: pointer;
+  }
+
+  span {
+    display: block;
+    color: var(--ot-color-text-secondary);
+    font-size: var(--ot-font-size-caption);
+    line-height: var(--ot-line-height-caption);
+  }
+
+  strong {
+    display: block;
+    color: var(--ot-color-text-primary);
+    font-size: var(--ot-font-size-heading);
+    font-variant-numeric: tabular-nums;
+    line-height: var(--ot-line-height-heading);
   }
 
   input {
@@ -317,16 +379,35 @@
 
   label:has(input:checked) {
     border-color: var(--ot-color-primary);
-    background: var(--ot-color-surface-soft);
+    background: var(--ot-color-primary-soft);
     font-weight: 600;
+  }
+
+  label:hover {
+    border-color: var(--ot-color-primary);
   }
 
   label:has(input:focus-visible) {
     outline: 2px solid var(--ot-color-primary);
     outline-offset: 2px;
   }
+}
 
-  @media (width >= 390px) {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+.length-actions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: var(--ot-space-12);
+}
+
+.length-error {
+  padding: var(--ot-space-12);
+  color: var(--ot-color-error-text);
+  background: var(--ot-color-error-soft);
+  border-radius: var(--ot-radius-10);
+}
+
+@media (forced-colors: active) {
+  .length-options label:has(input:focus-visible) {
+    outline-color: Highlight;
   }
 }

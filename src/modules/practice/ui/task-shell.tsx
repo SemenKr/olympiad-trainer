@@ -30,7 +30,7 @@ export function TaskShell({
           >
             {backAction}
           </div>
-          <span className={styles.context}>{context}</span>
+          {context ? <span className={styles.context}>{context}</span> : null}
           <div className={styles["navigation-action"]}>{finishAction}</div>
         </nav>
       ) : null}

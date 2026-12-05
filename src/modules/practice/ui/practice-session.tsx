@@ -411,17 +411,12 @@ function PracticeLengthSelector({
 }) {
   const [length, setLength] = useState<CorePracticeLength>(initialLength);
   return (
-    <main className={navigationStyles.chooser}>
+    <main className={`${navigationStyles.chooser} ${styles["length-page"]}`}>
       <HomeNavigation current="Тренировка" />
       <header className={navigationStyles.introduction}>
         <h1>Тренировка</h1>
         <p>Выбери, сколько задач хочешь решить. Можно закончить раньше.</p>
       </header>
-      {failed ? (
-        <p role="alert">
-          Не удалось подобрать задачи. Попробуй ещё раз или начни без подбора.
-        </p>
-      ) : null}
       <form
         className={styles["length-form"]}
         onSubmit={(event) => {
@@ -442,28 +437,35 @@ function PracticeLengthSelector({
                   onChange={() => setLength(option)}
                 />
                 <span>
-                  {option} {option === 3 ? "задачи" : "задач"}
+                  <strong>{option}</strong> {option === 3 ? "задачи" : "задач"}
                 </span>
               </label>
             ))}
           </div>
         </fieldset>
-        <button className={navigationStyles.primary} type="submit">
-          {adaptive
-            ? failed
-              ? "Повторить подбор"
-              : "Подобрать задачи"
-            : "Начать тренировку"}
-        </button>
-        {adaptive ? (
-          <button
-            className={navigationStyles.secondary}
-            type="button"
-            onClick={() => onStart({ length, kind: "fixed" })}
-          >
-            Начать без подбора
-          </button>
+        {failed ? (
+          <p className={styles["length-error"]} role="alert">
+            Не удалось подобрать задачи. Попробуй ещё раз или начни без подбора.
+          </p>
         ) : null}
+        <div className={styles["length-actions"]}>
+          <button className={navigationStyles.primary} type="submit">
+            {adaptive
+              ? failed
+                ? "Повторить подбор"
+                : "Подобрать задачи"
+              : "Начать тренировку"}
+          </button>
+          {adaptive ? (
+            <button
+              className={navigationStyles.secondary}
+              type="button"
+              onClick={() => onStart({ length, kind: "fixed" })}
+            >
+              Начать без подбора
+            </button>
+          ) : null}
+        </div>
       </form>
     </main>
   );
@@ -770,7 +772,7 @@ export function PracticeSession({
 
   if (unsupportedState)
     return (
-      <main>
+      <main className={styles["state-page"]}>
         <h1 ref={restoreHeadingRef} tabIndex={-1}>
           Тренировка из более новой версии
         </h1>
@@ -778,16 +780,22 @@ export function PracticeSession({
           Сохранённая тренировка не поддерживается этой версией. Данные
           сохранены. Вернись к более новой версии, чтобы продолжить её.
         </p>
-        <button onClick={retryRestore} type="button">
+        <button
+          className={navigationStyles.primary}
+          onClick={retryRestore}
+          type="button"
+        >
           Проверить снова
         </button>
-        <Link href="/">На главную</Link>
+        <Link className={navigationStyles.secondary} href="/">
+          На главную
+        </Link>
       </main>
     );
 
   if (packConflict)
     return (
-      <main className={navigationStyles.chooser}>
+      <main className={styles["state-page"]}>
         <h1 ref={conflictHeadingRef} tabIndex={-1}>
           Сначала закончим текущую тренировку
         </h1>
@@ -811,7 +819,7 @@ export function PracticeSession({
 
   if (adaptiveUnavailable)
     return (
-      <main>
+      <main className={styles["state-page"]}>
         <h1 ref={unavailableHeadingRef} tabIndex={-1}>
           Предложение изменилось
         </h1>
@@ -819,47 +827,65 @@ export function PracticeSession({
           Эта задача сейчас не предлагается. Можно проверить следующее действие
           на главной.
         </p>
-        <button type="button" onClick={retryRestore}>
+        <button
+          className={navigationStyles.primary}
+          type="button"
+          onClick={retryRestore}
+        >
           Проверить ещё раз
         </button>
-        <Link href="/">На главную</Link>
-        <Link href="/practice/choose">Выбрать набор</Link>
+        <Link className={navigationStyles.secondary} href="/">
+          На главную
+        </Link>
+        <Link className={navigationStyles["text-link"]} href="/practice/choose">
+          Выбрать набор
+        </Link>
       </main>
     );
 
   if (restoreError)
     return (
-      <main>
+      <main className={styles["state-page"]}>
         <h1 ref={restoreHeadingRef} tabIndex={-1}>
           Тренировка недоступна
         </h1>
         <p role="alert">Не удалось проверить сохранённую тренировку.</p>
-        <button onClick={retryRestore} type="button">
+        <button
+          className={navigationStyles.primary}
+          onClick={retryRestore}
+          type="button"
+        >
           Повторить
         </button>
-        <Link href="/">На главную</Link>
+        <Link className={navigationStyles.secondary} href="/">
+          На главную
+        </Link>
       </main>
     );
 
   if (reviewUnavailable)
     return (
-      <main>
+      <main className={styles["state-page"]}>
         <h1 ref={unavailableHeadingRef} tabIndex={-1}>
           Повторная попытка недоступна
         </h1>
         <p>Пока нет подходящей завершённой тренировки для повторной попытки.</p>
-        <Link href="/progress">Посмотреть прогресс</Link>
+        <Link className={navigationStyles.primary} href="/progress">
+          Посмотреть прогресс
+        </Link>
       </main>
     );
 
   if (packUnavailable)
     return (
-      <main>
+      <main className={styles["state-page"]}>
         <h1 ref={unavailableHeadingRef} tabIndex={-1}>
           Дополнительная практика недоступна
         </h1>
         <p>Сначала заверши первую тренировку.</p>
-        <Link href="/practice">Начать тренировку</Link>
+        <Link className={navigationStyles.primary} href="/practice">
+          Начать тренировку
+        </Link>
       </main>
     );
 
@@ -886,7 +912,7 @@ export function PracticeSession({
 
   if (!loaded) {
     return (
-      <main aria-busy="true" role="status">
+      <main aria-busy="true" className={styles["state-page"]} role="status">
         Загружаем тренировку…
       </main>
     );
@@ -894,7 +920,7 @@ export function PracticeSession({
 
   if (completionPending) {
     return (
-      <main aria-busy="true" role="status">
+      <main aria-busy="true" className={styles["state-page"]} role="status">
         Открываем итоги тренировки…
       </main>
     );
@@ -966,15 +992,21 @@ export function PracticeSession({
   const activeProblem = resolveProblem(sessionState);
   if (!activeProblem)
     return (
-      <main>
+      <main className={styles["state-page"]}>
         <h1 ref={restoreHeadingRef} tabIndex={-1}>
           Тренировка недоступна
         </h1>
         <p role="alert">Не удалось проверить сохранённую тренировку.</p>
-        <button onClick={retryRestore} type="button">
+        <button
+          className={navigationStyles.primary}
+          onClick={retryRestore}
+          type="button"
+        >
           Повторить
         </button>
-        <Link href="/">На главную</Link>
+        <Link className={navigationStyles.secondary} href="/">
+          На главную
+        </Link>
       </main>
     );
   const restoredProblem = activeProblem;
@@ -1828,7 +1860,9 @@ function PracticeProblemEpisode({
 
   const renderPractice = (knowledgeOffer: ReactNode) => (
     <TaskShell
-      context={position ?? (review ? "Повторная попытка" : "Тренировка")}
+      context={
+        position ? undefined : review ? "Повторная попытка" : "Тренировка"
+      }
       learningSupport={
         <div className={styles["learning-support"]}>
           {revealedHints.length > 0 ? (

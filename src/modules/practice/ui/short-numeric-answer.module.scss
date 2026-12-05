@@ -191,6 +191,17 @@
   opacity: 0.72;
 }
 
+.interaction:has(.feedback[data-tone="success"]) .submit[aria-disabled="true"] {
+  width: auto;
+  min-height: 44px;
+  align-self: flex-start;
+  margin-block-start: var(--ot-space-4);
+  padding-inline: var(--ot-space-8);
+  color: var(--ot-color-success-text);
+  background: transparent;
+  opacity: 1;
+}
+
 @keyframes feedback-reveal {
   from {
     opacity: 0;
