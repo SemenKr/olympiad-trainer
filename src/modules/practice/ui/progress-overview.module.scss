@@ -145,6 +145,21 @@
 
 .next-action {
   background: var(--ot-color-primary-soft);
+
+  > a:not([class]) {
+    display: inline-flex;
+    min-height: 44px;
+    align-items: center;
+    align-self: flex-start;
+    color: var(--ot-color-accent-text, var(--ot-color-text-primary));
+    font-weight: 600;
+    text-underline-offset: 0.2em;
+
+    &:focus-visible {
+      outline: 2px solid currentcolor;
+      outline-offset: 3px;
+    }
+  }
 }
 
 .progress .group {
