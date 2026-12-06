@@ -11,14 +11,15 @@ The owner adopted the independently reviewed R2 design and all 30 tasks in the i
 
 ## Protected rehearsal
 
-Apply the existing migration runner to a disposable local database through migration 0025. Run the app bound to loopback with `RUSSIAN_PRACTICE_TEST_ENABLED=true`, the isolated database connection and both math V2 admission flags off. The existing development Recovery seam accepts synthetic local settings for testing enrolment and restore. Russian entry admission is closed in the hosted and production-mode build.
+Apply the existing migration runner to a disposable local database through migration 0025. Run the app bound to loopback with `RUSSIAN_PRACTICE_TEST_ENABLED=true`, the isolated database connection and both math V2 admission flags off. The existing development Recovery seam accepts synthetic local settings for testing enrolment and restore.
+
+Hosted Russian admission defaults to closed. An explicitly authorized, deployment-protected Vercel Preview opens new starts with the server variable `RUSSIAN_PRACTICE_HOSTED_ADMISSION=preview` at both build and runtime. Production stays closed for every value. Verify the isolated Preview database binding and migration 0025 before learner writes. Keep an admission-off build of the same reader-capable source on the same database for rollback. Closing admission blocks new starts and keeps issued plans, pending Finish, History and shared XP readable.
 
 The combined content and PostgreSQL checks cover all 30 independent keys, format validation, subject isolation, concurrent reservation, Finish replay after reservation cleanup and course-scoped pruning. The Chrome rehearsal uses actual Next actions, canonical IndexedDB and PostgreSQL.
 
 ## Remaining release gates
 
 Before any public activation, obtain recorded human acceptance from a Russian-language educator and run the supervised Grade 5 learner trial in the adopted design. Establish the compatible reader release and rehearse the upgrade and rollback on the target release surface. The additive database migration and later admission each require the owner's separate release authorization.
-
 
 ## Compatibility decision during implementation
 

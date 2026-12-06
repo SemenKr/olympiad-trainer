@@ -1,10 +1,17 @@
 import "server-only";
 
-// Local rehearsal is explicit. Hosted admission has a separate release decision.
 export function russianPracticeAdmissionEnabled() {
+  if (process.env.VERCEL) {
+    return (
+      process.env.NODE_ENV === "production" &&
+      process.env.VERCEL === "1" &&
+      process.env.VERCEL_ENV === "preview" &&
+      process.env.RUSSIAN_PRACTICE_HOSTED_ADMISSION === "preview"
+    );
+  }
+
   return (
     process.env.RUSSIAN_PRACTICE_TEST_ENABLED === "true" &&
-    process.env.NODE_ENV !== "production" &&
-    !process.env.VERCEL
+    process.env.NODE_ENV !== "production"
   );
 }
