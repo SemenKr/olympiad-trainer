@@ -17,6 +17,7 @@ type FocusReason = "unresolved" | "hinted" | "checkpoint" | "clean-answer";
 type FocusSource = Readonly<{
   problemId: AdaptiveContentProblemId;
   reason: FocusReason;
+  episodeIndex: number;
   checkpointId?: string;
 }>;
 
@@ -37,7 +38,7 @@ function observeEpisodes(
   episodes: readonly (readonly CompletedPracticeProblemFact[])[],
 ) {
   const lastSeen = new Map<AdaptiveContentProblemId, number>();
-  const latestAttempt = new Set<AdaptiveContentProblemId>();
+  const latestAttempt = new Map<AdaptiveContentProblemId, number>();
   const sources: FocusSource[] = [];
 
   for (const [episodeIndex, episode] of episodes.entries()) {
@@ -53,18 +54,19 @@ function observeEpisodes(
         continue;
       }
 
-      latestAttempt.add(problemId);
+      latestAttempt.set(problemId, episodeIndex);
       const reason = focusReason(fact);
       if (reason) {
         sources.push({
           problemId,
           reason,
+          episodeIndex,
           checkpointId: fact.checkpoint?.checkpointId,
         });
       }
     }
   }
-  return { lastSeen, sources };
+  return { lastSeen, sources, latestAttempt };
 }
 
 function findReinforcement(
@@ -98,21 +100,24 @@ function findTransfer(
   sources: readonly FocusSource[],
   candidates: readonly AdaptiveContentProblemId[],
   reason: "checkpoint" | "clean-answer",
+  latestAttempt: ReadonlyMap<AdaptiveContentProblemId, number>,
 ): AdaptiveContentProblemId | undefined {
   for (const source of sources) {
     if (source.reason !== reason) continue;
-    const target = candidates.find((candidate) =>
-      ADAPTIVE_CONTENT_RELATIONSHIPS.some(
-        (edge) =>
-          edge.kind === "transfer" &&
-          edge.from === source.problemId &&
-          edge.to === candidate &&
-          // The sock checkpoint checks a bound on failure. The age checkpoint
-          // checks the youngest's lower bound, while its edge uses factor pairs.
-          (reason === "clean-answer" ||
-            (source.checkpointId === SOCK_REASONING_CHECKPOINT_ID &&
-              edge.to === "parrots-guaranteed-colors")),
-      ),
+    const target = candidates.find(
+      (candidate) =>
+        (latestAttempt.get(candidate) ?? Infinity) > source.episodeIndex &&
+        ADAPTIVE_CONTENT_RELATIONSHIPS.some(
+          (edge) =>
+            edge.kind === "transfer" &&
+            edge.from === source.problemId &&
+            edge.to === candidate &&
+            // The sock checkpoint checks a bound on failure. The age checkpoint
+            // checks the youngest's lower bound, while its edge uses factor pairs.
+            (reason === "clean-answer" ||
+              (source.checkpointId === SOCK_REASONING_CHECKPOINT_ID &&
+                edge.to === "parrots-guaranteed-colors")),
+        ),
     );
     if (target) return target;
   }
@@ -123,8 +128,23 @@ export function composeAdaptiveCorePlan(
   episodes: readonly (readonly CompletedPracticeProblemFact[])[],
   finishCount: number,
 ): CorePracticePlan {
-  const { lastSeen, sources } = observeEpisodes(episodes);
-  const rotation = finishCount % problemIds.length;
+  const { lastSeen, sources, latestAttempt } = observeEpisodes(episodes);
+  // If the learner repeatedly stops after one attempt, alternate focused
+  // starts with an ordinary breadth-first start to keep the bank reachable.
+  const breadthStart =
+    finishCount % 2 === 0 &&
+    episodes.length >= 2 &&
+    episodes
+      .slice(0, 2)
+      .every(
+        (episode) =>
+          episode.length === 1 &&
+          !episode[0].skipped &&
+          episode[0].outcome !== "no-valid-submissions",
+      );
+  const rotation =
+    (breadthStart ? Math.floor(finishCount / 2) : finishCount) %
+    problemIds.length;
   const rotatedIds = [
     ...problemIds.slice(rotation),
     ...problemIds.slice(0, rotation),
@@ -144,12 +164,13 @@ export function composeAdaptiveCorePlan(
     findReinforcement(sources, rankedIds, "unresolved") ??
     findReinforcement(sources, freshIds, "hinted") ??
     findReinforcement(sources, rankedIds, "hinted") ??
-    findTransfer(sources, freshIds, "checkpoint") ??
-    findTransfer(sources, freshIds, "clean-answer") ??
-    findTransfer(sources, rankedIds, "checkpoint") ??
-    findTransfer(sources, rankedIds, "clean-answer");
+    findTransfer(sources, freshIds, "checkpoint", latestAttempt) ??
+    findTransfer(sources, freshIds, "clean-answer", latestAttempt) ??
+    findTransfer(sources, rankedIds, "checkpoint", latestAttempt) ??
+    findTransfer(sources, rankedIds, "clean-answer", latestAttempt);
 
-  const selected: AdaptiveContentProblemId[] = focus ? [focus] : [];
+  const first = breadthStart ? rankedIds[0] : focus;
+  const selected: AdaptiveContentProblemId[] = first ? [first] : [];
   const capabilities = new Set<AdaptiveCapability>(
     selected.map((id) => ADAPTIVE_CONTENT[id].primary),
   );

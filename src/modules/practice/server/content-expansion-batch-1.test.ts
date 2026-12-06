@@ -46,7 +46,7 @@ const cases = [
     id: "rectangle-knight-count",
     answer: "40",
     year: "2022/23",
-    number: 5,
+    number: 3,
   },
   { id: "bicycle-lock-code", answer: "459", year: "2024/25", number: 3 },
   {

@@ -1,0 +1,34 @@
+{
+  "baseline": "f3c702782ffddc8232de0e5e628dee0975cb070c",
+  "browser": "Chrome 158.0.8127.108",
+  "schema": "0024_practice_session_xp.sql",
+  "v1": [
+    "Retained learner owner and byte-identical five-task draft across upgrade, resumed task 2",
+    "Prior admission-off artifact replayed candidate Finish byte for byte with unchanged single receipt, episode and award",
+    "Candidate reads existing learner History and XP after rollback and re-upgrade"
+  ],
+  "v2": [
+    {
+      "cutover": "lost acknowledgement",
+      "requestSha256": "029e476be0ccdf146e8442acf18001dd8c1daa2da0d9172c78aaa7b0c6063e89",
+      "problemsAnswered": 10,
+      "skills": 7,
+      "receipts": 1,
+      "episodes": 1,
+      "awards": 1,
+      "earnedXp": 100,
+      "totalXp": 100
+    },
+    {
+      "cutover": "uncommitted",
+      "requestSha256": "84c51bdb40628c83dc022a944047367d9de73156b4002da30b1373183001fd0b",
+      "problemsAnswered": 10,
+      "skills": 7,
+      "receipts": 1,
+      "episodes": 1,
+      "awards": 1,
+      "earnedXp": 100,
+      "totalXp": 100
+    }
+  ]
+}

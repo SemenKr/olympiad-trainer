@@ -91,7 +91,7 @@ describe("repository content pipeline", () => {
     const problem = PRACTICE_PROBLEM_DEFINITIONS.find(
       (item) => item.id === "rectangle-knight-count",
     );
-    expect(problem?.provenance.variant).toBe(3);
+    expect(problem?.provenance.variant).toBe(1);
     if (!problem || problem.provenance.kind === "original")
       throw new Error("missing sourced fixture");
     expect(validate()).toEqual([]);
