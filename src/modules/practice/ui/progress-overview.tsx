@@ -241,8 +241,10 @@ function problemStatus(
 
 export function RecentPracticeHistory({
   episodes,
+  subject = "Математика",
 }: {
   episodes: readonly RecentPracticeEpisode[];
+  subject?: string;
 }) {
   if (episodes.length === 0) return null;
   return (
@@ -260,6 +262,7 @@ export function RecentPracticeHistory({
                     ? "Дополнительная практика"
                     : "Дополнительная задача"}
             </h3>
+            <p>{subject} · 5 класс</p>
             <time dateTime={episode.completedAt}>
               {new Date(episode.completedAt).toLocaleString("ru-RU")}
             </time>

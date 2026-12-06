@@ -28,6 +28,22 @@ import {
 } from "../../modules/practice/server/problem-catalog";
 import { getReasoningCheckpointInterpretation } from "../../modules/practice/server/reasoning-checkpoint-interpretation";
 
+import { readBoundRussianPracticePlan } from "../../modules/practice/server/learner-progress-persistence";
+import { resolveLearnerFromCookie } from "../../modules/practice/server/learner-identity";
+
+async function requirePracticeContentAccess(
+  problemId: string,
+  sessionId: unknown,
+) {
+  if (getProblemDefinition(problemId).subject !== "russian") return;
+  const plan = await readBoundRussianPracticePlan(
+    await resolveLearnerFromCookie(),
+    sessionId,
+  );
+  if (!plan.problemIds.includes(problemId))
+    throw new Error("Problem is outside this Practice session.");
+}
+
 function requireIdentifier(value: unknown, fieldName: string): string {
   if (typeof value !== "string" || value.length === 0) {
     throw new Error(`Invalid ${fieldName}.`);
@@ -56,21 +72,35 @@ function requireReasoningSummary(value: unknown): PracticeSummary {
 }
 
 // Reader only. New core starts still use the fixed plan.
-export async function readSavedCorePracticeProblems(value: unknown) {
+export async function readSavedCorePracticeProblems(
+  value: unknown,
+  sessionId?: unknown,
+) {
   const plan = validateCorePracticePlan(value);
-  if (plan?.version !== 2) throw new Error("Invalid saved Practice plan.");
+  if (!plan || plan.version === 1)
+    throw new Error("Invalid saved Practice plan.");
+  if (plan.version === 3) {
+    const bound = await readBoundRussianPracticePlan(
+      await resolveLearnerFromCookie(),
+      sessionId,
+    );
+    if (JSON.stringify(plan) !== JSON.stringify(bound))
+      throw new Error("Invalid saved Practice plan.");
+  }
   return plan.problemIds.map(getLearnerSafePracticeProblem);
 }
 
 export async function submitPracticeAnswer(
   problemId: unknown,
   rawAnswer: unknown,
+  sessionId?: unknown,
 ): Promise<NumericAnswerResult> {
   await requireSimulationAssistanceAllowed(problemId);
   const problem = getProblemDefinition(
     requireIdentifier(problemId, "practice problem ID"),
   );
 
+  await requirePracticeContentAccess(problem.id, sessionId);
   if (problem.assessment.kind === "multiple-choice-set")
     return checkMultipleChoiceSetAnswer(
       rawAnswer,
@@ -88,21 +118,24 @@ export async function submitPracticeAnswer(
 export async function revealPracticeHint(
   problemId: unknown,
   hintId: unknown,
+  sessionId?: unknown,
 ): Promise<RevealedPracticeHint> {
   await requireSimulationAssistanceAllowed(problemId);
-  return getRevealedPracticeHint(
-    requireIdentifier(problemId, "practice problem ID"),
-    requireIdentifier(hintId, "hint ID"),
-  );
+  const id = requireIdentifier(problemId, "practice problem ID");
+  await requirePracticeContentAccess(id, sessionId);
+  return getRevealedPracticeHint(id, requireIdentifier(hintId, "hint ID"));
 }
 
 export async function revealPracticeSolution(
   problemId: unknown,
   solutionId: unknown,
+  sessionId?: unknown,
 ): Promise<RevealedPracticeSolution> {
   await requireSimulationAssistanceAllowed(problemId);
+  const id = requireIdentifier(problemId, "practice problem ID");
+  await requirePracticeContentAccess(id, sessionId);
   return getRevealedPracticeSolution(
-    requireIdentifier(problemId, "practice problem ID"),
+    id,
     requireIdentifier(solutionId, "solution ID"),
   );
 }

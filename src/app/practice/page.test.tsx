@@ -121,7 +121,7 @@ afterEach(async () => {
 });
 
 function pageProblems() {
-  return PracticePage().props as ComponentProps<typeof PracticeSession>;
+  return PracticePage({}).props as ComponentProps<typeof PracticeSession>;
 }
 
 async function mountPractice(

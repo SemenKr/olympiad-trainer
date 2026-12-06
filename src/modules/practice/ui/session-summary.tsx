@@ -211,7 +211,11 @@ export function SessionSummary({
       <div className={styles.content}>
         <div className={styles.learning}>
           <header className={styles.header}>
-            <p className={styles.eyebrow}>Итоги тренировки</p>
+            <p className={styles.eyebrow}>
+              {plan?.version === 3
+                ? "Русский язык · 5 класс"
+                : "Математика · 5 класс"}
+            </p>
             <h1 ref={headingRef} tabIndex={-1}>
               {mode === "review"
                 ? "Повторная попытка завершена"
@@ -333,7 +337,9 @@ export function SessionSummary({
               ) : null}
               <p className={styles.xp}>+{journeyFinish.earnedXp} XP</p>
               <p>За эту тренировку</p>
-              <p>Всего {journeyFinish.totalXp} XP</p>
+              <p>
+                Всего {journeyFinish.totalXp} XP за практику по всем предметам
+              </p>
               <p>XP показывает участие, а не уровень знаний.</p>
               <p>Уровень пути и медали тоже показывают участие.</p>
             </section>
@@ -377,7 +383,14 @@ export function SessionSummary({
                 На главную
               </Link>
             ) : null}
-            <Link className={styles.secondary} href="/progress">
+            <Link
+              className={styles.secondary}
+              href={
+                plan?.version === 3
+                  ? "/progress?grade=5&subject=russian"
+                  : "/progress?grade=5&subject=mathematics"
+              }
+            >
               Мой прогресс
             </Link>
           </div>

@@ -422,7 +422,9 @@ describe("SessionSummary", () => {
 
     expect(markup).toContain('href="/"');
     expect(markup).toContain("На главную");
-    expect(markup).toContain('href="/progress"');
+    expect(markup).toContain(
+      'href="/progress?grade=5&amp;subject=mathematics"',
+    );
     expect(markup).toContain("Мой прогресс");
     expect(markup).not.toContain('disabled=""');
   });

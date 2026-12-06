@@ -8,6 +8,7 @@ import {
 } from "../../learner/canonical-local-store";
 import {
   captureLearnerStorage,
+  currentLocalLearnerOwner,
   withLocalIdentityRead,
 } from "../../learner/local-ownership";
 import type { PracticeFinishOutcome } from "./practice-finish-outcome";
@@ -829,8 +830,175 @@ function knownProblem(id: unknown) {
     : undefined;
 }
 
+type RussianStartIntent = Readonly<{
+  sessionId: string;
+  status: "starting";
+  plan: Readonly<{ version: 3; grade: 5; subject: "russian"; policy: 1 }>;
+}>;
+
+function russianStartIntent(value: unknown): RussianStartIntent | null {
+  if (
+    !record(value) ||
+    !exactKeys(value, ["status", "sessionId", "plan"]) ||
+    value.status !== "starting" ||
+    !validSessionId(value.sessionId) ||
+    !record(value.plan) ||
+    !exactKeys(value.plan, ["version", "grade", "subject", "policy"]) ||
+    value.plan.version !== 3 ||
+    value.plan.grade !== 5 ||
+    value.plan.subject !== "russian" ||
+    value.plan.policy !== 1
+  )
+    return null;
+  return value as RussianStartIntent;
+}
+
+function inspectPracticeTransition(store: Storage) {
+  const unfinished = parsedRaw(store.getItem(PRACTICE_SESSION_STORAGE_KEY));
+  const pending =
+    store.getItem(PRACTICE_SERVER_FINISH_REQUEST_KEY) !== null ||
+    store.getItem(PRACTICE_PROGRESS_FINISH_PENDING_KEY) !== null;
+  return {
+    pending,
+    startingRussian:
+      isCanonicalStorage(store) && !!russianStartIntent(unfinished),
+    subject:
+      record(unfinished) &&
+      record(unfinished.plan) &&
+      unfinished.plan.version === 3
+        ? ("russian" as const)
+        : ("mathematics" as const),
+  };
+}
+
+export type PracticeTransition = ReturnType<typeof inspectPracticeTransition>;
+
+export async function claimRussianPracticeStart(storage?: Storage) {
+  const store = storage ?? captureLearnerStorage();
+  if (!isCanonicalStorage(store))
+    throw new Error(
+      "Russian Practice requires a supported browser storage connection.",
+    );
+  return withLocalIdentityRead(() =>
+    navigator.locks.request(
+      PRACTICE_SESSION_MUTATION_LOCK,
+      { mode: "exclusive" },
+      async () => {
+        await refreshCanonicalStorage(store);
+        assertNoUnsupportedPracticeStateInsideLock(store);
+        if (
+          store.getItem(PRACTICE_SERVER_FINISH_REQUEST_KEY) !== null ||
+          store.getItem(PRACTICE_PROGRESS_FINISH_PENDING_KEY) !== null
+        )
+          throw new CanonicalPersistenceError("conflict");
+        const raw = store.getItem(PRACTICE_SESSION_STORAGE_KEY);
+        const existing = russianStartIntent(parsedRaw(raw));
+        if (existing) return existing.sessionId;
+        if (raw !== null) throw new CanonicalPersistenceError("conflict");
+        const intent: RussianStartIntent = {
+          status: "starting",
+          sessionId: crypto.randomUUID(),
+          plan: { version: 3, grade: 5, subject: "russian", policy: 1 },
+        };
+        await mutateCanonicalStorage(store, (draft, record) => {
+          if (
+            record.sessionId ||
+            Object.hasOwn(record.operations, intent.sessionId)
+          )
+            throw new CanonicalPersistenceError("conflict");
+          draft.setItem(PRACTICE_SESSION_STORAGE_KEY, JSON.stringify(intent));
+          record.sessionId = intent.sessionId;
+          record.operations[intent.sessionId] = "restored";
+        });
+        return intent.sessionId;
+      },
+    ),
+  );
+}
+
+export async function cancelLocalRussianStart(
+  storage: Storage | undefined,
+  cancel: (
+    sessionId: string,
+    owner: ReturnType<typeof currentLocalLearnerOwner>,
+  ) => Promise<void>,
+) {
+  const store = storage ?? captureLearnerStorage();
+  if (!isCanonicalStorage(store)) return false;
+  return withLocalIdentityRead(() =>
+    navigator.locks.request(
+      PRACTICE_SESSION_MUTATION_LOCK,
+      { mode: "exclusive" },
+      async () => {
+        await refreshCanonicalStorage(store);
+        const raw = store.getItem(PRACTICE_SESSION_STORAGE_KEY);
+        const intent = russianStartIntent(parsedRaw(raw));
+        if (
+          !intent ||
+          store.getItem(PRACTICE_SERVER_FINISH_REQUEST_KEY) !== null ||
+          store.getItem(PRACTICE_PROGRESS_FINISH_PENDING_KEY) !== null
+        )
+          return false;
+        const revision = canonicalStorageRevision(store);
+        await cancel(intent.sessionId, currentLocalLearnerOwner());
+        await mutateCanonicalStorage(
+          store,
+          (draft, record) => {
+            if (
+              draft.getItem(PRACTICE_SESSION_STORAGE_KEY) !== raw ||
+              record.sessionId !== intent.sessionId
+            )
+              throw new CanonicalPersistenceError("conflict");
+            draft.removeItem(PRACTICE_SESSION_STORAGE_KEY);
+            record.sessionId = null;
+          },
+          revision,
+        );
+        return true;
+      },
+    ),
+  );
+}
+
+export async function promoteRussianPracticeStart(
+  session: ActivePracticeSessionState,
+  answer: PracticeAnswerState,
+  storage?: Storage,
+) {
+  const store = storage ?? captureLearnerStorage();
+  if (!isCanonicalStorage(store) || corePlanOf(session)?.version !== 3)
+    return false;
+  const snapshot = activeSessionSnapshot(session, answer);
+  if (!validatePracticeSessionSnapshot(snapshot)) return false;
+
+  return withLocalIdentityRead(() =>
+    navigator.locks.request(
+      PRACTICE_SESSION_MUTATION_LOCK,
+      { mode: "exclusive" },
+      async () => {
+        await refreshCanonicalStorage(store);
+        const raw = store.getItem(PRACTICE_SESSION_STORAGE_KEY);
+        const intent = russianStartIntent(parsedRaw(raw));
+        if (
+          intent?.sessionId !== session.sessionId ||
+          store.getItem(PRACTICE_SERVER_FINISH_REQUEST_KEY) !== null ||
+          store.getItem(PRACTICE_PROGRESS_FINISH_PENDING_KEY) !== null
+        )
+          return false;
+        await mutateCanonicalStorage(store, (draft, record) => {
+          if (record.sessionId !== session.sessionId)
+            throw new CanonicalPersistenceError("conflict");
+          draft.setItem(PRACTICE_SESSION_STORAGE_KEY, JSON.stringify(snapshot));
+        });
+        return true;
+      },
+    ),
+  );
+}
+
 function futureSnapshot(raw: string | null): boolean {
   const value = parsedRaw(raw);
+  if (russianStartIntent(value)) return false;
   if (record(value) && Object.hasOwn(value, "plan"))
     return !validatePracticeSessionSnapshot(value);
   if (!isUnsupportedFuturePackSnapshot(value) || !record(value)) return false;
@@ -949,6 +1117,7 @@ function readPracticeSessionSnapshotWithRaw(store: Storage): Promise<{
         throw new CanonicalPersistenceError("conflict");
       if (raw === null) return null;
       const parsed: unknown = JSON.parse(raw);
+      if (russianStartIntent(parsed) && requestRaw === null) return null;
       const snapshot = validatePracticeSessionSnapshot(parsed);
       if (snapshot) return { snapshot, raw };
       if (
@@ -1045,8 +1214,7 @@ function readPracticeSessionSnapshotWithRaw(store: Storage): Promise<{
     try {
       parsed = JSON.parse(raw);
     } catch {
-      store.removeItem(PRACTICE_SESSION_STORAGE_KEY);
-      return null;
+      throw new Error("Invalid saved Practice snapshot.");
     }
     const snapshot = validatePracticeSessionSnapshot(parsed);
     if (snapshot) return { snapshot, raw };
@@ -1065,8 +1233,7 @@ function readPracticeSessionSnapshotWithRaw(store: Storage): Promise<{
       return { snapshot: validated, raw: migratedRaw };
     }
 
-    store.removeItem(PRACTICE_SESSION_STORAGE_KEY);
-    return null;
+    throw new Error("Invalid saved Practice snapshot.");
   }, store);
 }
 
@@ -1113,10 +1280,17 @@ async function verifyResultObservations(
 export async function readVerifiedPracticeSessionSnapshot(
   verifyCheckpoint: VerifyCheckpoint,
   storage?: Storage,
-): Promise<VerifiedCheckpointData<UnfinishedPracticeSessionSnapshot | null>> {
+): Promise<
+  VerifiedCheckpointData<UnfinishedPracticeSessionSnapshot | null> & {
+    transition?: PracticeTransition;
+  }
+> {
   const store = storage ?? captureLearnerStorage();
   const saved = await readPracticeSessionSnapshotWithRaw(store);
-  if (!saved) return { value: null, interpretation: null };
+  const transition = inspectPracticeTransition(store);
+  const pending =
+    transition.pending || transition.startingRussian ? { transition } : {};
+  if (!saved) return { value: null, interpretation: null, ...pending };
   const { snapshot, raw } = saved;
 
   const resultVerification = await verifyResultObservations(
@@ -1147,17 +1321,11 @@ export async function readVerifiedPracticeSessionSnapshot(
     resultVerification.some((verification) => !verification.valid) ||
     activeVerification?.valid === false
   ) {
-    if (isCanonicalStorage(store))
-      throw new CanonicalPersistenceError("conflict");
-    await withPracticeSessionLock((store) => {
-      if (store.getItem(PRACTICE_SESSION_STORAGE_KEY) !== raw)
-        throw new Error("Practice snapshot changed during verification.");
-      store.removeItem(PRACTICE_SESSION_STORAGE_KEY);
-    }, store);
-    return { value: null, interpretation: null };
+    throw new Error("Invalid saved Practice verification.");
   }
   return {
     value: snapshot,
+    ...pending,
     interpretation: activeVerification?.valid
       ? activeVerification.interpretation
       : null,
@@ -1540,7 +1708,7 @@ type PendingPracticeProgressFinish = Readonly<{
 }>;
 
 export type ServerPracticeFinishPayload = Readonly<{
-  version?: 2;
+  version?: 2 | 3;
   sessionId: string;
   contributions: readonly PracticeProgressContribution[];
   episodeMode?: CompletedPracticeEpisodeMode;
@@ -1586,7 +1754,7 @@ function readServerPracticeFinishRequest(
       !record(value) ||
       !exactKeys(value, requestKeys) ||
       (Object.hasOwn(value, "version") &&
-        (value.version !== 2 ||
+        ((value.version !== 2 && value.version !== 3) ||
           Object.hasOwn(value, "adaptiveFacts") ||
           !Object.hasOwn(value, "episodeMode"))) ||
       !validSessionId(value.sessionId) ||
@@ -1656,7 +1824,13 @@ function readServerPracticeFinishRequest(
       results,
       corePlanOf(unfinished),
     );
-    if (expectedEpisode.version === 2 && value.version !== 2) return null;
+    if (
+      expectedEpisode.version === 2 &&
+      value.version !== (expectedEpisode.plan.version === 3 ? 3 : 2)
+    )
+      return null;
+    if (value.version === 3 && corePlanOf(unfinished)?.version !== 3)
+      return null;
     const legacyBrothersFacts =
       adaptiveFacts?.problemId === "brothers-ages-products"
         ? {
@@ -2266,7 +2440,7 @@ async function completeCanonicalPracticeSession(
             )
               return outcome;
             request = {
-              version: 2,
+              version: corePlanOf(session)?.version === 3 ? 3 : 2,
               sessionId: session.sessionId,
               contributions,
               episodeMode,
@@ -2310,7 +2484,7 @@ async function completeCanonicalPracticeSession(
           const intentRevision = canonicalStorageRevision(store);
           outcome = "outcome-unknown";
           await serverPersist({
-            ...(intent.version === 2 ? { version: 2 as const } : {}),
+            ...(intent.version ? { version: intent.version } : {}),
             sessionId: intent.sessionId,
             contributions: intent.contributions,
             ...(intent.adaptiveFacts
@@ -2383,6 +2557,7 @@ export async function completeServerBackedPracticeSession(
         store,
         serverPersist,
       );
+    if (corePlanOf(session)?.version === 3) return outcome;
     return await withPracticeSessionLock(async (store) => {
       if (hasUnsupportedPracticeState(store)) return outcome;
       const requestRaw = store.getItem(PRACTICE_SERVER_FINISH_REQUEST_KEY);
@@ -2616,7 +2791,7 @@ export async function completePracticeSession(
 ): Promise<boolean> {
   if (
     session.mode === "review" ||
-    corePlanOf(session)?.version === 2 ||
+    (corePlanOf(session)?.version ?? 1) > 1 ||
     !validateLatestCompletedResults(results)
   )
     return false;

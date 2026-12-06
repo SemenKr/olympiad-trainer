@@ -223,7 +223,9 @@ describe("future Pack browser recovery", () => {
     expect(isUnsupportedFuturePackSnapshot(bad)).toBe(false);
     store.setItem(PRACTICE_SESSION_STORAGE_KEY, JSON.stringify(bad));
     expect(await readPracticeSessionSnapshot(store)).toBeNull();
-    expect(store.getItem(PRACTICE_SESSION_STORAGE_KEY)).toBeNull();
+    expect(store.getItem(PRACTICE_SESSION_STORAGE_KEY)).toBe(
+      JSON.stringify(bad),
+    );
 
     const future = JSON.stringify(futureSnapshot());
     store.setItem(PRACTICE_SESSION_STORAGE_KEY, future);
@@ -312,7 +314,9 @@ describe("future Pack browser recovery", () => {
       JSON.stringify(contradictoryKnown),
     );
     expect(await readPracticeSessionSnapshot(store)).toBeNull();
-    expect(store.getItem(PRACTICE_SESSION_STORAGE_KEY)).toBeNull();
+    expect(store.getItem(PRACTICE_SESSION_STORAGE_KEY)).toBe(
+      JSON.stringify(contradictoryKnown),
+    );
   });
 
   it("rechecks under the Practice lock when another tab saves future state first", async () => {

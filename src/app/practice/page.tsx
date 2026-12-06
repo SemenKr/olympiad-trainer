@@ -1,3 +1,9 @@
+import Link from "next/link";
+import {
+  readPracticeSubject,
+  type PracticeSubject,
+} from "../../modules/practice/domain/practice-course";
+import { russianPracticeAdmissionEnabled } from "../../modules/practice/server/russian-practice-admission";
 import { adaptiveCoreAdmissionEnabled } from "../../modules/practice/server/adaptive-core-admission";
 import {
   getLearnerSafePracticeProblem,
@@ -9,7 +15,42 @@ import {
 } from "@/modules/practice/server/problem-catalog";
 import { PracticeSession } from "@/modules/practice/ui/practice-session";
 
-export default function PracticePage() {
+type PracticeQuery = Promise<Record<string, string | string[] | undefined>>;
+
+export default function PracticePage({
+  searchParams,
+}: {
+  searchParams?: PracticeQuery;
+}) {
+  return searchParams ? (
+    <PracticeCoursePage searchParams={searchParams} />
+  ) : (
+    PracticePageContent({})
+  );
+}
+
+async function PracticeCoursePage({
+  searchParams,
+}: {
+  searchParams: PracticeQuery;
+}) {
+  const { grade, subject } = await searchParams;
+  const selected = readPracticeSubject(grade, subject);
+  if (!selected)
+    return (
+      <main>
+        <h1>Этот курс пока недоступен</h1>
+        <Link href="/">Выбрать предмет</Link>
+      </main>
+    );
+  return <PracticePageContent subject={selected} />;
+}
+
+function PracticePageContent({
+  subject = "mathematics",
+}: {
+  subject?: PracticeSubject;
+}) {
   const problems = [
     getLearnerSafePracticeProblem(PRACTICE_SESSION_PROBLEM_IDS[0]),
     getLearnerSafePracticeProblem(PRACTICE_SESSION_PROBLEM_IDS[1]),
@@ -20,6 +61,8 @@ export default function PracticePage() {
   return (
     <PracticeSession
       problems={problems}
+      startRussian={subject === "russian"}
+      russianAdmission={russianPracticeAdmissionEnabled()}
       checkpointFeedbackEnabled={adaptive}
       adaptiveCoreEnabled={adaptive}
       packs={getLearnerSafePackProblems()}

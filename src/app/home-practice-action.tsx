@@ -33,6 +33,7 @@ import {
   readVerifiedLatestCompletedResults,
   readVerifiedPracticeSessionSnapshot,
   type UnfinishedPracticeSessionSnapshot,
+  type PracticeTransition,
 } from "../modules/practice/ui/practice-session-storage";
 import {
   getPracticeRemainingText,
@@ -44,14 +45,17 @@ import { HomePracticeJourney } from "../modules/practice/ui/practice-journey";
 import { getLearningPathProjection } from "../modules/practice/application/learning-path";
 
 import styles from "./page.module.scss";
+import { PracticeTransitionEntry } from "../modules/practice/ui/practice-transition-entry";
 import { ReviewEntry } from "../modules/practice/ui/review-entry";
 import { AdaptiveRecommendationCard } from "../modules/practice/ui/adaptive-recommendation";
 import { useLearnerViewReady } from "./identity/learner-view-readiness";
 
 type StoredPractice = Readonly<{
+  transition?: PracticeTransition;
   unfinished: UnfinishedPracticeSessionSnapshot | null;
   completed: readonly PracticeSessionResult[] | null;
   completedSessionId?: string | null;
+  completedRussian?: boolean;
   completedLoadError?: boolean;
   availability: AdaptiveRecommendationResult;
   hasPracticeHistory: boolean;
@@ -104,9 +108,12 @@ export function HomePracticeAction({ enabled = true }: { enabled?: boolean }) {
       )
         .then(async (unfinished) => {
           if (!active) return;
-          if (unfinished.value) {
+          if (unfinished.value || unfinished.transition) {
             setStored({
               unfinished: unfinished.value,
+              ...(unfinished.transition
+                ? { transition: unfinished.transition }
+                : {}),
               completed: null,
               availability: { status: "none" },
               hasPracticeHistory: false,
@@ -123,6 +130,7 @@ export function HomePracticeAction({ enabled = true }: { enabled?: boolean }) {
                           ...current,
                           completed: completed.value,
                           completedSessionId: completed.sessionId,
+                          completedRussian: completed.plan?.version === 3,
                         }
                       : current,
                   );
@@ -168,6 +176,7 @@ export function HomePracticeAction({ enabled = true }: { enabled?: boolean }) {
               unfinished: unfinished.value,
               completed: completed.value,
               completedSessionId: completed.sessionId,
+              completedRussian: completed.plan?.version === 3,
               ...adaptive,
             });
         })
@@ -200,6 +209,7 @@ export function HomePracticeAction({ enabled = true }: { enabled?: boolean }) {
               ...current,
               completed: completed.value,
               completedSessionId: completed.sessionId,
+              completedRussian: completed.plan?.version === 3,
               completedLoadError: false,
             }
           : current,
@@ -288,11 +298,19 @@ export function HomePracticeContent({
         {fallback ?? <PublicPracticeAction />}
       </HomePracticeLayout>
     );
+  if (stored.transition)
+    return (
+      <HomePracticeLayout stored={stored}>
+        <PracticeTransitionEntry {...stored.transition} />
+      </HomePracticeLayout>
+    );
   const path =
     stored.completedPackIds === null
       ? null
       : getLearningPathProjection(stored.completedPackIds ?? []);
-  const returning = stored.completed !== null || stored.hasPracticeHistory;
+  const returning =
+    (stored.completed !== null && !stored.completedRussian) ||
+    stored.hasPracticeHistory;
   const nextWork = selectNextPracticeWork({
     hasUnfinished: !!stored.unfinished,
     adaptiveCoreAvailable: stored.adaptiveCoreAvailable,
@@ -349,7 +367,10 @@ export function HomePracticeContent({
           >
             {"status" in stored.unfinished
               ? "Завершить тренировку"
-              : "Продолжить тренировку"}
+              : "plan" in stored.unfinished &&
+                  stored.unfinished.plan?.version === 3
+                ? "Продолжить русский язык"
+                : "Продолжить тренировку"}
           </Link>
         </section>
       ) : nextWork.kind === "adaptive-core" ? (

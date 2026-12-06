@@ -63,8 +63,12 @@ export function validatePracticeContent(
     globalIds.push(p.id, ...p.hints.map((h) => h.id), p.solution.id);
     if (p.reasoningCheckpoint) globalIds.push(p.reasoningCheckpoint.id);
     check(
-      p.grade === 5 && p.subject === "mathematics",
-      `${label}: Grade 5 mathematics required`,
+      p.grade === 5 &&
+        (p.subject === "mathematics" ||
+          (p.subject === "russian" &&
+            p.provenance.kind === "original" &&
+            !p.reasoningCheckpoint)),
+      `${label}: unsupported Grade 5 content`,
     );
     check(
       [

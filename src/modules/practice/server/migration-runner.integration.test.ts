@@ -261,6 +261,7 @@ describe.skipIf(!url)("atomic migration runner safety", () => {
               "0022_original_visual_pack_receipts.sql",
               "0023_pack_id_format.sql",
               "0024_practice_session_xp.sql",
+              "0025_practice_courses.sql",
             ]);
             expect(
               (await receipts())
@@ -421,7 +422,7 @@ describe.skipIf(!url)("atomic migration runner safety", () => {
                   capture: history === "0013" ? 2 : 1,
                 },
               ]);
-              expect(after.markers).toHaveLength(21);
+              expect(after.markers).toHaveLength(22);
               expect(await migrate(connectionString, app)).toMatchObject({
                 code: 0,
               });

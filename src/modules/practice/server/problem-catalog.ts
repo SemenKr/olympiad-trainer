@@ -1,4 +1,6 @@
 import "server-only";
+import { RUSSIAN_PROBLEMS } from "./russian-problems";
+import type { PracticeSubject } from "../domain/practice-course";
 import type { OriginalContentProvenance } from "./original-content-provenance";
 import { NEW_PROBLEM_DEFINITIONS } from "./new-problem-modules";
 import {
@@ -51,7 +53,7 @@ type VsoShProblemProvenance = Readonly<{
 }>;
 
 type OriginalProblemProvenance = OriginalContentProvenance &
-  Readonly<{ subject: "mathematics"; grade: 5 }> &
+  Readonly<{ subject: PracticeSubject; grade: 5 }> &
   Readonly<{
     [Key in Exclude<keyof VsoShProblemProvenance, "subject" | "grade">]?: never;
   }>;
@@ -106,7 +108,7 @@ type ReasoningCheckpointDefinition = Readonly<{
 export type ProblemDefinition = Readonly<{
   id: string;
   grade: 5;
-  subject: "mathematics";
+  subject: PracticeSubject;
   title: string;
   statement: string;
   media?: ProblemMediaDefinition;
@@ -3831,9 +3833,14 @@ export const PRACTICE_PROBLEM_DEFINITIONS: readonly ProblemDefinition[] = [
   ...NEW_PROBLEM_DEFINITIONS,
 ];
 
+export const ALL_PRACTICE_PROBLEM_DEFINITIONS = [
+  ...PRACTICE_PROBLEM_DEFINITIONS,
+  ...RUSSIAN_PROBLEMS,
+];
+
 const problemCatalog: Readonly<Record<string, ProblemDefinition>> =
   Object.fromEntries(
-    PRACTICE_PROBLEM_DEFINITIONS.map((problem) => [problem.id, problem]),
+    ALL_PRACTICE_PROBLEM_DEFINITIONS.map((problem) => [problem.id, problem]),
   );
 
 export function getProblemDefinition(problemId: string): ProblemDefinition {

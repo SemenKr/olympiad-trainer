@@ -1,3 +1,7 @@
+import {
+  readRussianPracticePlan,
+  type RussianPracticePlan,
+} from "../domain/practice-course";
 import type { PracticeSummary } from "./practice-state";
 import {
   practiceCheckpointId,
@@ -20,14 +24,18 @@ export const CORE_PLAN_V1_PROBLEM_IDS = [
   "school-lesson-teacher-count",
 ] as const;
 
-export type CorePracticePlan = Readonly<{
-  version: 1 | 2;
-  problemIds: readonly string[];
-}>;
+export type CorePracticePlan =
+  | Readonly<{
+      version: 1 | 2;
+      problemIds: readonly string[];
+    }>
+  | RussianPracticePlan;
 
 export function validateCorePracticePlan(
   value: unknown,
 ): CorePracticePlan | null {
+  if (record(value) && value.version === 3)
+    return readRussianPracticePlan(value);
   if (
     !record(value) ||
     !exactKeys(value, ["version", "problemIds"]) ||
@@ -491,7 +499,7 @@ export function validateCompletedEpisode(
               ? record(fact.checkpoint) &&
                 fact.checkpoint.checkpointId ===
                   practiceCheckpointId(plan.problemIds[i])
-              : i < CORE_EPISODE_PROBLEM_IDS.length)),
+              : plan.version === 1 && i < CORE_EPISODE_PROBLEM_IDS.length)),
       ) ||
       !validCompletedProblemFacts(mode, value.problems)
     )
