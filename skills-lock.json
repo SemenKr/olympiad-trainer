@@ -10,10 +10,10 @@
     },
     "neon-postgres": {
       "source": "neondatabase/agent-skills",
-      "commit": "d3601d9e1f9398b96a1ee25047bafba5f04199eb",
+      "commit": "c8a07aa24151d9bfec2013702360e84607be50e0",
       "sourceType": "github",
       "skillPath": "skills/neon-postgres/SKILL.md",
-      "computedHash": "0e1db49f25e9208cb24fa2084a542d52d60a85c09271b915acc3dad6901de6a0"
+      "computedHash": "57d2b7c8f0523bc7e377ade5ab93a3d2ecb9515373df3c94b3b67f9a4ecb5a2e"
     }
   }
 }

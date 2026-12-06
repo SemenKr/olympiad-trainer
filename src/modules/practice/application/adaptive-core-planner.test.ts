@@ -199,6 +199,41 @@ describe("adaptive core focus", () => {
     ).not.toBe(pie);
   });
 
+  it("retires a transfer after the target was attempted and permits it after new source evidence", () => {
+    const source = [
+      correct(socks, {
+        checkpoint: {
+          checkpointId: SOCK_REASONING_CHECKPOINT_ID,
+          outcome: "correct",
+        },
+      }),
+      fact(table),
+    ];
+    const target = [correct(parrots, { validSubmissionCount: 2 })];
+    expect(
+      composeAdaptiveCorePlan(3, [target, source], 2).problemIds[0],
+    ).not.toBe(parrots);
+    expect(composeAdaptiveCorePlan(3, [source, target], 3).problemIds[0]).toBe(
+      parrots,
+    );
+  });
+
+  it.each([3, 5, 10] as const)(
+    "reaches every skill and task for repeated one-task finishes at length %i",
+    (length) => {
+      const opened = new Set<string>();
+      const episodes: CompletedPracticeProblemFact[][] = [];
+      for (let count = 0; count < 2 * bankIds.length; count++) {
+        const first = composeAdaptiveCorePlan(length, episodes, count)
+          .problemIds[0];
+        opened.add(first);
+        episodes.unshift([incorrect(first)]);
+        episodes.splice(50);
+      }
+      expect(opened).toEqual(new Set(bankIds));
+    },
+  );
+
   it("chooses a fresh reviewed transfer before a recently seen one", () => {
     const episodes = [
       [

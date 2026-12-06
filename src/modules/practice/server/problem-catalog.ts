@@ -1024,7 +1024,7 @@ const threeNumbersDigitSumsProblem = {
   solution: {
     id: "three-numbers-digit-sums-full-solution",
     kind: "training-adaptation",
-    text: "Обозначим трёхзначное число A, а двузначные — B и C. В сумму 76 трёхзначное число не входит, поэтому B + C = 76 и оба содержат цифру 3. Сумма 208 содержит A и ровно одно из B и C: без A она меньше 208, а с обоими A = 132, где нет цифры 7. Пусть это B. Тогда B содержит 3 и 7, то есть B = 37 или 73. При B = 73 число C = 3 не двузначное. Значит, B = 37, C = 39, A = 208 − 37 = 171. Сумма 171 + 37 + 39 = 247. Ответ: 247.",
+    text: "Обозначим трёхзначное число A, а двузначные — B и C. В сумму 76 трёхзначное число не входит. Одного двузначного тоже недостаточно: само число 76 не содержит цифры 3. Значит, B + C = 76 и оба содержат цифру 3. Сумма 208 содержит A и ровно одно из B и C: без A она не больше 76, одно A не подходит (в числе 208 нет цифры 7), а с обоими A = 132, где нет цифры 7. Пусть это B. Тогда B содержит 3 и 7, то есть B = 37 или 73. При B = 73 число C = 3 не двузначное. Значит, B = 37, C = 39, A = 208 − 37 = 171. Сумма 171 + 37 + 39 = 247. Ответ: 247.",
   },
 } as const satisfies ProblemDefinition;
 
@@ -3103,17 +3103,17 @@ const rectangleKnightCountProblem = {
     region: "Moscow",
     sourceArchive: "vos.olimpiada.ru",
     grade: 5,
-    problemNumber: 5,
-    variant: 3,
+    problemNumber: 3,
+    variant: 1,
     originalSource: {
       reference: "I",
       url: "https://vos.olimpiada.ru/upload/files/Arhive_tasks/2022-23/school/math/taskssol-math-4-11-msk-sch-22-23.pdf",
-      page: 8,
+      page: 60,
     },
     officialSolution: {
       reference: "IS",
       url: "https://vos.olimpiada.ru/upload/files/Arhive_tasks/2022-23/school/math/taskssol-math-4-11-msk-sch-22-23.pdf",
-      page: 60,
+      page: 8,
     },
   },
   assessment: {
@@ -3701,7 +3701,7 @@ const corridorSingleLayerProblem = {
     {
       id: "corridor-single-layer-next-step",
       level: "next-step",
-      text: "Первый покрасил от 2 до 11, второй — от 4 до 14. Найди части, которые не входят сразу в оба участка.",
+      text: "Первый покрасил от 2 до 11, второй — от 4 до 14. Какие части покрасил ровно один маляр? Сложи их длины.",
     },
   ],
   solution: {
