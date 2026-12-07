@@ -229,16 +229,22 @@
   display: none;
 }
 
-.principle,
-.progress-card {
+.principle {
   display: none;
 }
 
-.journey-preview {
-  &:empty {
+.side-column > .progress-card {
+  > a,
+  > h2 {
     display: none;
   }
 
+  &:not(:has(.journey-preview)) {
+    display: none;
+  }
+}
+
+.journey-preview {
   > section {
     padding: 0;
     background: transparent;
@@ -393,9 +399,22 @@
     display: block;
   }
 
-  .principle,
-  .progress-card {
+  .principle {
     display: flex;
+  }
+
+  .side-column > .progress-card {
+    &:not(:has(.journey-preview)) {
+      display: flex;
+    }
+
+    > a {
+      display: inline-flex;
+    }
+
+    > h2 {
+      display: block;
+    }
   }
 
   .mobile-progress {

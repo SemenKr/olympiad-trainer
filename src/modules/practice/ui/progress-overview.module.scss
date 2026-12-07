@@ -38,6 +38,19 @@
   gap: var(--ot-space-12);
 }
 
+.subjects {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--ot-space-8);
+  text-align: center;
+
+  a[aria-current="page"] {
+    color: var(--ot-color-text-primary);
+    background: var(--ot-color-primary-soft);
+    border-color: var(--ot-color-primary);
+  }
+}
+
 .progress .eyebrow {
   color: var(--ot-color-primary);
   font-size: var(--ot-font-size-micro);

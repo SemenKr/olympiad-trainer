@@ -2,7 +2,10 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { HomePracticeEntry } from "./home-practice-action";
+import {
+  HomePracticeEntry,
+  HomePracticeProgress,
+} from "./home-practice-action";
 import { useLearnerViewReady } from "./identity/learner-view-readiness";
 import { hasLocalLearnerBytes } from "../modules/learner/local-ownership";
 import {
@@ -112,58 +115,55 @@ function SubjectChooser() {
       {subject === "mathematics" ? (
         <HomePracticeEntry />
       ) : (
-        <section className={styles["subject-entry"]}>
-          <h1>Русский язык</h1>
-          {!ownerReady && (
-            <Link
-              className={styles.primary}
-              href={publicEntry ? russianPractice : "/practice"}
-            >
-              {publicEntry
-                ? "Начать тренировку · 3 задачи"
-                : "Открыть тренировку"}
-            </Link>
-          )}
-          {ownerReady && !status && (
-            <p role="status">Проверяем сохранённую тренировку…</p>
-          )}
-          {ownerReady && status?.kind === "error" && (
-            <>
-              <p role="alert">Не удалось проверить тренировку.</p>
-              <button
+        <div className={styles.content}>
+          <section className={styles["subject-entry"]}>
+            <h1>Русский язык</h1>
+            {!ownerReady && (
+              <Link
                 className={styles.primary}
-                onClick={() => {
-                  setStatus(null);
-                  setRetry(retry + 1);
-                }}
-                type="button"
+                href={publicEntry ? russianPractice : "/practice"}
               >
-                Повторить
-              </button>
-            </>
-          )}
-          {ownerReady &&
-            status?.kind === "ready" &&
-            (status.transition ? (
-              <PracticeTransitionEntry {...status.transition} />
-            ) : status.resume ? (
-              <Link className={styles.primary} href="/practice">
-                {status.subject === "russian"
-                  ? "Продолжить русский язык"
-                  : "Продолжить математику"}
+                {publicEntry
+                  ? "Начать тренировку · 3 задачи"
+                  : "Открыть тренировку"}
               </Link>
-            ) : (
-              <Link className={styles.primary} href={russianPractice}>
-                Начать тренировку · 3 задачи
-              </Link>
-            ))}
-          <Link
-            className={styles.secondary}
-            href="/progress?grade=5&subject=russian"
-          >
-            Прогресс по русскому языку
-          </Link>
-        </section>
+            )}
+            {ownerReady && !status && (
+              <p role="status">Проверяем сохранённую тренировку…</p>
+            )}
+            {ownerReady && status?.kind === "error" && (
+              <>
+                <p role="alert">Не удалось проверить тренировку.</p>
+                <button
+                  className={styles.primary}
+                  onClick={() => {
+                    setStatus(null);
+                    setRetry(retry + 1);
+                  }}
+                  type="button"
+                >
+                  Повторить
+                </button>
+              </>
+            )}
+            {ownerReady &&
+              status?.kind === "ready" &&
+              (status.transition ? (
+                <PracticeTransitionEntry {...status.transition} />
+              ) : status.resume ? (
+                <Link className={styles.primary} href="/practice">
+                  {status.subject === "russian"
+                    ? "Продолжить русский язык"
+                    : "Продолжить математику"}
+                </Link>
+              ) : (
+                <Link className={styles.primary} href={russianPractice}>
+                  Начать тренировку · 3 задачи
+                </Link>
+              ))}
+          </section>
+          <HomePracticeProgress subject="russian" enabled={ownerReady} />
+        </div>
       )}
     </>
   );

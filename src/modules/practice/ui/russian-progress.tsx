@@ -1,7 +1,6 @@
 "use client";
 
-import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { HomeNavigation } from "../../../app/home-navigation";
 import { readServerRussianProgress } from "../../learner/progress-client";
 import { ProgressPracticeJourney } from "./practice-journey";
@@ -12,8 +11,10 @@ import navigationStyles from "../../../app/page.module.scss";
 
 export function RussianProgress({
   recoveryAvailable,
+  subjectNavigation,
 }: {
   recoveryAvailable: boolean;
+  subjectNavigation: ReactNode;
 }) {
   const [data, setData] = useState<
     Awaited<ReturnType<typeof readServerRussianProgress>> | "error" | null
@@ -52,12 +53,7 @@ export function RussianProgress({
         <h1 ref={heading} tabIndex={-1}>
           Мой прогресс
         </h1>
-        <Link
-          className={navigationStyles.secondary}
-          href="/progress?grade=5&subject=mathematics"
-        >
-          Прогресс по математике
-        </Link>
+        {subjectNavigation}
       </header>
       {!data ? (
         <p role="status">Загружаем прогресс…</p>
@@ -77,6 +73,7 @@ export function RussianProgress({
         </section>
       ) : (
         <>
+          <ProgressPracticeJourney totalXp={data.totalXp} />
           {data.progress.since ? (
             <section className={styles.history}>
               <h2>Что ты пробовал</h2>
@@ -112,7 +109,6 @@ export function RussianProgress({
               subject="Русский язык"
             />
           )}
-          <ProgressPracticeJourney totalXp={data.totalXp} />
         </>
       )}
     </main>

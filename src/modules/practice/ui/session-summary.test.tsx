@@ -229,8 +229,8 @@ describe("SessionSummary", () => {
     expect(markup).toContain("Новая медаль");
     expect(markup).toContain("Первая сотня");
     expect(markup).not.toContain("Новая отметка пути");
-    expect(markup.indexOf("Раздел способности")).toBeLessThan(
-      markup.indexOf("Награда за путь"),
+    expect(markup.indexOf("Награда за путь")).toBeLessThan(
+      markup.indexOf("Что осталось"),
     );
     expect(markup.indexOf("Награда за путь")).toBeLessThan(
       markup.lastIndexOf(">На главную<"),
@@ -240,13 +240,39 @@ describe("SessionSummary", () => {
         results={[]}
         journeyFinish={{
           earnedXp: 0,
-          totalXp: 0,
+          totalXp: 100,
           newlyReachedMilestone: null,
         }}
       />,
     );
-    expect(noReward).not.toContain("За эту тренировку");
+    expect(noReward).toContain("0 XP");
+    expect(noReward).toContain("Всего 100 XP");
+    expect(noReward).not.toContain("Награда за путь");
   });
+
+  it.each([true, false])(
+    "offers a direct Russian continuation only with admission %s",
+    (russianPracticeAvailable) => {
+      const markup = renderToStaticMarkup(
+        <SessionSummary
+          results={[]}
+          plan={{
+            version: 3,
+            grade: 5,
+            subject: "russian",
+            policy: 1,
+            problemIds: ["ru5-01", "ru5-06", "ru5-11"],
+          }}
+          russianPracticeAvailable={russianPracticeAvailable}
+        />,
+      );
+      expect(markup).toContain('href="/progress?grade=5&amp;subject=russian"');
+      expect(
+        markup.includes('href="/practice?grade=5&amp;subject=russian"'),
+      ).toBe(russianPracticeAvailable);
+    },
+  );
+
   it("omits task results when there are no valid submissions", () => {
     const markup = renderSummary("no-valid-submissions");
 

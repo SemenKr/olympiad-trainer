@@ -1,35 +1,76 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
-import type { PracticeSubject } from "../domain/practice-course";
+import { useLearnerViewReady } from "../../../app/identity/learner-view-readiness";
+import {
+  PRACTICE_COURSES,
+  type PracticeSubject,
+} from "../domain/practice-course";
 import { ProgressOverview } from "./progress-overview";
 import { RussianProgress } from "./russian-progress";
-import { readPracticeSubjectPreference } from "./practice-subject-preference";
+import {
+  readPracticeSubjectPreference,
+  savePracticeSubjectPreference,
+} from "./practice-subject-preference";
+import styles from "./progress-overview.module.scss";
 
 export function SelectedCourseProgress({
   recoveryAvailable,
+  subject,
 }: {
   recoveryAvailable: boolean;
+  subject?: PracticeSubject;
 }) {
-  const [subject, setSubject] = useState<PracticeSubject | null>(null);
+  const ownerReady = useLearnerViewReady();
+  const [preferred, setPreferred] = useState<PracticeSubject | null>(null);
   useEffect(() => {
+    if (subject) return;
     let active = true;
     queueMicrotask(() => {
-      if (active) setSubject(readPracticeSubjectPreference() ?? "mathematics");
+      if (active) {
+        setPreferred(readPracticeSubjectPreference() ?? "mathematics");
+      }
     });
     return () => {
       active = false;
     };
-  }, []);
-  if (!subject)
+  }, [subject, ownerReady]);
+
+  const selected = subject ?? preferred;
+  if (!selected)
     return (
       <main>
         <p role="status">Загружаем прогресс…</p>
       </main>
     );
-  return subject === "russian" ? (
-    <RussianProgress recoveryAvailable={recoveryAvailable} />
+  const subjectNavigation = (
+    <nav aria-label="Предмет · 5 класс" className={styles.subjects}>
+      {(["mathematics", "russian"] as const).map((value) => (
+        <Link
+          key={value}
+          aria-current={value === selected ? "page" : undefined}
+          className={styles.secondary}
+          href={`/progress?grade=5&subject=${value}`}
+          onNavigate={() => {
+            if (ownerReady) savePracticeSubjectPreference(value);
+          }}
+        >
+          {PRACTICE_COURSES[value].label}
+        </Link>
+      ))}
+    </nav>
+  );
+
+  return selected === "russian" ? (
+    <RussianProgress
+      recoveryAvailable={recoveryAvailable}
+      subjectNavigation={subjectNavigation}
+    />
   ) : (
-    <ProgressOverview recoveryAvailable={recoveryAvailable} />
+    <ProgressOverview
+      recoveryAvailable={recoveryAvailable}
+      subjectNavigation={subjectNavigation}
+    />
   );
 }

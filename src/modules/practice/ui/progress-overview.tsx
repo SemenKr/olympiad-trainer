@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { HomeNavigation } from "../../../app/home-navigation";
 
 import {
@@ -42,8 +42,10 @@ type ProgressLoad =
 
 export function ProgressOverview({
   recoveryAvailable = false,
+  subjectNavigation,
 }: {
   recoveryAvailable?: boolean;
+  subjectNavigation?: ReactNode;
 } = {}) {
   const [load, setLoad] = useState<ProgressLoad>({ status: "loading" });
   const [retry, setRetry] = useState(0);
@@ -106,6 +108,7 @@ export function ProgressOverview({
         <h1 ref={headingRef} tabIndex={-1}>
           Мой прогресс
         </h1>
+        {subjectNavigation}
         <p>
           Здесь видно, какие идеи ты уже пробовал в задачах. Картина будет
           меняться по мере новой работы.
