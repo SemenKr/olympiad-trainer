@@ -197,8 +197,8 @@ export function hasLocalLearnerBytes(store: Storage) {
 
 export async function requestForLocalOwner<T>(
   request: (owner: LocalLearnerOwner) => Promise<T>,
+  storage = captureLearnerStorage(),
 ): Promise<T> {
-  const storage = captureLearnerStorage();
   const owner = currentLocalLearnerOwner();
   const result = await request(owner);
   storage.getItem(LEARNER_LOCAL_KEYS[0]);

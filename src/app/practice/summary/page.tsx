@@ -1,5 +1,10 @@
 import { LatestCompletedSummary } from "@/modules/practice/ui/latest-completed-summary";
+import { russianPracticeAdmissionEnabled } from "@/modules/practice/server/russian-practice-admission";
 
 export default function PracticeSummaryPage() {
-  return <LatestCompletedSummary />;
+  return (
+    <LatestCompletedSummary
+      russianPracticeAvailable={russianPracticeAdmissionEnabled()}
+    />
+  );
 }

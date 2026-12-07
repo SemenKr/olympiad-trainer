@@ -383,7 +383,9 @@ describe("unfinished Practice storage", () => {
     const storage = memoryStorage();
     storage.setItem(PRACTICE_SESSION_STORAGE_KEY, JSON.stringify(invalid[0]));
     expect(await readPracticeSessionSnapshot(storage)).toBeNull();
-    expect(storage.getItem(PRACTICE_SESSION_STORAGE_KEY)).toBeNull();
+    expect(storage.getItem(PRACTICE_SESSION_STORAGE_KEY)).toBe(
+      JSON.stringify(invalid[0]),
+    );
   });
 
   it("accepts reachable completed evidence and explicit Skip", async () => {
@@ -770,7 +772,7 @@ describe("unfinished Practice storage", () => {
     expect(raw).not.toContain("expectedAnswer");
   });
 
-  it("rejects malformed or impossible no-next snapshots and removes them", async () => {
+  it("rejects malformed or impossible no-next snapshots and preserves their bytes", async () => {
     const session = noNextSession();
     const [firstResult, secondResult, thirdResult] = session.completedResults;
     const invalid = [
@@ -852,7 +854,9 @@ describe("unfinished Practice storage", () => {
       const storage = memoryStorage();
       storage.setItem(PRACTICE_SESSION_STORAGE_KEY, JSON.stringify(value));
       expect(await readPracticeSessionSnapshot(storage)).toBeNull();
-      expect(storage.getItem(PRACTICE_SESSION_STORAGE_KEY)).toBeNull();
+      expect(storage.getItem(PRACTICE_SESSION_STORAGE_KEY)).toBe(
+        JSON.stringify(value),
+      );
     }
   });
 });

@@ -150,9 +150,15 @@
 
 .summary .xp {
   color: var(--ot-color-primary);
-  font-size: 32px;
+  font-size: var(--ot-font-size-heading);
   font-weight: 700;
-  line-height: 40px;
+  line-height: var(--ot-line-height-heading);
+}
+
+.xp-totals {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ot-space-8) var(--ot-space-20);
 }
 
 .primary,

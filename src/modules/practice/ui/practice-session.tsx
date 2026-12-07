@@ -25,6 +25,8 @@ import {
 import {
   persistPracticeFinishEvidence,
   prepareServerAdaptiveCore,
+  prepareRussianPractice,
+  cancelServerRussianStart,
   readServerAdaptiveRecommendation,
   readServerNextUsefulProblem,
   startServerReview,
@@ -81,6 +83,9 @@ import styles from "./practice-session.module.scss";
 import {
   completeServerBackedPracticeSession,
   createPracticeSessionSnapshot,
+  claimRussianPracticeStart,
+  cancelLocalRussianStart,
+  promoteRussianPracticeStart,
   isCurrentPracticeFinish,
   readVerifiedPracticeSessionSnapshot,
   type UnfinishedPracticeSessionSnapshot,
@@ -128,6 +133,7 @@ import {
 import { getUnfinishedPracticeLabel } from "./unfinished-practice-label";
 import navigationStyles from "../../../app/page.module.scss";
 import { ensureServerProgressImported } from "./server-progress-import";
+import { savePracticeSubjectPreference } from "./practice-subject-preference";
 
 type PracticeSessionProps = Readonly<{
   problems: readonly [
@@ -156,6 +162,8 @@ type PracticeSessionProps = Readonly<{
   startMode?: "core" | "transfer" | "pack" | "review";
   adaptiveCoreEnabled?: boolean;
   checkpointFeedbackEnabled?: boolean;
+  russianAdmission?: boolean;
+  startRussian?: boolean;
 }>;
 
 export function getActivePracticeProblem(
@@ -169,7 +177,7 @@ export function getActivePracticeProblem(
 ): LearnerSafePracticeProblem | null {
   if (isFixedPracticeSession(session)) {
     if (session.mode !== "pack") {
-      if (session.plan?.version === 2) {
+      if (session.plan && session.plan.version !== 1) {
         const id = session.plan.problemIds[session.activeProblemIndex];
         return (
           plannedProblems?.find((problem) => problem.problemId === id) ?? null
@@ -204,6 +212,7 @@ export function getActivePracticeProblem(
 
 type PracticeProblemEpisodeProps = Readonly<{
   position?: string;
+  russian?: boolean;
   review?: boolean;
   checkpointFeedbackEnabled?: boolean;
   sessionId: string;
@@ -334,7 +343,7 @@ export async function finishPracticeSessionAndNavigate(
       return "completed";
     }
     const persist = (request: {
-      version?: 2;
+      version?: 2 | 3;
       sessionId: string;
       contributions: readonly unknown[];
       adaptiveFacts?: {
@@ -482,6 +491,8 @@ export function PracticeSession({
   startMode = "core",
   adaptiveCoreEnabled = false,
   checkpointFeedbackEnabled = false,
+  russianAdmission = false,
+  startRussian = false,
 }: PracticeSessionProps) {
   const adaptiveProblem =
     startTransferProblemId === "parrots-guaranteed-colors"
@@ -505,6 +516,10 @@ export function PracticeSession({
   const [packConflict, setPackConflict] =
     useState<UnfinishedPracticeSessionSnapshot | null>(null);
   const conflictHeadingRef = useRef<HTMLHeadingElement>(null);
+  const [transitionConflict, setTransitionConflict] = useState(false);
+  const [russianStartError, setRussianStartError] = useState(false);
+  const [cancelAvailable, setCancelAvailable] = useState(false);
+  const [cancelPending, setCancelPending] = useState(false);
   const [restoreError, setRestoreError] = useState(false);
   const [unsupportedState, setUnsupportedState] = useState(false);
   const [adaptiveUnavailable, setAdaptiveUnavailable] = useState(false);
@@ -538,7 +553,7 @@ export function PracticeSession({
         verifyPersistedReasoningCheckpointObservation,
         learnerStorage,
       )
-        .then(async ({ value: snapshot, interpretation }) => {
+        .then(async ({ value: snapshot, interpretation, transition }) => {
           if (!active) return;
           if (snapshot && startMode === "pack") {
             const savedPackId =
@@ -560,7 +575,67 @@ export function PracticeSession({
             setLoaded({ session: snapshot });
             return;
           }
-          if (!snapshot && startMode === "core" && requestedStart === null) {
+          if (
+            !snapshot &&
+            startMode !== "core" &&
+            (transition?.startingRussian || transition?.pending)
+          ) {
+            setTransitionConflict(true);
+            return;
+          }
+          let russianStart:
+            Awaited<ReturnType<typeof prepareRussianPractice>> | undefined;
+          let russianSessionId: string | undefined;
+          if (
+            !snapshot &&
+            startMode === "core" &&
+            (transition?.startingRussian || startRussian)
+          ) {
+            if (transition?.pending) throw new Error("Finish is unresolved.");
+            try {
+              if (!transition?.startingRussian && !russianAdmission)
+                throw new Error("Russian Practice start is unavailable.");
+              russianSessionId =
+                await claimRussianPracticeStart(learnerStorage);
+              await ensureServerProgressImported(learnerStorage);
+              russianStart = await prepareRussianPractice(
+                russianSessionId,
+                learnerStorage,
+              );
+            } catch {
+              if (!active) return;
+              if (russianSessionId) {
+                const concurrent = await readVerifiedPracticeSessionSnapshot(
+                  verifyPersistedReasoningCheckpointObservation,
+                  learnerStorage,
+                ).catch(() => null);
+                if (
+                  active &&
+                  concurrent?.value?.sessionId === russianSessionId
+                ) {
+                  setRestoreRetry((value) => value + 1);
+                  return;
+                }
+              }
+              if (active) {
+                setRussianStartError(true);
+                setCancelAvailable(
+                  !!russianSessionId || !!transition?.startingRussian,
+                );
+              }
+              return;
+            }
+          }
+          if (transition?.startingRussian && !russianStart) {
+            if (active) setRussianStartError(true);
+            return;
+          }
+          if (
+            !snapshot &&
+            !russianStart &&
+            startMode === "core" &&
+            requestedStart === null
+          ) {
             setChooseLength(true);
             return;
           }
@@ -623,15 +698,23 @@ export function PracticeSession({
               ? startAdaptivePracticeSession(startTransferProblemId)
               : startMode === "pack"
                 ? startPackPracticeSession(startPackId)
-                : prepared
+                : russianStart
                   ? {
-                      sessionId: crypto.randomUUID(),
-                      plan: prepared.plan,
-                      problemIds: prepared.plan.problemIds,
+                      sessionId: russianSessionId!,
+                      plan: russianStart.plan,
+                      problemIds: russianStart.plan.problemIds,
                       activeProblemIndex: 0,
                       completedResults: [],
                     }
-                  : startCorePracticeSession(requestedStart?.length ?? 5);
+                  : prepared
+                    ? {
+                        sessionId: crypto.randomUUID(),
+                        plan: prepared.plan,
+                        problemIds: prepared.plan.problemIds,
+                        activeProblemIndex: 0,
+                        completedResults: [],
+                      }
+                    : startCorePracticeSession(requestedStart?.length ?? 5);
           if (!snapshot && startMode === "review") {
             await ensureServerProgressImported(learnerStorage);
             const sessionId = await startServerReview();
@@ -652,9 +735,17 @@ export function PracticeSession({
             return;
           }
           const plannedProblems =
+            russianStart?.problems ??
             prepared?.problems ??
-            (isFixedPracticeSession(session) && session.plan?.version === 2
-              ? await readSavedCorePracticeProblems(session.plan)
+            (isFixedPracticeSession(session) &&
+            session.plan &&
+            session.plan.version !== 1
+              ? session.plan.version === 3
+                ? await readSavedCorePracticeProblems(
+                    session.plan,
+                    session.sessionId,
+                  )
+                : await readSavedCorePracticeProblems(session.plan)
               : undefined);
           const answer = snapshot
             ? restoreAnswerState(snapshot)
@@ -674,7 +765,10 @@ export function PracticeSession({
                 learnerStorage,
               ),
             ]);
-            if (!availability.hasPracticeHistory && !completed.value) {
+            if (
+              !availability.hasPracticeHistory &&
+              (!completed.value || completed.plan?.version === 3)
+            ) {
               if (active) setPackUnavailable(true);
               return;
             }
@@ -682,16 +776,19 @@ export function PracticeSession({
           if (!active) return;
           if (
             !snapshot &&
-            !(await createPracticeSessionSnapshot(
-              session,
-              answer,
-              learnerStorage,
-            ))
+            !(await (russianStart
+              ? promoteRussianPracticeStart(session, answer, learnerStorage)
+              : createPracticeSessionSnapshot(session, answer, learnerStorage)))
           ) {
-            if (active) setRestoreError(true);
+            if (active) {
+              if (russianStart) setRestoreRetry((value) => value + 1);
+              else setRestoreError(true);
+            }
             return;
           }
           if (!active) return;
+          if (russianStart && startRussian)
+            savePracticeSubjectPreference("russian");
           setLoaded({
             session,
             plannedProblems,
@@ -721,6 +818,8 @@ export function PracticeSession({
     };
   }, [
     learnerStorage,
+    russianAdmission,
+    startRussian,
     restoreRetry,
     requestedStart,
     problems,
@@ -752,6 +851,9 @@ export function PracticeSession({
     setChooseLength(false);
     setRequestedStart(null);
     setAdaptivePlanError(false);
+    setTransitionConflict(false);
+    setRussianStartError(false);
+    setCancelAvailable(false);
     setRestoreError(false);
     setUnsupportedState(false);
     setAdaptiveUnavailable(false);
@@ -843,6 +945,62 @@ export function PracticeSession({
       </main>
     );
 
+  if (transitionConflict)
+    return (
+      <main className={styles["state-page"]}>
+        <h1>Сначала открой текущую тренировку</h1>
+        <Link className={navigationStyles.primary} href="/practice">
+          Продолжить сохранённую тренировку
+        </Link>
+      </main>
+    );
+
+  if (russianStartError)
+    return (
+      <main className={styles["state-page"]}>
+        <HomeNavigation current="Русский язык · 5 класс" />
+        <h1>Не удалось начать тренировку</h1>
+        <p role="alert">
+          Проверь, доступно ли хранилище браузера, и повтори попытку.
+        </p>
+        <button
+          className={navigationStyles.primary}
+          disabled={cancelPending}
+          onClick={retryRestore}
+          type="button"
+        >
+          Повторить
+        </button>
+        {cancelAvailable && (
+          <button
+            className={navigationStyles.secondary}
+            disabled={cancelPending}
+            type="button"
+            onClick={async () => {
+              if (cancelPending) return;
+              setCancelPending(true);
+              try {
+                if (
+                  await cancelLocalRussianStart(
+                    learnerStorage,
+                    cancelServerRussianStart,
+                  )
+                )
+                  router.push("/");
+                else retryRestore();
+              } catch {
+                setRussianStartError(true);
+              } finally {
+                setCancelPending(false);
+              }
+            }}
+          >
+            Отменить начало тренировки
+          </button>
+        )}
+      </main>
+    );
+
   if (restoreError)
     return (
       <main className={styles["state-page"]}>
@@ -930,6 +1088,7 @@ export function PracticeSession({
     const noNextSession = loaded.session;
     return (
       <NoNextPracticeSurface
+        russian={"plan" in noNextSession && noNextSession.plan?.version === 3}
         pending={noNextMutationPending}
         onFinish={() => {
           if (completionLatch.current || noNextMutationGate.current) return;
@@ -1201,6 +1360,9 @@ export function PracticeSession({
         )
       }
       problem={activeProblem}
+      russian={
+        isFixedPracticeSession(sessionState) && sessionState.plan?.version === 3
+      }
       review={sessionState.mode === "review"}
       checkpointFeedbackEnabled={checkpointFeedbackEnabled}
     />
@@ -1209,6 +1371,7 @@ export function PracticeSession({
 
 function PracticeProblemEpisode({
   position,
+  russian,
   review,
   checkpointFeedbackEnabled,
   sessionId,
@@ -1371,8 +1534,14 @@ function PracticeProblemEpisode({
     void restorePracticePresentation(
       problem,
       initialAnswerState.practice,
-      revealPracticeHint,
-      revealPracticeSolution,
+      (problemId, hintId) =>
+        russian
+          ? revealPracticeHint(problemId, hintId, sessionId)
+          : revealPracticeHint(problemId, hintId),
+      (problemId, solutionId) =>
+        russian
+          ? revealPracticeSolution(problemId, solutionId, sessionId)
+          : revealPracticeSolution(problemId, solutionId),
     )
       .then(({ hints, solution: revealed }) => {
         if (!active) return;
@@ -1395,7 +1564,7 @@ function PracticeProblemEpisode({
     return () => {
       active = false;
     };
-  }, [initialAnswerState, problem, restoreRetry]);
+  }, [initialAnswerState, problem, restoreRetry, russian, sessionId]);
 
   useEffect(() => {
     if (focusHeadingOnMount && !restorePending && !restoreFailed) {
@@ -1562,14 +1731,22 @@ function PracticeProblemEpisode({
           state: current,
           gate: submissionGate,
           submit: (selectedOptionIds) =>
-            submitPracticeAnswer(problem.problemId, selectedOptionIds),
+            russian
+              ? submitPracticeAnswer(
+                  problem.problemId,
+                  selectedOptionIds,
+                  sessionId,
+                )
+              : submitPracticeAnswer(problem.problemId, selectedOptionIds),
           onPending: updateAnswerState,
         })
       : runShortNumericAnswerSubmission({
           state: current,
           gate: submissionGate,
           submit: (rawAnswer) =>
-            submitPracticeAnswer(problem.problemId, rawAnswer),
+            russian
+              ? submitPracticeAnswer(problem.problemId, rawAnswer, sessionId)
+              : submitPracticeAnswer(problem.problemId, rawAnswer),
           onPending: updateAnswerState,
         });
     void submitted.then((nextState) => {
@@ -1697,7 +1874,10 @@ function PracticeProblemEpisode({
       requestFocusHintReveal(
         () => answerStateRef.current,
         focusHint,
-        () => revealPracticeHint(problem.problemId, focusHint.hintId),
+        () =>
+          russian
+            ? revealPracticeHint(problem.problemId, focusHint.hintId, sessionId)
+            : revealPracticeHint(problem.problemId, focusHint.hintId),
       ),
     );
   }
@@ -1708,7 +1888,14 @@ function PracticeProblemEpisode({
         () => answerStateRef.current,
         focusHint.hintId,
         strategyHint,
-        () => revealPracticeHint(problem.problemId, strategyHint.hintId),
+        () =>
+          russian
+            ? revealPracticeHint(
+                problem.problemId,
+                strategyHint.hintId,
+                sessionId,
+              )
+            : revealPracticeHint(problem.problemId, strategyHint.hintId),
       ),
     );
   }
@@ -1719,7 +1906,14 @@ function PracticeProblemEpisode({
         () => answerStateRef.current,
         strategyHint.hintId,
         nextStepHint,
-        () => revealPracticeHint(problem.problemId, nextStepHint.hintId),
+        () =>
+          russian
+            ? revealPracticeHint(
+                problem.problemId,
+                nextStepHint.hintId,
+                sessionId,
+              )
+            : revealPracticeHint(problem.problemId, nextStepHint.hintId),
       ),
     );
   }
@@ -1736,10 +1930,16 @@ function PracticeProblemEpisode({
           nextStepHint.hintId,
           problem.solution,
           () =>
-            revealPracticeSolution(
-              problem.problemId,
-              problem.solution.solutionId,
-            ),
+            russian
+              ? revealPracticeSolution(
+                  problem.problemId,
+                  problem.solution.solutionId,
+                  sessionId,
+                )
+              : revealPracticeSolution(
+                  problem.problemId,
+                  problem.solution.solutionId,
+                ),
         ),
       onStart: () => {
         setSolutionRevealFailed(false);
@@ -1861,7 +2061,13 @@ function PracticeProblemEpisode({
   const renderPractice = (knowledgeOffer: ReactNode) => (
     <TaskShell
       context={
-        position ? undefined : review ? "Повторная попытка" : "Тренировка"
+        russian
+          ? "Русский язык · 5 класс"
+          : position
+            ? undefined
+            : review
+              ? "Повторная попытка"
+              : "Тренировка"
       }
       learningSupport={
         <div className={styles["learning-support"]}>
@@ -2164,7 +2370,9 @@ function PracticeProblemEpisode({
       }
       header={
         <header className={styles.header}>
-          <p className={styles.eyebrow}>5 КЛАСС · МАТЕМАТИКА</p>
+          <p className={styles.eyebrow}>
+            {russian ? "5 КЛАСС · РУССКИЙ ЯЗЫК" : "5 КЛАСС · МАТЕМАТИКА"}
+          </p>
           <h1 ref={problemHeadingRef} tabIndex={-1}>
             {problem.title}
           </h1>
@@ -2177,6 +2385,8 @@ function PracticeProblemEpisode({
       {problem.media ? <ProblemMedia media={problem.media} /> : null}
     </TaskShell>
   );
+
+  if (russian) return renderPractice(null);
 
   return (
     <KnowledgeSupport

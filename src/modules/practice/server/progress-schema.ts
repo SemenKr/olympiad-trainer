@@ -127,6 +127,9 @@ export const practiceFinishReceipts = pgTable(
       .notNull()
       .references(() => learners.id),
     sessionId: uuid("session_id").notNull(),
+    grade: integer("grade"),
+    subject: text("subject").$type<"mathematics" | "russian">(),
+    coursePlan: jsonb("course_plan"),
     contributionHash: text("contribution_hash").notNull(),
     episodeMode: text("episode_mode").$type<
       "core" | "transfer" | "exploration" | "pack" | "review"
@@ -147,6 +150,8 @@ export const practiceCompletedEpisodes = pgTable(
       .notNull()
       .references(() => learners.id),
     sessionId: uuid("session_id").notNull(),
+    grade: integer("grade"),
+    subject: text("subject").$type<"mathematics" | "russian">(),
     mode: text("mode")
       .$type<"core" | "transfer" | "exploration" | "pack" | "review">()
       .notNull(),
@@ -242,4 +247,16 @@ export const practiceAdaptiveTargetUsage = pgTable(
       sql`${table.problemId} IN ('brothers-ages-products', 'parrots-guaranteed-colors', 'pages-without-digit-one')`,
     ),
   ],
+);
+
+export const practiceRussianPlans = pgTable(
+  "practice_russian_plans",
+  {
+    learnerId: uuid("learner_id")
+      .notNull()
+      .references(() => learners.id),
+    sessionId: uuid("session_id").notNull(),
+    plan: jsonb("plan"),
+  },
+  (table) => [primaryKey({ columns: [table.learnerId, table.sessionId] })],
 );

@@ -33,6 +33,7 @@ import {
   readVerifiedLatestCompletedResults,
   readVerifiedPracticeSessionSnapshot,
   type UnfinishedPracticeSessionSnapshot,
+  type PracticeTransition,
 } from "../modules/practice/ui/practice-session-storage";
 import {
   getPracticeRemainingText,
@@ -44,14 +45,18 @@ import { HomePracticeJourney } from "../modules/practice/ui/practice-journey";
 import { getLearningPathProjection } from "../modules/practice/application/learning-path";
 
 import styles from "./page.module.scss";
+import { PracticeTransitionEntry } from "../modules/practice/ui/practice-transition-entry";
 import { ReviewEntry } from "../modules/practice/ui/review-entry";
 import { AdaptiveRecommendationCard } from "../modules/practice/ui/adaptive-recommendation";
 import { useLearnerViewReady } from "./identity/learner-view-readiness";
+import type { PracticeSubject } from "../modules/practice/domain/practice-course";
 
 type StoredPractice = Readonly<{
+  transition?: PracticeTransition;
   unfinished: UnfinishedPracticeSessionSnapshot | null;
   completed: readonly PracticeSessionResult[] | null;
   completedSessionId?: string | null;
+  completedRussian?: boolean;
   completedLoadError?: boolean;
   availability: AdaptiveRecommendationResult;
   hasPracticeHistory: boolean;
@@ -104,9 +109,12 @@ export function HomePracticeAction({ enabled = true }: { enabled?: boolean }) {
       )
         .then(async (unfinished) => {
           if (!active) return;
-          if (unfinished.value) {
+          if (unfinished.value || unfinished.transition) {
             setStored({
               unfinished: unfinished.value,
+              ...(unfinished.transition
+                ? { transition: unfinished.transition }
+                : {}),
               completed: null,
               availability: { status: "none" },
               hasPracticeHistory: false,
@@ -123,6 +131,7 @@ export function HomePracticeAction({ enabled = true }: { enabled?: boolean }) {
                           ...current,
                           completed: completed.value,
                           completedSessionId: completed.sessionId,
+                          completedRussian: completed.plan?.version === 3,
                         }
                       : current,
                   );
@@ -168,6 +177,7 @@ export function HomePracticeAction({ enabled = true }: { enabled?: boolean }) {
               unfinished: unfinished.value,
               completed: completed.value,
               completedSessionId: completed.sessionId,
+              completedRussian: completed.plan?.version === 3,
               ...adaptive,
             });
         })
@@ -200,6 +210,7 @@ export function HomePracticeAction({ enabled = true }: { enabled?: boolean }) {
               ...current,
               completed: completed.value,
               completedSessionId: completed.sessionId,
+              completedRussian: completed.plan?.version === 3,
               completedLoadError: false,
             }
           : current,
@@ -288,11 +299,19 @@ export function HomePracticeContent({
         {fallback ?? <PublicPracticeAction />}
       </HomePracticeLayout>
     );
+  if (stored.transition)
+    return (
+      <HomePracticeLayout stored={stored}>
+        <PracticeTransitionEntry {...stored.transition} />
+      </HomePracticeLayout>
+    );
   const path =
     stored.completedPackIds === null
       ? null
       : getLearningPathProjection(stored.completedPackIds ?? []);
-  const returning = stored.completed !== null || stored.hasPracticeHistory;
+  const returning =
+    (stored.completed !== null && !stored.completedRussian) ||
+    stored.hasPracticeHistory;
   const nextWork = selectNextPracticeWork({
     hasUnfinished: !!stored.unfinished,
     adaptiveCoreAvailable: stored.adaptiveCoreAvailable,
@@ -349,7 +368,10 @@ export function HomePracticeContent({
           >
             {"status" in stored.unfinished
               ? "Завершить тренировку"
-              : "Продолжить тренировку"}
+              : "plan" in stored.unfinished &&
+                  stored.unfinished.plan?.version === 3
+                ? "Продолжить русский язык"
+                : "Продолжить тренировку"}
           </Link>
         </section>
       ) : nextWork.kind === "adaptive-core" ? (
@@ -496,6 +518,12 @@ function HomePracticeLayout({
         >
           {children}
         </HomeNextAction>
+        <Link
+          className={styles.secondary + " " + styles["mobile-progress"]}
+          href="/progress?grade=5&subject=mathematics"
+        >
+          Мой прогресс
+        </Link>
         <section
           className={styles["secondary-area"]}
           aria-labelledby="secondary-title"
@@ -533,12 +561,6 @@ function HomePracticeLayout({
                 actionClassName={styles.secondary}
               />
             ) : null}
-            <Link
-              className={styles.secondary + " " + styles["mobile-progress"]}
-              href="/progress"
-            >
-              Мой прогресс
-            </Link>
             <section
               className={styles.card + " " + styles.simulation}
               aria-labelledby="simulation-entry"
@@ -557,21 +579,7 @@ function HomePracticeLayout({
         className={styles["side-column"]}
         aria-label="Прогресс и последние тренировки"
       >
-        <section
-          className={styles.card + " " + styles["progress-card"]}
-          aria-labelledby="home-progress-title"
-        >
-          <h2 id="home-progress-title">Мой прогресс</h2>
-          <p>Здесь — твоя работа над задачами.</p>
-          {stored ? (
-            <div className={styles["journey-preview"]}>
-              <HomePracticeJourneyLoader />
-            </div>
-          ) : null}
-          <Link className={styles.secondary} href="/progress">
-            Открыть прогресс
-          </Link>
-        </section>
+        <HomePracticeProgress subject="mathematics" enabled={!!stored} />
         <section
           className={styles.card + " " + styles.principle}
           aria-labelledby="learner-principle-title"
@@ -629,6 +637,32 @@ function HomePracticeLayout({
   );
 }
 
+export function HomePracticeProgress({
+  subject,
+  enabled,
+}: {
+  subject: PracticeSubject;
+  enabled: boolean;
+}) {
+  return (
+    <section
+      className={styles.card + " " + styles["progress-card"]}
+      aria-labelledby="home-progress-title"
+    >
+      <h2 id="home-progress-title">Мой прогресс</h2>
+      {enabled ? <HomePracticeJourneyLoader /> : null}
+      <Link
+        className={styles.secondary}
+        href={`/progress?grade=5&subject=${subject}`}
+      >
+        {subject === "russian"
+          ? "Прогресс по русскому языку"
+          : "Открыть прогресс"}
+      </Link>
+    </section>
+  );
+}
+
 function HomePracticeJourneyLoader() {
   const [totalXp, setTotalXp] = useState<number | null>(null);
   useEffect(() => {
@@ -641,5 +675,10 @@ function HomePracticeJourneyLoader() {
       active = false;
     };
   }, []);
-  return totalXp === null ? null : <HomePracticeJourney totalXp={totalXp} />;
+
+  return totalXp !== null && totalXp > 0 ? (
+    <div className={styles["journey-preview"]}>
+      <HomePracticeJourney totalXp={totalXp} />
+    </div>
+  ) : null;
 }

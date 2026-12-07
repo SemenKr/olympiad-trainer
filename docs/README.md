@@ -33,3 +33,7 @@ Grade 5 curriculum research v1 (proposal, not adopted): [all-60 coverage matrix]
 Visual Reasoning v1 (local Pack S integration; human release gates open): [three problems, SVG prototypes and learner criteria](02-research/visual-reasoning-v1.md), [adopted technical direction](04-architecture/original-content-visual-slice-v1.md), [implementation evidence and release gates](05-development/visual-reasoning-v1-implementation.md).
 
 Grade 5 S/T beta: [learner-journey hardening and supervised pilot checklist](05-development/grade5-beta-journey-hardening.md).
+
+Grade 5 multi-subject foundation (proposal): [subject selection, architecture and acceptance criteria](04-architecture/grade5-multi-subject-foundation.md) and [30 original Russian language problems with solutions](02-research/grade5-russian-practice-bank.md).
+
+Grade 5 Russian Practice V1: [implementation walkthrough and release gates](05-development/grade5-russian-v1.md).

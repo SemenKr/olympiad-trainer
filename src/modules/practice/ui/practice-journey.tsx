@@ -18,6 +18,7 @@ function JourneyLevelProgress({ totalXp }: { totalXp: number }) {
         </div>
         <p className={styles.total}>{totalXp} XP</p>
       </div>
+      <p>XP за практику по всем предметам</p>
 
       {progress.next ? (
         <div className={styles.progress}>

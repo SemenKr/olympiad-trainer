@@ -23,8 +23,14 @@ vi.mock("../modules/practice/ui/practice-session-storage", () => ({
   readVerifiedPracticeSessionSnapshot: vi.fn(),
 }));
 
-import { HomePracticeAction } from "./home-practice-action";
-import { readServerAdaptiveRecommendation } from "./progress/actions";
+import {
+  HomePracticeAction,
+  HomePracticeProgress,
+} from "./home-practice-action";
+import {
+  readServerAdaptiveRecommendation,
+  readServerPracticeJourney,
+} from "./progress/actions";
 import { ensureServerProgressImported } from "../modules/practice/ui/server-progress-import";
 import {
   readVerifiedLatestCompletedResults,
@@ -59,6 +65,35 @@ afterEach(() => {
 });
 
 beforeEach(installImmediatePracticeSessionLock);
+
+it("clears the previous learner's Home Journey while the next learner's XP loads", async () => {
+  let resolveNext!: (totalXp: number) => void;
+  vi.mocked(readServerPracticeJourney)
+    .mockResolvedValueOnce(70)
+    .mockImplementationOnce(
+      () => new Promise((resolve) => (resolveNext = resolve)),
+    );
+  const container = document.createElement("div");
+  const root = createRoot(container);
+
+  try {
+    await act(async () =>
+      root.render(<HomePracticeProgress subject="russian" enabled />),
+    );
+    expect(container.textContent).toContain("70 XP");
+    await act(async () =>
+      root.render(<HomePracticeProgress subject="russian" enabled={false} />),
+    );
+    await act(async () =>
+      root.render(<HomePracticeProgress subject="russian" enabled />),
+    );
+    expect(container.textContent).not.toContain("70 XP");
+    await act(async () => resolveNext(20));
+    expect(container.textContent).toContain("20 XP");
+  } finally {
+    await act(async () => root.unmount());
+  }
+});
 
 it("offers a practice link before the personalized action is ready", () => {
   const container = document.createElement("div");

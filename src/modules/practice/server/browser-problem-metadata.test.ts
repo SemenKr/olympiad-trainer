@@ -4,7 +4,7 @@ import prettier from "prettier";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
-import { PRACTICE_PROBLEM_DEFINITIONS } from "./problem-catalog";
+import { ALL_PRACTICE_PROBLEM_DEFINITIONS } from "./problem-catalog";
 import {
   browserProblemMetadata,
   renderBrowserProblemMetadata,
@@ -17,18 +17,18 @@ const generatedFile = fileURLToPath(
 describe("browser metadata generation", () => {
   it("is fresh and contains only allowlisted storage fields", async () => {
     const rendered = await prettier.format(
-      renderBrowserProblemMetadata(PRACTICE_PROBLEM_DEFINITIONS),
+      renderBrowserProblemMetadata(ALL_PRACTICE_PROBLEM_DEFINITIONS),
       { parser: "typescript" },
     );
     if (process.env.CONTENT_GENERATE === "write") {
       writeFileSync(generatedFile, rendered);
     }
     expect(readFileSync(generatedFile, "utf8")).toBe(rendered);
-    const projected = browserProblemMetadata(PRACTICE_PROBLEM_DEFINITIONS);
+    const projected = browserProblemMetadata(ALL_PRACTICE_PROBLEM_DEFINITIONS);
     expect(Object.keys(projected)).toHaveLength(
-      PRACTICE_PROBLEM_DEFINITIONS.length,
+      ALL_PRACTICE_PROBLEM_DEFINITIONS.length,
     );
-    for (const problem of PRACTICE_PROBLEM_DEFINITIONS) {
+    for (const problem of ALL_PRACTICE_PROBLEM_DEFINITIONS) {
       const entry = projected[problem.id];
       expect(entry).toEqual({
         id: problem.id,

@@ -350,7 +350,9 @@ describe("Home Practice precedence", () => {
     expect(markup).toContain("Открыть тренировку");
     expect(markup).toContain('href="/practice"');
     expect(markup).toContain('aria-live="polite"');
-    expect(markup).toContain('href="/progress"');
+    expect(markup).toContain(
+      'href="/progress?grade=5&amp;subject=mathematics"',
+    );
   });
 
   it("keeps Resume primary with the previous completion secondary", () => {

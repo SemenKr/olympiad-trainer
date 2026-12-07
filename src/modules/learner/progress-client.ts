@@ -30,3 +30,16 @@ export const prepareServerAdaptiveCore = (length: 3 | 5 | 10) =>
   readForCurrentOwner((owner) =>
     actions.prepareServerAdaptiveCore(length, owner),
   );
+
+export const prepareRussianPractice = (sessionId: string, storage?: Storage) =>
+  readForCurrentOwner(
+    (owner) => actions.prepareRussianPractice(sessionId, owner),
+    storage,
+  );
+
+export const readServerRussianProgress = () =>
+  readForCurrentOwner(actions.readServerRussianProgress);
+
+export const cancelServerRussianStart = (
+  ...args: Parameters<typeof actions.cancelServerRussianStart>
+) => actions.cancelServerRussianStart(...args);

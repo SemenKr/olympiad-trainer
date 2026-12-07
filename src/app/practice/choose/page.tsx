@@ -7,7 +7,10 @@ import {
 } from "../../../modules/practice/application/completed-practice-episode";
 import { HomeNavigation } from "../../home-navigation";
 import { LEARNING_PATH_V1 } from "../../../modules/practice/application/learning-path";
-import { OptionalUnfinishedPracticeContext } from "./unfinished-practice-context";
+import {
+  OptionalUnfinishedPracticeContext,
+  PackStartLink,
+} from "./unfinished-practice-context";
 import styles from "../../page.module.scss";
 
 const PATH_SECTION = "recommended-packs";
@@ -34,13 +37,7 @@ function PackCard({
         </p>
         <h3 id={titleId}>{pack.name}</h3>
         {description && <p>{description}</p>}
-        <Link
-          className={styles.secondary}
-          href={packHref(pack.id)}
-          aria-label={`Начать набор «${pack.name}»`}
-        >
-          Начать набор
-        </Link>
+        <PackStartLink href={packHref(pack.id)} name={pack.name} />
       </article>
     </li>
   );
@@ -70,48 +67,52 @@ export default function ChoosePracticePage() {
           Дополнительные наборы
         </a>
       </nav>
-      <OptionalUnfinishedPracticeContext />
-      <section className={styles["pack-group"]} aria-labelledby={PATH_SECTION}>
-        <h2 id={PATH_SECTION} tabIndex={-1}>
-          Путь тренировок
-        </h2>
-        <p>
-          После первой тренировки можно выбрать любой набор. Если тренировка уже
-          начата, сначала заверши её.
-        </p>
-        <ol
-          role="list"
+      <OptionalUnfinishedPracticeContext>
+        <section
+          className={styles["pack-group"]}
           aria-labelledby={PATH_SECTION}
-          className={styles["pack-grid"]}
         >
-          {LEARNING_PATH_V1.map(({ packId, description }, index) => (
-            <PackCard
-              key={packId}
-              pack={packById(packId)!}
-              step={index + 1}
-              description={description}
-            />
-          ))}
-        </ol>
-      </section>
-      <section
-        className={styles["pack-group"]}
-        aria-labelledby={ADDITIONAL_SECTION}
-      >
-        <h2 id={ADDITIONAL_SECTION} tabIndex={-1}>
-          Дополнительные наборы
-        </h2>
-        <p>Хочешь ещё задач? Выбирай любой набор.</p>
-        <ul
-          role="list"
+          <h2 id={PATH_SECTION} tabIndex={-1}>
+            Путь тренировок
+          </h2>
+          <p>
+            После первой тренировки можно выбрать любой набор. Если тренировка
+            уже начата, сначала заверши её.
+          </p>
+          <ol
+            role="list"
+            aria-labelledby={PATH_SECTION}
+            className={styles["pack-grid"]}
+          >
+            {LEARNING_PATH_V1.map(({ packId, description }, index) => (
+              <PackCard
+                key={packId}
+                pack={packById(packId)!}
+                step={index + 1}
+                description={description}
+              />
+            ))}
+          </ol>
+        </section>
+        <section
+          className={styles["pack-group"]}
           aria-labelledby={ADDITIONAL_SECTION}
-          className={styles["pack-grid"]}
         >
-          {additional.map((pack) => (
-            <PackCard key={pack.id} pack={pack} />
-          ))}
-        </ul>
-      </section>
+          <h2 id={ADDITIONAL_SECTION} tabIndex={-1}>
+            Дополнительные наборы
+          </h2>
+          <p>Хочешь ещё задач? Выбирай любой набор.</p>
+          <ul
+            role="list"
+            aria-labelledby={ADDITIONAL_SECTION}
+            className={styles["pack-grid"]}
+          >
+            {additional.map((pack) => (
+              <PackCard key={pack.id} pack={pack} />
+            ))}
+          </ul>
+        </section>
+      </OptionalUnfinishedPracticeContext>
       <Link className={styles["text-link"]} href="/">
         ← На главную
       </Link>

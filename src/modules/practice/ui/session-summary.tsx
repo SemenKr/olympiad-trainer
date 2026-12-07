@@ -30,6 +30,7 @@ type SessionSummaryProps = Readonly<{
   journeyFinish?: PracticeJourneyFinish | null;
   completedPackIds?: readonly PackId[] | null;
   mode?: CompletedPracticeEpisodeMode;
+  russianPracticeAvailable?: boolean;
 }>;
 
 export function getPracticeRemainingText(
@@ -111,7 +112,9 @@ export function SessionSummary({
   journeyFinish,
   completedPackIds,
   mode,
+  russianPracticeAvailable,
 }: SessionSummaryProps) {
+  const russian = plan?.version === 3;
   const presentedResults = results.flatMap((result) => {
     const label = getPracticeResultLabel(result.summary, result.taskOutcome);
 
@@ -162,10 +165,9 @@ export function SessionSummary({
           journeyFinish.totalXp,
         )
       : null;
-  const journeyLevel =
-    journeyFinish && journeyFinish.earnedXp > 0
-      ? getPracticeJourneyLevel(journeyFinish.totalXp)
-      : null;
+  const journeyLevel = journeyFinish
+    ? getPracticeJourneyLevel(journeyFinish.totalXp)
+    : null;
   const hasJourneyCelebration =
     journeyReward !== null &&
     (journeyReward.newLevel !== null || journeyReward.newBadges.length > 0);
@@ -211,7 +213,9 @@ export function SessionSummary({
       <div className={styles.content}>
         <div className={styles.learning}>
           <header className={styles.header}>
-            <p className={styles.eyebrow}>Итоги тренировки</p>
+            <p className={styles.eyebrow}>
+              {russian ? "Русский язык · 5 класс" : "Математика · 5 класс"}
+            </p>
             <h1 ref={headingRef} tabIndex={-1}>
               {mode === "review"
                 ? "Повторная попытка завершена"
@@ -223,6 +227,65 @@ export function SessionSummary({
               способностей.
             </p>
           </header>
+
+          {journeyFinish && journeyLevel ? (
+            <section
+              aria-labelledby="summary-journey-title"
+              aria-live="polite"
+              className={`${styles.section} ${hasJourneyCelebration ? styles.celebration : ""}`}
+            >
+              <h2 id="summary-journey-title">
+                {hasJourneyCelebration ? "Награда за путь" : "Путь практики"}
+              </h2>
+              <div className={styles["xp-totals"]}>
+                <div>
+                  <p className={styles.xp}>
+                    {journeyFinish.earnedXp > 0 ? "+" : ""}
+                    {journeyFinish.earnedXp} XP
+                  </p>
+                  <p>За эту тренировку</p>
+                </div>
+                <div>
+                  <p className={styles.xp}>Всего {journeyFinish.totalXp} XP</p>
+                  <p>За практику по всем предметам</p>
+                </div>
+              </div>
+              {journeyReward?.newLevel ? (
+                <div className={styles.reward}>
+                  <span aria-hidden="true" className={styles["reward-icon"]}>
+                    ★
+                  </span>
+                  <div>
+                    <p className={styles["reward-kicker"]}>
+                      Новый уровень пути
+                    </p>
+                    <h3>
+                      Уровень пути {journeyReward.newLevel.level} ·{" "}
+                      {journeyReward.newLevel.label}
+                    </h3>
+                  </div>
+                </div>
+              ) : null}
+              {journeyReward?.newBadges.map((badge) => (
+                <div className={styles.reward} key={badge.threshold}>
+                  <span aria-hidden="true" className={styles["reward-icon"]}>
+                    ★
+                  </span>
+                  <div>
+                    <p className={styles["reward-kicker"]}>Новая медаль</p>
+                    <h3>{badge.label}</h3>
+                  </div>
+                </div>
+              ))}
+              {!hasJourneyCelebration ? (
+                <p>
+                  Уровень пути {journeyLevel.level} · {journeyLevel.label}
+                </p>
+              ) : null}
+              <p>XP показывает участие, а не уровень знаний.</p>
+              <p>Уровень пути и медали тоже показывают участие.</p>
+            </section>
+          ) : null}
 
           {mode === "review" ? (
             <p>
@@ -287,58 +350,7 @@ export function SessionSummary({
             </section>
           ) : null}
         </div>
-        <aside
-          className={styles.sidebar}
-          aria-label="Путь практики и следующие действия"
-        >
-          {journeyFinish && journeyFinish.earnedXp > 0 && journeyLevel ? (
-            <section
-              aria-live="polite"
-              className={`${styles.section} ${hasJourneyCelebration ? styles.celebration : ""}`}
-            >
-              <h2>
-                {hasJourneyCelebration ? "Награда за путь" : "Путь практики"}
-              </h2>
-              {journeyReward?.newLevel ? (
-                <div className={styles.reward}>
-                  <span aria-hidden="true" className={styles["reward-icon"]}>
-                    ★
-                  </span>
-                  <div>
-                    <p className={styles["reward-kicker"]}>
-                      Новый уровень пути
-                    </p>
-                    <h3>
-                      Уровень пути {journeyReward.newLevel.level} ·{" "}
-                      {journeyReward.newLevel.label}
-                    </h3>
-                  </div>
-                </div>
-              ) : null}
-              {journeyReward?.newBadges.map((badge) => (
-                <div className={styles.reward} key={badge.threshold}>
-                  <span aria-hidden="true" className={styles["reward-icon"]}>
-                    ★
-                  </span>
-                  <div>
-                    <p className={styles["reward-kicker"]}>Новая медаль</p>
-                    <h3>{badge.label}</h3>
-                  </div>
-                </div>
-              ))}
-              {!hasJourneyCelebration ? (
-                <p>
-                  Уровень пути {journeyLevel.level} · {journeyLevel.label}
-                </p>
-              ) : null}
-              <p className={styles.xp}>+{journeyFinish.earnedXp} XP</p>
-              <p>За эту тренировку</p>
-              <p>Всего {journeyFinish.totalXp} XP</p>
-              <p>XP показывает участие, а не уровень знаний.</p>
-              <p>Уровень пути и медали тоже показывают участие.</p>
-            </section>
-          ) : null}
-
+        <aside className={styles.sidebar} aria-label="Следующие действия">
           <div
             aria-label="Действия после тренировки"
             className={styles.actions}
@@ -367,17 +379,31 @@ export function SessionSummary({
                   Выбрать тренировку
                 </Link>
               </>
+            ) : russian && russianPracticeAvailable ? (
+              <Link
+                className={styles.primary}
+                href="/practice?grade=5&subject=russian"
+              >
+                Продолжить русский язык
+              </Link>
             ) : (
               <Link className={styles.primary} href="/">
                 На главную
               </Link>
             )}
-            {learningPath ? (
+            {learningPath || (russian && russianPracticeAvailable) ? (
               <Link className={styles.secondary} href="/">
                 На главную
               </Link>
             ) : null}
-            <Link className={styles.secondary} href="/progress">
+            <Link
+              className={styles.secondary}
+              href={
+                russian
+                  ? "/progress?grade=5&subject=russian"
+                  : "/progress?grade=5&subject=mathematics"
+              }
+            >
               Мой прогресс
             </Link>
           </div>

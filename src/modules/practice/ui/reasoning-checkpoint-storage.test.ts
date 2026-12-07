@@ -175,17 +175,22 @@ describe("reasoning checkpoint persistence", () => {
           JSON.parse(storage.getItem(PRACTICE_SESSION_STORAGE_KEY)!),
         ),
       ).not.toBeNull();
-      const restored = await readVerifiedPracticeSessionSnapshot(
+      const restored = readVerifiedPracticeSessionSnapshot(
         verifyPersistedReasoningCheckpointObservation,
         storage,
       );
-      expect(restored.value !== null).toBe(valid);
-      expect(
-        restored.interpretation?.progressGroup === "Начинаю разбираться",
-      ).toBe(valid && selectedOptionId === "A");
-      expect(storage.getItem(PRACTICE_SESSION_STORAGE_KEY) !== null).toBe(
-        valid,
-      );
+      if (valid) {
+        const result = await restored;
+        expect(result.value).not.toBeNull();
+        expect(
+          result.interpretation?.progressGroup === "Начинаю разбираться",
+        ).toBe(selectedOptionId === "A");
+      } else {
+        await expect(restored).rejects.toThrow(
+          "Invalid saved Practice verification.",
+        );
+      }
+      expect(storage.getItem(PRACTICE_SESSION_STORAGE_KEY)).not.toBeNull();
 
       const completedRaw = JSON.stringify([firstResult, result]);
       storage.setItem(PRACTICE_LATEST_COMPLETED_STORAGE_KEY, completedRaw);
@@ -274,11 +279,13 @@ describe("reasoning checkpoint persistence", () => {
     };
     storage.setItem(PRACTICE_SESSION_STORAGE_KEY, JSON.stringify(noNext));
     const verify = vi.fn(verifyPersistedReasoningCheckpointObservation);
-    expect(
-      (await readVerifiedPracticeSessionSnapshot(verify, storage)).value,
-    ).toBeNull();
+    await expect(
+      readVerifiedPracticeSessionSnapshot(verify, storage),
+    ).rejects.toThrow("Invalid saved Practice snapshot.");
     expect(verify).not.toHaveBeenCalled();
-    expect(storage.getItem(PRACTICE_SESSION_STORAGE_KEY)).toBeNull();
+    expect(storage.getItem(PRACTICE_SESSION_STORAGE_KEY)).toBe(
+      JSON.stringify(noNext),
+    );
   });
   it("restores one factual observation without protected content or a renewed attempt", async () => {
     const storage = memoryStorage();

@@ -23,7 +23,11 @@ import {
   type CompletedPracticeEpisodeMode,
 } from "../application/completed-practice-episode";
 
-export function LatestCompletedSummary() {
+export function LatestCompletedSummary({
+  russianPracticeAvailable = false,
+}: {
+  russianPracticeAvailable?: boolean;
+} = {}) {
   const [completed, setCompleted] = useState<{
     results: readonly PracticeSessionResult[] | null;
     plan?: CorePracticePlan;
@@ -145,6 +149,7 @@ export function LatestCompletedSummary() {
       journeyFinish={journeyFinish}
       completedPackIds={completedPackIds}
       mode={mode}
+      russianPracticeAvailable={russianPracticeAvailable}
     />
   );
 }
@@ -158,6 +163,7 @@ export function LatestCompletedSummaryContent({
   journeyFinish = null,
   completedPackIds = null,
   mode,
+  russianPracticeAvailable,
 }: {
   results: readonly PracticeSessionResult[] | null;
   plan?: CorePracticePlan;
@@ -167,6 +173,7 @@ export function LatestCompletedSummaryContent({
   journeyFinish?: PracticeJourneyFinish | null;
   completedPackIds?: readonly PackId[] | null;
   mode?: CompletedPracticeEpisodeMode;
+  russianPracticeAvailable?: boolean;
 }) {
   if (!results) {
     return (
@@ -190,6 +197,7 @@ export function LatestCompletedSummaryContent({
       journeyFinish={journeyFinish}
       completedPackIds={completedPackIds}
       mode={mode}
+      russianPracticeAvailable={russianPracticeAvailable}
     />
   );
 }

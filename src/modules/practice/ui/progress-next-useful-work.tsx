@@ -13,6 +13,7 @@ import {
   type PackId,
 } from "../application/completed-practice-episode";
 import { selectNextPracticeWork } from "../application/next-practice-work";
+import { PracticeTransitionEntry } from "./practice-transition-entry";
 import { AdaptiveCoreEntry } from "./adaptive-core-entry";
 import { AdaptiveRecommendationCard } from "./adaptive-recommendation";
 import { ensureServerProgressImported } from "./server-progress-import";
@@ -20,12 +21,14 @@ import {
   readVerifiedPracticeSessionSnapshot,
   readVerifiedLatestCompletedResults,
   type UnfinishedPracticeSessionSnapshot,
+  type PracticeTransition,
 } from "./practice-session-storage";
 
 type NextWork =
   | { status: "loading" }
   | { status: "error" }
   | { status: "unsupported" }
+  | { status: "transition"; transition: PracticeTransition }
   | {
       status: "ready";
       unfinished: UnfinishedPracticeSessionSnapshot | null;
@@ -53,6 +56,11 @@ export function ProgressNextUsefulWork({
       const snapshot = await readVerifiedPracticeSessionSnapshot(
         verifyPersistedReasoningCheckpointObservation,
       );
+      if (snapshot.transition)
+        return {
+          status: "transition" as const,
+          transition: snapshot.transition,
+        };
       if (snapshot.value)
         return {
           status: "ready" as const,
@@ -70,7 +78,9 @@ export function ProgressNextUsefulWork({
         unfinished: null,
         availability: adaptive.availability,
         adaptiveCoreAvailable: adaptive.adaptiveCoreAvailable,
-        returning: adaptive.hasPracticeHistory || summary.value !== null,
+        returning:
+          adaptive.hasPracticeHistory ||
+          (summary.value !== null && summary.plan?.version !== 3),
       };
     })().then(
       (value) => {
@@ -148,6 +158,8 @@ export function ProgressNextUsefulWorkContent({
         </button>
       </section>
     );
+  if (state.status === "transition")
+    return <PracticeTransitionEntry {...state.transition} />;
   const nextWork = selectNextPracticeWork({
     hasUnfinished: !!state.unfinished,
     adaptiveCoreAvailable: state.adaptiveCoreAvailable,

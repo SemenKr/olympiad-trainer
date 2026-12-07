@@ -59,19 +59,24 @@ describe("Summary and Progress hierarchy", () => {
       />,
     );
     const sidebar = container.querySelector("aside")!;
-    expect(sidebar.textContent).toContain("+20 XP");
-    expect(sidebar.textContent).toContain("За эту тренировку");
-    expect(sidebar.textContent).toContain("Всего 70 XP");
-    expect(sidebar.textContent).toContain("Уровень пути 2 · В движении");
-    expect(sidebar.textContent).not.toContain("50 XP практики");
-    expect(sidebar.textContent).toContain(
+    const journey = container.querySelector(
+      '[aria-labelledby="summary-journey-title"]',
+    )!;
+    expect(journey.textContent).toContain("+20 XP");
+    expect(journey.textContent).toContain("За эту тренировку");
+    expect(journey.textContent).toContain("Всего 70 XP");
+    expect(journey.textContent).toContain("Уровень пути 2 · В движении");
+    expect(journey.textContent).not.toContain("50 XP практики");
+    expect(journey.textContent).toContain(
       "XP показывает участие, а не уровень знаний.",
     );
-    expect(sidebar.textContent).toContain(
+    expect(journey.textContent).toContain(
       "Уровень пути и медали тоже показывают участие.",
     );
-    expect(sidebar.textContent).not.toContain("Решено самостоятельно");
-    expect(sidebar.textContent).not.toContain("Как гарантировать результат");
+    for (const section of [journey, sidebar]) {
+      expect(section.textContent).not.toContain("Решено самостоятельно");
+      expect(section.textContent).not.toContain("Как гарантировать результат");
+    }
     const title = container.querySelector("h3")!;
     expect(title.textContent).toBe("Носки в пакете");
     expect(title.nextElementSibling?.textContent).toBe("Решено самостоятельно");
