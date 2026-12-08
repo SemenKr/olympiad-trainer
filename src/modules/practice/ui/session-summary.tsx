@@ -1,3 +1,5 @@
+import { plannedCourse, courseCopy } from "./course-presentation";
+import { PRACTICE_COURSES } from "../domain/practice-course";
 import Link from "next/link";
 import type { RefObject } from "react";
 import { HomeNavigation } from "../../../app/home-navigation";
@@ -31,6 +33,7 @@ type SessionSummaryProps = Readonly<{
   completedPackIds?: readonly PackId[] | null;
   mode?: CompletedPracticeEpisodeMode;
   russianPracticeAvailable?: boolean;
+  informaticsPracticeAvailable?: boolean;
 }>;
 
 export function getPracticeRemainingText(
@@ -113,8 +116,13 @@ export function SessionSummary({
   completedPackIds,
   mode,
   russianPracticeAvailable,
+  informaticsPracticeAvailable,
 }: SessionSummaryProps) {
-  const russian = plan?.version === 3;
+  const course = plannedCourse(plan);
+  const courseAvailable =
+    course === "russian"
+      ? russianPracticeAvailable
+      : informaticsPracticeAvailable;
   const presentedResults = results.flatMap((result) => {
     const label = getPracticeResultLabel(result.summary, result.taskOutcome);
 
@@ -214,7 +222,7 @@ export function SessionSummary({
         <div className={styles.learning}>
           <header className={styles.header}>
             <p className={styles.eyebrow}>
-              {russian ? "Русский язык · 5 класс" : "Математика · 5 класс"}
+              {PRACTICE_COURSES[course ?? "mathematics"].label} · 5 класс
             </p>
             <h1 ref={headingRef} tabIndex={-1}>
               {mode === "review"
@@ -379,30 +387,26 @@ export function SessionSummary({
                   Выбрать тренировку
                 </Link>
               </>
-            ) : russian && russianPracticeAvailable ? (
+            ) : course && courseAvailable ? (
               <Link
                 className={styles.primary}
-                href="/practice?grade=5&subject=russian"
+                href={`/practice?grade=5&subject=${course}`}
               >
-                Продолжить русский язык
+                {courseCopy[course].continue}
               </Link>
             ) : (
               <Link className={styles.primary} href="/">
                 На главную
               </Link>
             )}
-            {learningPath || (russian && russianPracticeAvailable) ? (
+            {learningPath || (course && courseAvailable) ? (
               <Link className={styles.secondary} href="/">
                 На главную
               </Link>
             ) : null}
             <Link
               className={styles.secondary}
-              href={
-                russian
-                  ? "/progress?grade=5&subject=russian"
-                  : "/progress?grade=5&subject=mathematics"
-              }
+              href={`/progress?grade=5&subject=${course ?? "mathematics"}`}
             >
               Мой прогресс
             </Link>

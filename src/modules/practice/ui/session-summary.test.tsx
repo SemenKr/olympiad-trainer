@@ -273,6 +273,36 @@ describe("SessionSummary", () => {
     },
   );
 
+  it.each([true, false])(
+    "keeps Informatics progress accessible with new-start admission %s",
+    (available) => {
+      const markup = renderToStaticMarkup(
+        <SessionSummary
+          results={[]}
+          plan={{
+            version: 4,
+            grade: 5,
+            subject: "informatics",
+            policy: 1,
+            problemIds: ["inf5-01", "inf5-07", "inf5-13"],
+          }}
+          russianPracticeAvailable={!available}
+          informaticsPracticeAvailable={available}
+        />,
+      );
+      expect(markup).toContain("Информатика");
+      expect(markup).toContain(
+        'href="/progress?grade=5&amp;subject=informatics"',
+      );
+      expect(
+        markup.includes('href="/practice?grade=5&amp;subject=informatics"'),
+      ).toBe(available);
+      expect(markup).not.toContain(
+        'href="/practice?grade=5&amp;subject=russian"',
+      );
+    },
+  );
+
   it("omits task results when there are no valid submissions", () => {
     const markup = renderSummary("no-valid-submissions");
 

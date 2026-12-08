@@ -1,30 +1,37 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import {
+  PRACTICE_COURSES,
+  type CoursePracticeSubject,
+} from "../domain/practice-course";
+import { courseCopy } from "./course-presentation";
 import { HomeNavigation } from "../../../app/home-navigation";
-import { readServerRussianProgress } from "../../learner/progress-client";
+import { readServerCourseProgress } from "../../learner/progress-client";
 import { ProgressPracticeJourney } from "./practice-journey";
 import { RecentPracticeHistory } from "./progress-overview";
 import { ensureServerProgressImported } from "./server-progress-import";
 import styles from "./progress-overview.module.scss";
 import navigationStyles from "../../../app/page.module.scss";
 
-export function RussianProgress({
+export function CourseProgress({
+  subject,
   recoveryAvailable,
   subjectNavigation,
 }: {
+  subject: CoursePracticeSubject;
   recoveryAvailable: boolean;
   subjectNavigation: ReactNode;
 }) {
   const [data, setData] = useState<
-    Awaited<ReturnType<typeof readServerRussianProgress>> | "error" | null
+    Awaited<ReturnType<typeof readServerCourseProgress>> | "error" | null
   >(null);
   const [retry, setRetry] = useState(0);
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     let active = true;
     void ensureServerProgressImported()
-      .then(readServerRussianProgress)
+      .then(() => readServerCourseProgress(subject))
       .then(
         (result) => {
           if (active) setData(result);
@@ -36,7 +43,7 @@ export function RussianProgress({
     return () => {
       active = false;
     };
-  }, [retry]);
+  }, [retry, subject]);
 
   useEffect(() => {
     if (data) heading.current?.focus();
@@ -49,7 +56,9 @@ export function RussianProgress({
         recoveryAvailable={recoveryAvailable}
       />
       <header className={styles.header}>
-        <p className={styles.eyebrow}>Русский язык · 5 класс</p>
+        <p className={styles.eyebrow}>
+          {PRACTICE_COURSES[subject].label} · 5 класс
+        </p>
         <h1 ref={heading} tabIndex={-1}>
           Мой прогресс
         </h1>
@@ -101,12 +110,12 @@ export function RussianProgress({
               </ul>
             </section>
           ) : (
-            <p>Пока нет завершённых тренировок по русскому языку.</p>
+            <p>Пока нет завершённых тренировок {courseCopy[subject].topic}.</p>
           )}
           {data.history.length > 0 && (
             <RecentPracticeHistory
               episodes={data.history}
-              subject="Русский язык"
+              subject={PRACTICE_COURSES[subject].label}
             />
           )}
         </>

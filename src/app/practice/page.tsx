@@ -3,7 +3,7 @@ import {
   readPracticeSubject,
   type PracticeSubject,
 } from "../../modules/practice/domain/practice-course";
-import { russianPracticeAdmissionEnabled } from "../../modules/practice/server/russian-practice-admission";
+import { coursePracticeAdmissionEnabled } from "../../modules/practice/server/russian-practice-admission";
 import { adaptiveCoreAdmissionEnabled } from "../../modules/practice/server/adaptive-core-admission";
 import {
   getLearnerSafePracticeProblem,
@@ -61,8 +61,10 @@ function PracticePageContent({
   return (
     <PracticeSession
       problems={problems}
-      startRussian={subject === "russian"}
-      russianAdmission={russianPracticeAdmissionEnabled()}
+      startCourse={subject === "mathematics" ? undefined : subject}
+      courseAdmission={
+        subject !== "mathematics" && coursePracticeAdmissionEnabled(subject)
+      }
       checkpointFeedbackEnabled={adaptive}
       adaptiveCoreEnabled={adaptive}
       packs={getLearnerSafePackProblems()}

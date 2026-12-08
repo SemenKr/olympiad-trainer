@@ -1,4 +1,8 @@
 import {
+  INFORMATICS_BANK,
+  INFORMATICS_SKILLS,
+  type CoursePracticePlan,
+  type CoursePracticeSubject,
   RUSSIAN_BANK,
   RUSSIAN_SKILLS,
   type RussianPracticePlan,
@@ -18,13 +22,18 @@ function rotate<T>(values: readonly T[], count: number): T[] {
   return [...values.slice(offset), ...values.slice(0, offset)];
 }
 
-export function composeRussianPracticePlan(
-  episodes: readonly (readonly CompletedPracticeProblemFact[])[],
+type BankEntry = Readonly<{ id: string; skill: string; band: number }>;
+type CourseHistory = readonly (readonly CompletedPracticeProblemFact[])[];
+
+function selectProblemIds(
+  bank: readonly BankEntry[],
+  skills: readonly string[],
+  episodes: CourseHistory,
   finishes: number,
-): RussianPracticePlan {
-  const ordered = rotate(RUSSIAN_BANK, finishes);
-  const skillOrder = rotate(Object.keys(RUSSIAN_SKILLS), finishes);
-  const byId = new Map(RUSSIAN_BANK.map((item) => [item.id, item]));
+): string[] {
+  const ordered = rotate(bank, finishes);
+  const skillOrder = rotate(skills, finishes);
+  const byId = new Map(bank.map((item) => [item.id, item]));
   const seen = new Map<string, number>();
   const successfulSkills = new Set<string>();
   episodes.forEach((facts, recency) => {
@@ -40,11 +49,11 @@ export function composeRussianPracticePlan(
     ({ skill, band }) =>
       band < 2 ||
       successfulSkills.has(skill) ||
-      RUSSIAN_BANK.every(
+      bank.every(
         (item) => item.skill !== skill || item.band === 2 || seen.has(item.id),
       ),
   );
-  const chosen: (typeof RUSSIAN_BANK)[number][] = [];
+  const chosen: BankEntry[] = [];
 
   if (finishes % 2 === 1) {
     for (const fact of episodes[0] ?? []) {
@@ -79,11 +88,40 @@ export function composeRussianPracticePlan(
     if (!chosen.some(({ skill }) => skill === item.skill)) chosen.push(item);
   }
 
+  return chosen.map(({ id }) => id);
+}
+
+export function composeRussianPracticePlan(
+  episodes: CourseHistory,
+  finishes: number,
+): RussianPracticePlan {
+  const problemIds = selectProblemIds(
+    RUSSIAN_BANK,
+    Object.keys(RUSSIAN_SKILLS),
+    episodes,
+    finishes,
+  );
+  return { version: 3, grade: 5, subject: "russian", policy: 1, problemIds };
+}
+
+export function composeCoursePracticePlan(
+  subject: CoursePracticeSubject,
+  episodes: CourseHistory,
+  finishes: number,
+): CoursePracticePlan {
+  if (subject === "russian")
+    return composeRussianPracticePlan(episodes, finishes);
+  const problemIds = selectProblemIds(
+    INFORMATICS_BANK,
+    Object.keys(INFORMATICS_SKILLS),
+    episodes,
+    finishes,
+  );
   return {
-    version: 3,
+    version: 4,
     grade: 5,
-    subject: "russian",
+    subject: "informatics",
     policy: 1,
-    problemIds: chosen.map(({ id }) => id),
+    problemIds,
   };
 }

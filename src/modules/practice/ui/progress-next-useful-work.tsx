@@ -1,5 +1,6 @@
 "use client";
 
+import { plannedCourse } from "./course-presentation";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { verifyPersistedReasoningCheckpointObservation } from "../../../app/practice/actions";
@@ -80,7 +81,7 @@ export function ProgressNextUsefulWork({
         adaptiveCoreAvailable: adaptive.adaptiveCoreAvailable,
         returning:
           adaptive.hasPracticeHistory ||
-          (summary.value !== null && summary.plan?.version !== 3),
+          (summary.value !== null && !plannedCourse(summary.plan)),
       };
     })().then(
       (value) => {

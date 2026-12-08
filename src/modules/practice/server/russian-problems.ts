@@ -1,6 +1,9 @@
 import "server-only";
 
-import type { ProblemDefinition } from "./problem-catalog";
+import {
+  originalPracticeBank,
+  type AuthoredPracticeProblem,
+} from "./original-practice-bank";
 
 const provenance = {
   kind: "original",
@@ -959,33 +962,6 @@ const authored = [
     explanation:
       "«Петин» и «принадлежал Пете» прямо закрепляют владельца. «Свой» относится к подлежащему «Саша», а фраза без указания владельца сообщает лишь, кто получил вещь.",
   },
-] satisfies readonly {
-  id: string;
-  title: string;
-  statement: string;
-  assessment: ProblemDefinition["assessment"];
-  hints: readonly [string, string, string];
-  explanation: string;
-}[];
+] satisfies readonly AuthoredPracticeProblem[];
 
-export const RUSSIAN_PROBLEMS: readonly ProblemDefinition[] = authored.map(
-  ({ id, title, statement, assessment, hints, explanation }) => ({
-    id,
-    grade: 5,
-    subject: "russian",
-    provenance,
-    title,
-    statement,
-    assessment,
-    hints: [
-      { id: `${id}-focus`, level: "focus", text: hints[0] },
-      { id: `${id}-strategy`, level: "strategy", text: hints[1] },
-      { id: `${id}-next-step`, level: "next-step", text: hints[2] },
-    ],
-    solution: {
-      id: `${id}-solution`,
-      kind: "original-explanation",
-      text: explanation,
-    },
-  }),
-);
+export const RUSSIAN_PROBLEMS = originalPracticeBank(authored, provenance);

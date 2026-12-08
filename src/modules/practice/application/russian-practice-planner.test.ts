@@ -1,7 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { composeRussianPracticePlan } from "./russian-practice-planner";
+import {
+  composeRussianPracticePlan,
+  composeCoursePracticePlan,
+} from "./russian-practice-planner";
 import type { CompletedPracticeProblemFact } from "./completed-practice-episode";
-import { RUSSIAN_BANK } from "../domain/practice-course";
+import {
+  RUSSIAN_BANK,
+  INFORMATICS_BANK,
+  readCoursePracticePlan,
+  readRussianPracticePlan,
+} from "../domain/practice-course";
 
 export function fact(
   problemId: string,
@@ -26,8 +34,16 @@ describe("Russian Practice plan", () => {
       "ru5-11",
     ]);
     const history = [[fact("ru5-01", false)]];
-    expect(composeRussianPracticePlan(history, 1).problemIds[0]).toBe("ru5-02");
-    expect(composeRussianPracticePlan(history, 2).problemIds[0]).toBe("ru5-11");
+    expect(composeRussianPracticePlan(history, 1).problemIds).toEqual([
+      "ru5-02",
+      "ru5-06",
+      "ru5-11",
+    ]);
+    expect(composeRussianPracticePlan(history, 2).problemIds).toEqual([
+      "ru5-11",
+      "ru5-16",
+      "ru5-21",
+    ]);
   });
 
   it("can reach the whole bank through its real selector", () => {
@@ -46,5 +62,59 @@ describe("Russian Practice plan", () => {
       episodes.unshift(problemIds.map((id) => fact(id, true)));
     }
     expect(seen).toEqual(new Set(RUSSIAN_BANK.map(({ id }) => id)));
+  });
+});
+
+describe("Informatics Practice plan", () => {
+  it("reads exactly the admitted V4 contract and keeps V3 strict", () => {
+    const plan = composeCoursePracticePlan("informatics", [], 0);
+    expect(plan).toEqual({
+      version: 4,
+      grade: 5,
+      subject: "informatics",
+      policy: 1,
+      problemIds: ["inf5-01", "inf5-07", "inf5-13"],
+    });
+    expect(readCoursePracticePlan(plan)).toEqual(plan);
+    expect(readRussianPracticePlan(plan)).toBeNull();
+    for (const changed of [
+      { version: 3 },
+      { version: 5 },
+      { subject: "russian" },
+      { grade: 6 },
+      { policy: 2 },
+      { unknown: 1 },
+      { problemIds: ["inf5-01", "inf5-01", "inf5-03"] },
+      { problemIds: ["inf5-01", "ru5-02", "inf5-03"] },
+      { problemIds: ["inf5-01", "inf5-02", "inf5-31"] },
+      { problemIds: ["inf5-01", "inf5-02"] },
+    ])
+      expect(readCoursePracticePlan({ ...plan, ...changed })).toBeNull();
+  });
+  it("reinforces an attempted skill with a different item and reaches all 30 approved tasks", () => {
+    const attempted = [[fact("inf5-07", false)]];
+    expect(
+      composeCoursePracticePlan("informatics", attempted, 1).problemIds[0],
+    ).toBe("inf5-08");
+    const mixed = [[fact("ru5-01", false), ...attempted[0]]];
+    expect(composeCoursePracticePlan("informatics", mixed, 1)).toEqual(
+      composeCoursePracticePlan("informatics", attempted, 1),
+    );
+    const episodes: CompletedPracticeProblemFact[][] = [];
+    const seen = new Set<string>();
+    for (let finishes = 0; finishes < 50; finishes++) {
+      const plan = composeCoursePracticePlan("informatics", episodes, finishes);
+      expect(readCoursePracticePlan(plan)).toEqual(plan);
+      expect(
+        new Set(
+          plan.problemIds.map(
+            (id) => INFORMATICS_BANK.find((item) => item.id === id)?.skill,
+          ),
+        ).size,
+      ).toBe(3);
+      plan.problemIds.forEach((id) => seen.add(id));
+      episodes.unshift(plan.problemIds.map((id) => fact(id, true)));
+    }
+    expect(seen).toEqual(new Set(INFORMATICS_BANK.map((item) => item.id)));
   });
 });
