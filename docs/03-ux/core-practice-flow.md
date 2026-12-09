@@ -136,7 +136,7 @@ The problem has one current **interaction state or assessed result** and retains
 
 ### Hints and support
 
-Hints are progressive semantic support, not automatic penalties. The available sequence is `focus`, `strategy`, then `next-step`; the meaning of each hint depends on what the learner had already produced.
+Hints are progressive semantic support, not automatic penalties. The sequence is `focus`, then `strategy`, followed by `next-step` when the problem has a third hint; the meaning of each hint depends on what the learner had already produced.
 
 | Support point | Purpose | What remains available | Evidence boundary |
 | --- | --- | --- | --- |

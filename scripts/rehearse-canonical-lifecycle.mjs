@@ -24,7 +24,7 @@ const modules = {
   session: "practice/ui/fixed-practice-session-state",
   answer: "practice/ui/short-numeric-answer-state",
   practice: "practice/application/practice-state",
-  metadata: "practice/ui/browser-problem-metadata.generated",
+  metadata: "practice/application/browser-problem-metadata.generated",
   progress: "practice/application/practice-progress-evidence",
 };
 const input = join(evidence, "entry.ts"),

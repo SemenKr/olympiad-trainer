@@ -122,11 +122,13 @@ export type ProblemDefinition = Readonly<{
         options: readonly Readonly<{ id: string; label: string }>[];
         expectedOptionIds: readonly string[];
       }>;
-  hints: readonly [
-    FocusHintDefinition,
-    StrategyHintDefinition,
-    NextStepHintDefinition,
-  ];
+  hints:
+    | readonly [FocusHintDefinition, StrategyHintDefinition]
+    | readonly [
+        FocusHintDefinition,
+        StrategyHintDefinition,
+        NextStepHintDefinition,
+      ];
   solution: TrainingSolutionDefinition;
   reasoningCheckpoint?: ReasoningCheckpointDefinition;
 }>;
@@ -3888,7 +3890,9 @@ export function getLearnerSafePracticeProblem(
     hints: [
       { hintId: focusHint.id, level: focusHint.level },
       { hintId: strategyHint.id, level: strategyHint.level },
-      { hintId: nextStepHint.id, level: nextStepHint.level },
+      ...(nextStepHint
+        ? ([{ hintId: nextStepHint.id, level: nextStepHint.level }] as const)
+        : ([] as const)),
     ],
     solution: { solutionId: problem.solution.id },
     ...(problem.reasoningCheckpoint

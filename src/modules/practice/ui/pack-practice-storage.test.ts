@@ -9,6 +9,8 @@ import {
   startPractice,
 } from "../application/practice-state";
 import {
+  completedEpisodeFacts,
+  validateCompletedEpisode,
   PACK_A_PROBLEM_IDS,
   PACK_B_PROBLEM_IDS,
   PACK_C_PROBLEM_IDS,
@@ -36,6 +38,23 @@ import {
   validatePracticeSessionSnapshot,
   validateLatestCompletedResults,
 } from "./practice-session-storage";
+
+vi.mock(
+  "../application/browser-problem-metadata.generated",
+  async (importOriginal) => {
+    const { browserProblemMetadata } =
+      await importOriginal<
+        typeof import("../application/browser-problem-metadata.generated")
+      >();
+    const problem = browserProblemMetadata["original-box-totals"];
+    return {
+      browserProblemMetadata: {
+        ...browserProblemMetadata,
+        [problem.id]: { ...problem, hints: problem.hints.slice(0, 2) },
+      },
+    };
+  },
+);
 
 beforeEach(installImmediatePracticeSessionLock);
 
@@ -98,6 +117,79 @@ const packCResult = (
   problemTitle: packCTitles[index],
   summary,
   ...(skipped ? { taskOutcome: "skipped" as const } : {}),
+});
+
+it("round-trips two-hint solution exposure and validates Finish facts against the problem", async () => {
+  const store = storage();
+  const session = startPackPracticeSession("pack-u");
+  const problemId = packProblemIds("pack-u")[0];
+  let practice = recordAnswerResult(startPractice(), {
+    status: "incorrect",
+    normalizedAnswer: "10",
+  });
+  for (const level of ["focus", "strategy"] as const) {
+    practice = recordHintExposure(practice, {
+      hintId: `${problemId}-hint-${level}`,
+      level,
+    });
+  }
+  const exposed = recordSolutionExposure(practice, {
+    solutionId: `${problemId}-full-solution`,
+  });
+  expect(
+    await createPracticeSessionSnapshot(
+      session,
+      {
+        rawAnswer: "10",
+        status: "incorrect",
+        practice: exposed,
+      },
+      store,
+    ),
+  ).toBe(true);
+  const restored = await readPracticeSessionSnapshot(store);
+  if (!restored || "status" in restored)
+    throw new Error("missing active snapshot");
+  expect(restored.activePractice).toEqual(exposed);
+
+  const result = getPracticeSummary(finishPractice(exposed));
+  const facts = completedEpisodeFacts([{ problemId, summary: result }]);
+  expect(validateCompletedEpisode("pack", facts)).toEqual(facts);
+
+  for (const hintExposures of [
+    exposed.hintExposures.slice(0, 1),
+    [
+      ...exposed.hintExposures,
+      {
+        hintId: `${problemId}-hint-next-step`,
+        level: "next-step" as const,
+        validSubmissionCountAtOpen: 1,
+      },
+    ],
+  ]) {
+    expect(
+      validatePracticeSessionSnapshot({
+        ...restored,
+        activePractice: { ...exposed, hintExposures },
+      }),
+    ).toBeNull();
+    expect(
+      validateCompletedEpisode(
+        "pack",
+        completedEpisodeFacts([
+          { problemId, summary: { ...result, hintExposures } },
+        ]),
+      ),
+    ).toBeNull();
+  }
+
+  const threeHintProblem = packProblemIds("pack-s")[0];
+  expect(
+    validateCompletedEpisode(
+      "pack",
+      completedEpisodeFacts([{ problemId: threeHintProblem, summary: result }]),
+    ),
+  ).toBeNull();
 });
 
 describe("original visual Pack S snapshot and Finish", () => {

@@ -11,7 +11,10 @@ import {
 } from "./browser-problem-metadata";
 
 const generatedFile = fileURLToPath(
-  new URL("../ui/browser-problem-metadata.generated.ts", import.meta.url),
+  new URL(
+    "../application/browser-problem-metadata.generated.ts",
+    import.meta.url,
+  ),
 );
 
 describe("browser metadata generation", () => {

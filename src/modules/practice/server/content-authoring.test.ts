@@ -33,7 +33,7 @@ function withAuthoringFixture(run: (root: string) => void) {
     for (const path of [
       "src/modules/practice/server/content-identities.json",
       "src/modules/practice/server/new-problem-modules.ts",
-      "src/modules/practice/ui/browser-problem-metadata.generated.ts",
+      "src/modules/practice/application/browser-problem-metadata.generated.ts",
     ]) {
       const destination = join(root, path);
       mkdirSync(dirname(destination), { recursive: true });
@@ -58,9 +58,12 @@ describe("new content authoring", () => {
       expect(draft).toContain('id: "new-math-task"');
       expect(draft).not.toMatch(/expectedAnswer|expectedOptionIds|solution:/i);
       expect(draft).toContain("before explicitly registering it");
+      expect(
+        [...draft.matchAll(/level: "([^"]+)"/g)].map((match) => match[1]),
+      ).toEqual(["focus", "strategy"]);
       for (const path of [
         "src/modules/practice/server/new-problem-modules.ts",
-        "src/modules/practice/ui/browser-problem-metadata.generated.ts",
+        "src/modules/practice/application/browser-problem-metadata.generated.ts",
       ]) {
         expect(readFileSync(join(root, path), "utf8")).toBe(
           readFileSync(join(fixtureRoot, path), "utf8"),
@@ -100,10 +103,10 @@ describe("new content authoring", () => {
     const fixture = {
       ...source,
       id,
-      hints: source.hints.map((hint) => ({
-        ...hint,
-        id: `${id}-${hint.level}`,
-      })) as unknown as typeof source.hints,
+      hints: [
+        { ...source.hints[0], id: `${id}-focus` },
+        { ...source.hints[1], id: `${id}-strategy` },
+      ] as const,
       solution: { ...source.solution, id: `${id}-solution` },
       assessment: {
         kind: "nonnegative-integer" as const,
@@ -128,6 +131,10 @@ describe("new content authoring", () => {
       registered.length,
     );
     const output = renderBrowserProblemMetadata(registered);
+    expect(browserProblemMetadata([fixture])[id].hints).toEqual([
+      `${id}-focus`,
+      `${id}-strategy`,
+    ]);
     expect(output).toContain(id);
     expect(output).not.toContain("314159");
     expect(output).not.toContain(source.statement);

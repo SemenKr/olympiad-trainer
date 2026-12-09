@@ -332,23 +332,17 @@ export async function requestNextStepHintReveal<T extends PracticeAnswerState>(
 
 export function isSolutionAvailable(
   answerState: PracticeAnswerState,
-  focusHintId: string,
-  strategyHintId: string,
-  nextStepHintId: string,
+  hints: LearnerSafePracticeProblem["hints"],
 ): boolean {
   const practice = answerState.practice;
 
   return (
     answerState.status !== "loading" &&
-    practice.hintExposures.some(
-      (exposure) => exposure.hintId === focusHintId,
-    ) &&
-    practice.hintExposures.some(
-      (exposure) => exposure.hintId === strategyHintId,
-    ) &&
-    practice.hintExposures.some(
-      (exposure) => exposure.hintId === nextStepHintId,
-    ) &&
+    practice.hintExposures.length === hints.length &&
+    hints.every(({ hintId, level }, index) => {
+      const exposure = practice.hintExposures[index];
+      return exposure?.hintId === hintId && exposure.level === level;
+    }) &&
     practice.submissions.length > 0 &&
     !practice.submissions.some(
       (submission) => submission.outcome === "correct",
@@ -359,19 +353,10 @@ export function isSolutionAvailable(
 
 export function openSolution<T extends PracticeAnswerState>(
   answerState: T,
-  focusHintId: string,
-  strategyHintId: string,
-  nextStepHintId: string,
+  hints: LearnerSafePracticeProblem["hints"],
   solutionId: string,
 ): T {
-  if (
-    !isSolutionAvailable(
-      answerState,
-      focusHintId,
-      strategyHintId,
-      nextStepHintId,
-    )
-  ) {
+  if (!isSolutionAvailable(answerState, hints)) {
     return answerState;
   }
 
@@ -383,20 +368,11 @@ export function openSolution<T extends PracticeAnswerState>(
 
 export async function requestSolutionReveal<T extends PracticeAnswerState>(
   getAnswerState: GetAnswerState<T>,
-  focusHintId: string,
-  strategyHintId: string,
-  nextStepHintId: string,
+  hints: LearnerSafePracticeProblem["hints"],
   descriptor: LearnerSafeSolutionDescriptor,
   revealSolution: RevealSolution,
 ): Promise<SuccessfulSolutionReveal<T> | null> {
-  if (
-    !isSolutionAvailable(
-      getAnswerState(),
-      focusHintId,
-      strategyHintId,
-      nextStepHintId,
-    )
-  ) {
+  if (!isSolutionAvailable(getAnswerState(), hints)) {
     return null;
   }
 
@@ -407,13 +383,7 @@ export async function requestSolutionReveal<T extends PracticeAnswerState>(
   }
 
   const currentState = getAnswerState();
-  const answerState = openSolution(
-    currentState,
-    focusHintId,
-    strategyHintId,
-    nextStepHintId,
-    descriptor.solutionId,
-  );
+  const answerState = openSolution(currentState, hints, descriptor.solutionId);
 
   if (answerState === currentState) {
     return null;

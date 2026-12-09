@@ -1408,6 +1408,7 @@ function PracticeProblemEpisode({
   initialCheckpointInterpretation,
 }: PracticeProblemEpisodeProps) {
   const [focusHint, strategyHint, nextStepHint] = problem.hints;
+  const nextStepHintId = nextStepHint?.hintId;
   const [answerState, setAnswerState] = useState(() => initialAnswerState);
   const [revealedHints, setRevealedHints] = useState<
     readonly RevealedPracticeHint[]
@@ -1481,7 +1482,7 @@ function PracticeProblemEpisode({
     (hint) => hint.hintId === strategyHint.hintId,
   );
   const revealedNextStepHint = revealedHints.find(
-    (hint) => hint.hintId === nextStepHint.hintId,
+    (hint) => hint.hintId === nextStepHintId,
   );
   const focusHintExposure = answerState.practice.hintExposures.find(
     (exposure) => exposure.hintId === focusHint.hintId,
@@ -1490,7 +1491,7 @@ function PracticeProblemEpisode({
     (exposure) => exposure.hintId === strategyHint.hintId,
   );
   const nextStepHintExposure = answerState.practice.hintExposures.find(
-    (exposure) => exposure.hintId === nextStepHint.hintId,
+    (exposure) => exposure.hintId === nextStepHintId,
   );
   const canOpenFocusHint = isFocusHintAvailable(answerState, focusHint.hintId);
   const canOpenStrategyHint = isStrategyHintAvailable(
@@ -1498,17 +1499,10 @@ function PracticeProblemEpisode({
     focusHint.hintId,
     strategyHint.hintId,
   );
-  const canOpenNextStepHint = isNextStepHintAvailable(
-    answerState,
-    strategyHint.hintId,
-    nextStepHint.hintId,
-  );
-  const canOpenSolution = isSolutionAvailable(
-    answerState,
-    focusHint.hintId,
-    strategyHint.hintId,
-    nextStepHint.hintId,
-  );
+  const canOpenNextStepHint =
+    nextStepHintId !== undefined &&
+    isNextStepHintAvailable(answerState, strategyHint.hintId, nextStepHintId);
+  const canOpenSolution = isSolutionAvailable(answerState, problem.hints);
   const navigationComplete = isPracticeProblemNavigationComplete(answerState);
   const supportRevealPending =
     pendingHintId !== null || isSolutionRevealPending;
@@ -1612,13 +1606,14 @@ function PracticeProblemEpisode({
 
   useEffect(() => {
     if (
+      nextStepHintId !== undefined &&
       revealedNextStepHint &&
       nextStepHintExposure &&
-      !restoredHintIdsRef.current.has(nextStepHint.hintId)
+      !restoredHintIdsRef.current.has(nextStepHintId)
     ) {
       nextStepHintHeadingRef.current?.focus();
     }
-  }, [revealedNextStepHint, nextStepHint.hintId, nextStepHintExposure]);
+  }, [revealedNextStepHint, nextStepHintId, nextStepHintExposure]);
 
   useEffect(() => {
     if (
@@ -1919,6 +1914,7 @@ function PracticeProblemEpisode({
   }
 
   function handleNextStepHintOpen() {
+    if (!nextStepHint) return;
     void runHintReveal(nextStepHint.hintId, () =>
       requestNextStepHintReveal(
         () => answerStateRef.current,
@@ -1943,9 +1939,7 @@ function PracticeProblemEpisode({
       requestReveal: () =>
         requestSolutionReveal(
           () => answerStateRef.current,
-          focusHint.hintId,
-          strategyHint.hintId,
-          nextStepHint.hintId,
+          problem.hints,
           problem.solution,
           () =>
             course
@@ -2294,7 +2288,7 @@ function PracticeProblemEpisode({
           {canOpenNextStepHint ? (
             <button
               className={styles["hint-action"]}
-              disabled={pendingHintId === nextStepHint.hintId}
+              disabled={pendingHintId === nextStepHintId}
               onClick={handleNextStepHintOpen}
               type="button"
             >

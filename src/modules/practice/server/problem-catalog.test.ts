@@ -1,6 +1,21 @@
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
+vi.mock("./new-problem-modules", async (importOriginal) => {
+  const original =
+    await importOriginal<typeof import("./new-problem-modules")>();
+  const source = original.NEW_PROBLEM_DEFINITIONS[0];
+  return {
+    NEW_PROBLEM_DEFINITIONS: [
+      ...original.NEW_PROBLEM_DEFINITIONS,
+      {
+        ...source,
+        id: "two-hint-fixture",
+        hints: [source.hints[0], source.hints[1]],
+      } satisfies import("./problem-catalog").ProblemDefinition,
+    ],
+  };
+});
 
 import {
   ADAPTIVE_TRANSFER_PROBLEM_ID,
@@ -55,6 +70,20 @@ const checkpointOptions = [
 ];
 
 describe("practice problem catalog", () => {
+  it("projects and exposes only the two authored hints for a two-hint problem", () => {
+    const id = "two-hint-fixture";
+    const source = getProblemDefinition(id);
+    expect(getLearnerSafePracticeProblem(id).hints).toEqual(
+      source.hints.map(({ id: hintId, level }) => ({ hintId, level })),
+    );
+    expect(source.hints).toHaveLength(2);
+    expect(getRevealedPracticeHint(id, source.hints[1].id)).toEqual({
+      hintId: source.hints[1].id,
+      level: "strategy",
+      text: source.hints[1].text,
+    });
+    expect(() => getRevealedPracticeHint(id, "missing-next-step")).toThrow();
+  });
   it("varies the correct position and length while retaining all historical grades", () => {
     const problemIds = [
       sockProblemId,
