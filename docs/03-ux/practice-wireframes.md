@@ -184,7 +184,7 @@ The third explicit request appends this next-step content in the same region:
 поставить перед ней?
 ```
 
-The two earlier hints remain above it. There is no sidebar, modal, alternate Practice mode, or requirement to submit another answer between hints. `Вернуться к ответу` is a secondary anchor that focuses the response without submitting it. Once the third hint opens, apply the exhausted-help crop below; there is no fourth hint button.
+The two earlier hints remain above it. There is no sidebar, modal, alternate Practice mode, or requirement to submit another answer between hints. `Вернуться к ответу` is a secondary anchor that focuses the response without submitting it. Once the final authored hint opens, apply the exhausted-help crop below. In this three-hint example, that happens after the third hint.
 
 ### 6. Partially correct
 
@@ -307,7 +307,7 @@ This crop follows explicit reveal after the incorrect answer; the statement stay
 
 ### 10. All hints exhausted
 
-This is the footer of the third opened hint, not a separate page or a new step after it. In this example a draft is being edited after an incorrect submission; the retained answer and primary action appear above the three hints.
+This footer appears after the last authored hint. In this three-hint example, the retained answer and primary action appear above the hints while a draft is being edited after an incorrect submission.
 
 ```text
 Твой ответ

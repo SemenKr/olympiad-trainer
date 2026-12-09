@@ -87,6 +87,21 @@ describe("repository content pipeline", () => {
     ])
       expect(errors.some((e) => e.includes(fragment))).toBe(true);
   });
+  it("requires two or three hints and protects registered hint identities", () => {
+    const [source, ...rest] = PRACTICE_PROBLEM_DEFINITIONS;
+    const [focus, strategy] = source.hints;
+    const twoHints = { ...source, hints: [focus, strategy] as const };
+
+    expect(validate([twoHints, ...rest])).toEqual([
+      `problems ${source.id}: existing identity changed or removed`,
+    ]);
+    for (const hints of [[focus], [...source.hints, strategy]]) {
+      const invalid = { ...source, hints } as unknown as typeof source;
+      expect(validate([invalid, ...rest])).toContain(
+        `problem ${source.id}: hint ordering`,
+      );
+    }
+  });
   it("accepts and validates positive source variant numbers", () => {
     const problem = PRACTICE_PROBLEM_DEFINITIONS.find(
       (item) => item.id === "rectangle-knight-count",

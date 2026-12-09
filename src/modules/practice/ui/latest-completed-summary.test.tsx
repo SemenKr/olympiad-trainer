@@ -78,7 +78,7 @@ import {
   recordAnswerResult,
   startPractice,
 } from "../application/practice-state";
-import { browserProblemMetadata } from "./browser-problem-metadata.generated";
+import { browserProblemMetadata } from "../application/browser-problem-metadata.generated";
 
 const sessionA = "00000000-0000-4000-8000-000000000001";
 const sessionB = "00000000-0000-4000-8000-000000000002";

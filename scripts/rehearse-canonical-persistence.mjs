@@ -40,7 +40,11 @@ const modules = {
 for (const name of ["frozen", "current"]) {
   const selected =
     name === "current"
-      ? { ...modules, canonical: "learner/canonical-local-store" }
+      ? {
+          ...modules,
+          canonical: "learner/canonical-local-store",
+          metadata: "practice/application/browser-problem-metadata.generated",
+        }
       : modules;
   const source = name === "current" ? repo : join(root, "frozen");
   const input = join(root, name + ".ts");

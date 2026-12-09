@@ -1,5 +1,5 @@
 import { packIdFromProblemIds } from "../application/completed-practice-episode";
-import { browserProblemMetadata } from "./browser-problem-metadata.generated";
+import { browserProblemMetadata } from "../application/browser-problem-metadata.generated";
 
 function record(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -65,12 +65,12 @@ function solution(value: unknown, submissions: number, hints: unknown[]) {
     (record(value) &&
       keys(value, ["solutionId", "validSubmissionCountAtOpen"]) &&
       id(value.solutionId) &&
-      hints.length === 3 &&
+      hints.length >= 2 &&
       submissions > 0 &&
       count(value.validSubmissionCountAtOpen, submissions) &&
       (value.validSubmissionCountAtOpen as number) > 0 &&
       (value.validSubmissionCountAtOpen as number) >=
-        (hints[2] as { validSubmissionCountAtOpen: number })
+        (hints.at(-1) as { validSubmissionCountAtOpen: number })
           .validSubmissionCountAtOpen)
   );
 }

@@ -114,6 +114,33 @@ describe("future Pack browser recovery", () => {
     expect(store.getItem(PRACTICE_SESSION_STORAGE_KEY)).toBe(raw);
   });
 
+  it("preserves an unknown future problem with a valid two-hint solution exposure", () => {
+    const snapshot = futureSnapshot();
+    const exposures = ["focus", "strategy"].map((level) => ({
+      hintId: `future-one-${level}`,
+      level,
+      validSubmissionCountAtOpen: 1,
+    }));
+    const active = {
+      ...snapshot.activePractice,
+      submissions: [{ answer: "10", outcome: "incorrect" }],
+      hintExposures: exposures,
+      solutionExposure: {
+        solutionId: "future-one-solution",
+        validSubmissionCountAtOpen: 1,
+      },
+    };
+    expect(
+      isUnsupportedFuturePackSnapshot({ ...snapshot, activePractice: active }),
+    ).toBe(true);
+    expect(
+      isUnsupportedFuturePackSnapshot({
+        ...snapshot,
+        activePractice: { ...active, hintExposures: exposures.slice(0, 1) },
+      }),
+    ).toBe(false);
+  });
+
   it("preserves future pending Finish and refuses false acknowledgement or legacy import", async () => {
     const store = memoryStorage();
     const snapshot = futureSnapshot();

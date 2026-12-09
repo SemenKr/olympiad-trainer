@@ -42,11 +42,16 @@ export type LearnerSafePracticeProblem = Readonly<{
         instruction?: string;
         options: readonly Readonly<{ id: string; label: string }>[];
       }>;
-  hints: readonly [
-    LearnerSafeFocusHintDescriptor,
-    LearnerSafeStrategyHintDescriptor,
-    LearnerSafeNextStepHintDescriptor,
-  ];
+  hints:
+    | readonly [
+        LearnerSafeFocusHintDescriptor,
+        LearnerSafeStrategyHintDescriptor,
+      ]
+    | readonly [
+        LearnerSafeFocusHintDescriptor,
+        LearnerSafeStrategyHintDescriptor,
+        LearnerSafeNextStepHintDescriptor,
+      ];
   solution: LearnerSafeSolutionDescriptor;
   reasoningCheckpoint?: LearnerSafeReasoningCheckpointDescriptor;
 }>;

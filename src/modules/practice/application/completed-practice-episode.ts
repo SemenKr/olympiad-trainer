@@ -1,3 +1,4 @@
+import { browserProblemMetadata } from "./browser-problem-metadata.generated";
 import {
   readCoursePracticePlan,
   type CoursePracticePlan,
@@ -623,18 +624,24 @@ function validCompletedProblemFacts(
         "solutionExposed",
         "checkpoint",
       ]) ||
+      typeof fact.problemId !== "string" ||
       typeof fact.skipped !== "boolean" ||
       typeof fact.solutionExposed !== "boolean" ||
       !Number.isSafeInteger(fact.validSubmissionCount) ||
       (fact.validSubmissionCount as number) < 0 ||
       !denseArray(fact.hintLevelsExposed) ||
-      fact.hintLevelsExposed.length > 3 ||
       !fact.hintLevelsExposed.every(
         (level, index) => level === ["focus", "strategy", "next-step"][index],
       )
     )
       return false;
+    const hintCount = Object.hasOwn(browserProblemMetadata, fact.problemId)
+      ? browserProblemMetadata[
+          fact.problemId as keyof typeof browserProblemMetadata
+        ].hints.length
+      : undefined;
     if (
+      fact.hintLevelsExposed.length > (hintCount ?? 3) ||
       (fact.validSubmissionCount === 0 &&
         fact.outcome !== "no-valid-submissions") ||
       (fact.validSubmissionCount !== 0 &&
@@ -646,7 +653,9 @@ function validCompletedProblemFacts(
           fact.checkpoint !== null)) ||
       (fact.solutionExposed &&
         (fact.validSubmissionCount === 0 ||
-          fact.hintLevelsExposed.length !== 3)) ||
+          fact.hintLevelsExposed.length < 2 ||
+          (hintCount !== undefined &&
+            fact.hintLevelsExposed.length !== hintCount))) ||
       ((mode === "pack" || mode === "review") && fact.checkpoint !== null)
     )
       return false;

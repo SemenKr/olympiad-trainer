@@ -90,9 +90,7 @@ describe("restored protected presentation", () => {
       withAllHintExposures(
         withAnswerResult(createShortNumericAnswerState(), "incorrect", "16"),
       ),
-      focusHintId,
-      strategyHintId,
-      nextStepHintId,
+      restoreProblem.hints,
       solutionId,
     );
     const practice = exposed.practice;
@@ -773,6 +771,51 @@ describe("practice next-step hint", () => {
 });
 
 describe("practice full-solution reveal", () => {
+  it("requires all two-hint support and an incorrect attempt before an explicit reveal", async () => {
+    const [focus, strategy] = restoreProblem.hints;
+    const hints = [focus, strategy] as const;
+    const focusOnly = openFocusHint(
+      createShortNumericAnswerState(),
+      focus.hintId,
+    );
+    const bothHints = openStrategyHint(
+      focusOnly,
+      focus.hintId,
+      strategy.hintId,
+    );
+    const eligible = withAnswerResult(bothHints, "incorrect", "16");
+    const reveal = vi.fn(async () => ({
+      solutionId,
+      text: "protected solution",
+    }));
+
+    for (const current of [
+      withAnswerResult(focusOnly, "incorrect", "16"),
+      bothHints,
+      withAnswerResult(eligible, "correct", "17"),
+    ]) {
+      await expect(
+        requestSolutionReveal(() => current, hints, { solutionId }, reveal),
+      ).resolves.toBeNull();
+    }
+    expect(reveal).not.toHaveBeenCalled();
+    expect(isSolutionAvailable(eligible, restoreProblem.hints)).toBe(false);
+    const result = await requestSolutionReveal(
+      () => eligible,
+      hints,
+      { solutionId },
+      reveal,
+    );
+    expect(reveal).toHaveBeenCalledOnce();
+    expect(result?.answerState.practice.solutionExposure).toEqual({
+      solutionId,
+      validSubmissionCountAtOpen: 1,
+    });
+    expect(result?.answerState.practice.hintExposures).toEqual(
+      bothHints.practice.hintExposures,
+    );
+  });
+
   it("is unavailable until all hints and one valid incorrect submission exist", () => {
     const initial = createShortNumericAnswerState();
     const incorrect = withAnswerResult(initial, "incorrect", "16");
@@ -789,35 +832,16 @@ describe("practice full-solution reveal", () => {
       status: "invalid",
     };
 
+    expect(isSolutionAvailable(strategyOpened, restoreProblem.hints)).toBe(
+      false,
+    );
     expect(
-      isSolutionAvailable(
-        strategyOpened,
-        focusHintId,
-        strategyHintId,
-        nextStepHintId,
-      ),
+      isSolutionAvailable(allHintsWithoutAttempt, restoreProblem.hints),
     ).toBe(false);
-    expect(
-      isSolutionAvailable(
-        allHintsWithoutAttempt,
-        focusHintId,
-        strategyHintId,
-        nextStepHintId,
-      ),
-    ).toBe(false);
-    expect(
-      isSolutionAvailable(invalid, focusHintId, strategyHintId, nextStepHintId),
-    ).toBe(false);
+    expect(isSolutionAvailable(invalid, restoreProblem.hints)).toBe(false);
 
     const eligible = withAllHintExposures(incorrect);
-    expect(
-      isSolutionAvailable(
-        eligible,
-        focusHintId,
-        strategyHintId,
-        nextStepHintId,
-      ),
-    ).toBe(true);
+    expect(isSolutionAvailable(eligible, restoreProblem.hints)).toBe(true);
   });
 
   it("is unavailable after correct or while answer submission is pending", () => {
@@ -830,12 +854,8 @@ describe("practice full-solution reveal", () => {
       status: "loading",
     };
 
-    expect(
-      isSolutionAvailable(correct, focusHintId, strategyHintId, nextStepHintId),
-    ).toBe(false);
-    expect(
-      isSolutionAvailable(pending, focusHintId, strategyHintId, nextStepHintId),
-    ).toBe(false);
+    expect(isSolutionAvailable(correct, restoreProblem.hints)).toBe(false);
+    expect(isSolutionAvailable(pending, restoreProblem.hints)).toBe(false);
   });
 
   it("records one solution exposure at the current valid-submission count", () => {
@@ -847,18 +867,10 @@ describe("practice full-solution reveal", () => {
     const eligible = withAllHintExposures(secondIncorrect);
     const submissionsBefore = eligible.practice.submissions;
     const hintsBefore = eligible.practice.hintExposures;
-    const opened = openSolution(
-      eligible,
-      focusHintId,
-      strategyHintId,
-      nextStepHintId,
-      solutionId,
-    );
+    const opened = openSolution(eligible, restoreProblem.hints, solutionId);
     const reopened = openSolution(
       opened,
-      focusHintId,
-      strategyHintId,
-      nextStepHintId,
+      restoreProblem.hints,
       "different-solution",
     );
 
@@ -883,9 +895,7 @@ describe("practice full-solution reveal", () => {
     );
     const request = requestSolutionReveal(
       () => current,
-      focusHintId,
-      strategyHintId,
-      nextStepHintId,
+      restoreProblem.hints,
       { solutionId },
       () => reveal,
     );
@@ -913,9 +923,7 @@ describe("practice full-solution reveal", () => {
     await expect(
       requestSolutionReveal(
         () => current,
-        focusHintId,
-        strategyHintId,
-        nextStepHintId,
+        restoreProblem.hints,
         { solutionId },
         async () => {
           throw new Error("Reveal unavailable");
@@ -925,9 +933,7 @@ describe("practice full-solution reveal", () => {
     await expect(
       requestSolutionReveal(
         () => current,
-        focusHintId,
-        strategyHintId,
-        nextStepHintId,
+        restoreProblem.hints,
         { solutionId },
         async () => ({
           solutionId: "unexpected-solution",
@@ -944,9 +950,7 @@ describe("practice full-solution reveal", () => {
     );
     const request = requestSolutionReveal(
       () => current,
-      focusHintId,
-      strategyHintId,
-      nextStepHintId,
+      restoreProblem.hints,
       { solutionId },
       async () => {
         current = withAnswerResult(current, "correct", "17");
@@ -966,21 +970,13 @@ describe("practice full-solution reveal", () => {
     const eligible = withAllHintExposures(
       withAnswerResult(createShortNumericAnswerState(), "incorrect", "16"),
     );
-    const current = openSolution(
-      eligible,
-      focusHintId,
-      strategyHintId,
-      nextStepHintId,
-      solutionId,
-    );
+    const current = openSolution(eligible, restoreProblem.hints, solutionId);
     const reveal = vi.fn(async () => ({ solutionId, text: "solution text" }));
 
     await expect(
       requestSolutionReveal(
         () => current,
-        focusHintId,
-        strategyHintId,
-        nextStepHintId,
+        restoreProblem.hints,
         { solutionId },
         reveal,
       ),
@@ -995,9 +991,7 @@ describe("practice full-solution reveal", () => {
     );
     const solutionOpened = openSolution(
       eligible,
-      focusHintId,
-      strategyHintId,
-      nextStepHintId,
+      restoreProblem.hints,
       solutionId,
     );
     let current = editShortNumericAnswer(solutionOpened, "17");
@@ -1094,9 +1088,7 @@ describe("practice full-solution reveal", () => {
         requestReveal: () =>
           requestSolutionReveal(
             () => current,
-            focusHintId,
-            strategyHintId,
-            nextStepHintId,
+            restoreProblem.hints,
             { solutionId },
             reveal,
           ),

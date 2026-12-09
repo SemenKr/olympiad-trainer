@@ -205,7 +205,7 @@ function measure(name: string,run: () => unknown){for(let i=0;i<5;i++)run();cons
 measure('validationOriginalGuard',()=>validatePracticeContent(problems,packs,baseline));measure('validationAppendedGuard',()=>validatePracticeContent(problems,packs,guard));measure('metadata',()=>renderBrowserProblemMetadata(problems));measure('safeAllPackProjection',()=>getLearnerSafePackProblems());measure('lastProblemLookup1000',()=>{for(let i=0;i<1000;i++)getProblemDefinition(problems.at(-1)!.id)});measure('lastPackPrefix1000',()=>{for(let i=0;i<1000;i++)packIdFromCompletedProblemIds([packs.at(-1)!.problemIds[0]])});measure('lastPackLookup1000',()=>{for(let i=0;i<1000;i++)packById(packs.at(-1)!.id)});
 const safe=JSON.stringify(getLearnerSafePackProblems());
 writeFileSync('scale-result.json',JSON.stringify({count:problems.length,packs:packs.length,baselineDefinitionSha256:createHash('sha256').update(JSON.stringify(problems.filter(p=>baseline.problems.some(b=>b.id===p.id)))).digest('hex'),packIdGuardMismatch:problems.length>63 && validatePracticeContent(problems,packs.map((p,i)=>i===packs.length-1?{...p,id:'other-t'}:p),baseline).length===0,metadataBytes:Buffer.byteLength(metadata),metadataGzipBytes:gzipSync(metadata).length,safeProjectionBytes:Buffer.byteLength(safe),safeProjectionGzipBytes:gzipSync(safe).length,gcAvailable:typeof global.gc==='function',measurements},null,2));
-writeFileSync('src/modules/practice/ui/browser-problem-metadata.generated.ts',metadata);
+writeFileSync('src/modules/practice/application/browser-problem-metadata.generated.ts',metadata);
 });`;
   writeFileSync(
     join(fixture, "src/modules/practice/server/scale-acceptance.test.ts"),

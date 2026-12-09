@@ -58,6 +58,9 @@ for (const name of ["old", "m1", "m2", "fallback", "current"]) {
       ([alias]) => name !== "old" || alias !== "metadata",
     ),
   );
+  if (name === "current")
+    selected.metadata =
+      "practice/application/browser-problem-metadata.generated";
   const entry =
     Object.entries(selected)
       .map(

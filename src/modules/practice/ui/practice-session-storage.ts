@@ -17,7 +17,7 @@ import {
   withLocalIdentityRead,
 } from "../../learner/local-ownership";
 import type { PracticeFinishOutcome } from "./practice-finish-outcome";
-import { browserProblemMetadata } from "./browser-problem-metadata.generated";
+import { browserProblemMetadata } from "../application/browser-problem-metadata.generated";
 import {
   isUnsupportedFuturePackSnapshot,
   isUnsupportedFuturePackSummary,
@@ -261,7 +261,12 @@ function validExposures(
   problem: StoredProblem,
   submissionCount: number,
 ): value is PracticeHintExposure[] {
-  if (!Array.isArray(value) || value.length > 3) return false;
+  if (
+    !Array.isArray(value) ||
+    value.length > problem.hints.length ||
+    !Array.from(value.keys()).every((index) => Object.hasOwn(value, index))
+  )
+    return false;
 
   return value.every(
     (exposure, index) =>
@@ -282,17 +287,20 @@ function validSolution(
   submissionCount: number,
   hintExposures: readonly PracticeHintExposure[],
 ): boolean {
+  if (value === null) return true;
+  if (
+    !record(value) ||
+    !exactKeys(value, ["solutionId", "validSubmissionCountAtOpen"])
+  )
+    return false;
+
+  const openedAt = value.validSubmissionCountAtOpen;
   return (
-    value === null ||
-    (record(value) &&
-      exactKeys(value, ["solutionId", "validSubmissionCountAtOpen"]) &&
-      value.solutionId === problem.solution &&
-      hintExposures.length === 3 &&
-      submissionCount > 0 &&
-      validCount(value.validSubmissionCountAtOpen, submissionCount) &&
-      value.validSubmissionCountAtOpen > 0 &&
-      value.validSubmissionCountAtOpen >=
-        hintExposures[2].validSubmissionCountAtOpen)
+    value.solutionId === problem.solution &&
+    hintExposures.length === problem.hints.length &&
+    validCount(openedAt, submissionCount) &&
+    openedAt > 0 &&
+    hintExposures.every((hint) => hint.validSubmissionCountAtOpen <= openedAt)
   );
 }
 

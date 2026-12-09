@@ -20,7 +20,7 @@ const approved = JSON.parse(
 const generated = readFileSync(
   resolve(
     root,
-    "src/modules/practice/ui/browser-problem-metadata.generated.ts",
+    "src/modules/practice/application/browser-problem-metadata.generated.ts",
   ),
   "utf8",
 );
@@ -45,7 +45,7 @@ if (
 mkdirSync(dirname(file), { recursive: true });
 writeFileSync(
   file,
-  `// Draft only. This incomplete object cannot be registered as a ProblemDefinition.\n// Complete and review the content before explicitly registering it.\nexport const draft = {\n  id: ${JSON.stringify(id)},\n  grade: 5,\n  subject: "mathematics",\n  title: "",\n  statement: "",\n} as const;\n`,
+  `// Draft only. This incomplete object cannot be registered as a ProblemDefinition.\n// Complete and review the content before explicitly registering it.\nexport const draft = {\n  id: ${JSON.stringify(id)},\n  grade: 5,\n  subject: "mathematics",\n  title: "",\n  statement: "",\n  hints: [\n    { id: "${id}-focus", level: "focus", text: "" },\n    { id: "${id}-strategy", level: "strategy", text: "" },\n  ],\n} as const;\n`,
   { flag: "wx" },
 );
 console.log(file);

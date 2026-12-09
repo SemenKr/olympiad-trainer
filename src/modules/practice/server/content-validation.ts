@@ -80,8 +80,10 @@ export function validatePracticeContent(
       `${label}: empty content`,
     );
     check(
-      p.hints.length === 3 &&
-        p.hints.map((h) => h.level).join() === "focus,strategy,next-step",
+      (p.hints.length === 2 || p.hints.length === 3) &&
+        ["focus,strategy", "focus,strategy,next-step"].includes(
+          p.hints.map((h) => h.level).join(),
+        ),
       `${label}: hint ordering`,
     );
     check(
