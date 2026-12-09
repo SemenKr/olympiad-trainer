@@ -17,7 +17,7 @@ export default async function CoursePage({
   return (
     <>
       <CourseNavigation subject={course} />
-      <main className={styles.home}>
+      <main className={`${styles.home} ${styles["course-overview"]}`}>
         {course === "mathematics" ? (
           <HomePracticeEntry practiceHref="/5/mathematics/practice" />
         ) : (

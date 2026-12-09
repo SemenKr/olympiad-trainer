@@ -349,7 +349,7 @@ describe("Home Practice precedence", () => {
     );
 
     expect(markup).toContain("Что лучше сделать сейчас");
-    expect(markup).toContain("5 КЛАСС · МАТЕМАТИКА");
+    expect(markup).toContain("Математика");
     expect(markup).not.toContain("Скоро здесь можно будет готовиться");
     expect(markup).toContain("Открыть тренировку");
     expect(markup).toContain('href="/5/mathematics/practice"');

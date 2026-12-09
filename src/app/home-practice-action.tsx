@@ -535,12 +535,7 @@ function HomePracticeLayout({
     <div className={styles.content}>
       <div className={styles["main-column"]}>
         <header className={styles.introduction}>
-          <p className={styles.eyebrow}>5 КЛАСС · МАТЕМАТИКА</p>
           <h1>Что лучше сделать сейчас</h1>
-          <p className={styles["desktop-intro"]}>
-            Продолжай с полезного следующего шага — без выбора между десятком
-            режимов.
-          </p>
         </header>
         <HomeNextAction
           className={

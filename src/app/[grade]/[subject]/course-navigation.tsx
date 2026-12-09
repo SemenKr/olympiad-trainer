@@ -5,6 +5,7 @@ import {
 } from "../../../modules/practice/domain/practice-course";
 import { courseHref } from "../../../modules/practice/ui/course-routes";
 import { recoveryEnabled } from "../../../modules/learner/server/recovery-security";
+import { CourseIcon } from "../../course-icon";
 import styles from "../../page.module.scss";
 
 const sections = [
@@ -23,15 +24,19 @@ export function CourseNavigation({
 }) {
   const course = PRACTICE_COURSES[subject];
   return (
-    <div className={styles["course-navigation"]}>
-      <nav className={styles["course-links"]} aria-label="Тренажёр">
+    <header className={styles["course-navigation"]}>
+      <nav className={styles["course-utilities"]} aria-label="Тренажёр">
         <Link href="/">Все курсы</Link>
         <Link href="/journey">Моё путешествие</Link>
         {recoveryEnabled() && <Link href="/restore">Сохранить доступ</Link>}
       </nav>
-      <p>
-        {course.grade} класс · {course.label}
-      </p>
+      <div className={styles["course-identity"]}>
+        <CourseIcon subject={subject} />
+        <div>
+          <p>{course.grade} класс</p>
+          <strong>{course.label}</strong>
+        </div>
+      </div>
       <nav
         className={styles["course-links"]}
         aria-label={`Курс «${course.label}»`}
@@ -46,6 +51,6 @@ export function CourseNavigation({
           </Link>
         ))}
       </nav>
-    </div>
+    </header>
   );
 }

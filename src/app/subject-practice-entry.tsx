@@ -12,10 +12,7 @@ import {
   readVerifiedPracticeSessionSnapshot,
   type PracticeTransition,
 } from "../modules/practice/ui/practice-session-storage";
-import {
-  PRACTICE_COURSES,
-  type PracticeSubject,
-} from "../modules/practice/domain/practice-course";
+import type { PracticeSubject } from "../modules/practice/domain/practice-course";
 import styles from "./page.module.scss";
 import { courseHref } from "../modules/practice/ui/course-routes";
 import { PracticeTransitionEntry } from "../modules/practice/ui/practice-transition-entry";
@@ -77,7 +74,7 @@ export function CoursePracticeEntry({
   return (
     <div className={styles.content}>
       <section className={styles["subject-entry"]}>
-        <h1>{PRACTICE_COURSES[subject].label}</h1>
+        <h1>Практика</h1>
         {!ownerReady && (
           <Link className={styles.primary} href={practiceHref}>
             Открыть тренировку
