@@ -36,4 +36,6 @@ Grade 5 S/T beta: [learner-journey hardening and supervised pilot checklist](05-
 
 Grade 5 multi-subject foundation (proposal): [subject selection, architecture and acceptance criteria](04-architecture/grade5-multi-subject-foundation.md) and [30 original Russian language problems with solutions](02-research/grade5-russian-practice-bank.md).
 
+Grade 5 Informatics Practice V1: [implementation walkthrough and release gates](05-development/grade5-informatics-v1.md).
+
 Grade 5 Russian Practice V1: [implementation walkthrough and release gates](05-development/grade5-russian-v1.md).

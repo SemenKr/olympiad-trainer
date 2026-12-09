@@ -28,17 +28,19 @@ import {
 } from "../../modules/practice/server/problem-catalog";
 import { getReasoningCheckpointInterpretation } from "../../modules/practice/server/reasoning-checkpoint-interpretation";
 
-import { readBoundRussianPracticePlan } from "../../modules/practice/server/learner-progress-persistence";
+import { readBoundCoursePracticePlan } from "../../modules/practice/server/learner-progress-persistence";
 import { resolveLearnerFromCookie } from "../../modules/practice/server/learner-identity";
 
 async function requirePracticeContentAccess(
   problemId: string,
   sessionId: unknown,
 ) {
-  if (getProblemDefinition(problemId).subject !== "russian") return;
-  const plan = await readBoundRussianPracticePlan(
+  const { subject } = getProblemDefinition(problemId);
+  if (subject === "mathematics") return;
+  const plan = await readBoundCoursePracticePlan(
     await resolveLearnerFromCookie(),
     sessionId,
+    subject,
   );
   if (!plan.problemIds.includes(problemId))
     throw new Error("Problem is outside this Practice session.");
@@ -79,10 +81,11 @@ export async function readSavedCorePracticeProblems(
   const plan = validateCorePracticePlan(value);
   if (!plan || plan.version === 1)
     throw new Error("Invalid saved Practice plan.");
-  if (plan.version === 3) {
-    const bound = await readBoundRussianPracticePlan(
+  if ("subject" in plan) {
+    const bound = await readBoundCoursePracticePlan(
       await resolveLearnerFromCookie(),
       sessionId,
+      plan.subject,
     );
     if (JSON.stringify(plan) !== JSON.stringify(bound))
       throw new Error("Invalid saved Practice plan.");

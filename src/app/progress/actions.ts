@@ -16,13 +16,14 @@ import {
   readPracticeJourneyFinish,
   readPracticeJourneyTotal,
   readCompletedPackIds,
-  reserveRussianPractice,
-  cancelRussianPracticeStart,
-  readRussianProgress,
+  reserveCoursePractice,
+  cancelCoursePracticeStart,
+  readCourseProgress,
 } from "../../modules/practice/server/learner-progress-persistence";
 import { adaptiveCoreAdmissionEnabled } from "../../modules/practice/server/adaptive-core-admission";
 import { getLearnerSafePracticeProblem } from "../../modules/practice/server/problem-catalog";
-import { russianPracticeAdmissionEnabled } from "../../modules/practice/server/russian-practice-admission";
+import { coursePracticeAdmissionEnabled } from "../../modules/practice/server/russian-practice-admission";
+import type { CoursePracticeSubject } from "../../modules/practice/domain/practice-course";
 import type { PracticeJourneyFinish } from "../../modules/practice/application/practice-journey";
 
 export async function importBrowserProgressEvidence(
@@ -39,7 +40,7 @@ export async function persistPracticeFinishEvidence(
   adaptiveFacts?: unknown,
   episode?: unknown,
   expected?: LocalLearnerOwner,
-  requestVersion?: 2 | 3,
+  requestVersion?: 2 | 3 | 4,
 ): Promise<PracticeJourneyFinish | null> {
   const learnerId = await resolveExpectedLearnerFromCookie(expected!);
   return persistFinishContributions(
@@ -138,36 +139,72 @@ export async function startServerReview(expected: LocalLearnerOwner) {
   return startReview(await resolveExpectedLearnerFromCookie(expected));
 }
 
-export async function prepareRussianPractice(
+function requireCourseSubject(
+  value: unknown,
+): asserts value is CoursePracticeSubject {
+  if (value !== "russian" && value !== "informatics")
+    throw new Error("Invalid practice course.");
+}
+
+export async function prepareCoursePractice(
   sessionId: string,
   expected: LocalLearnerOwner,
+  subject: CoursePracticeSubject,
 ) {
+  requireCourseSubject(subject);
   const owner = await resolveExpectedLearnerFromCookie(expected);
-  const plan = await reserveRussianPractice(
+  const plan = await reserveCoursePractice(
     owner,
     sessionId,
-    russianPracticeAdmissionEnabled(),
+    coursePracticeAdmissionEnabled(subject),
+    subject,
   );
   return { plan, problems: plan.problemIds.map(getLearnerSafePracticeProblem) };
 }
 
-export async function readServerRussianProgress(expected: LocalLearnerOwner) {
+export async function readServerCourseProgress(
+  expected: LocalLearnerOwner,
+  subject: CoursePracticeSubject,
+) {
+  requireCourseSubject(subject);
   const owner = await resolveExpectedLearnerFromCookie(expected);
   const [progress, history, totalXp] = await Promise.all([
-    readRussianProgress(owner),
-    readRecentPracticeEpisodes(owner, "russian"),
+    readCourseProgress(owner, subject),
+    readRecentPracticeEpisodes(owner, subject),
     readPracticeJourneyTotal(owner),
   ]);
   return { progress, history, totalXp };
+}
+
+export async function cancelServerCourseStart(
+  sessionId: string,
+  expected: LocalLearnerOwner,
+  subject: CoursePracticeSubject,
+) {
+  requireCourseSubject(subject);
+  await cancelCoursePracticeStart(
+    await resolveExpectedLearnerFromCookie(expected),
+    sessionId,
+    coursePracticeAdmissionEnabled(subject),
+    subject,
+  );
+}
+
+// Keep the previous server-action signatures available to existing Russian clients.
+export async function prepareRussianPractice(
+  sessionId: string,
+  expected: LocalLearnerOwner,
+) {
+  return prepareCoursePractice(sessionId, expected, "russian");
+}
+
+export async function readServerRussianProgress(expected: LocalLearnerOwner) {
+  return readServerCourseProgress(expected, "russian");
 }
 
 export async function cancelServerRussianStart(
   sessionId: string,
   expected: LocalLearnerOwner,
 ) {
-  await cancelRussianPracticeStart(
-    await resolveExpectedLearnerFromCookie(expected),
-    sessionId,
-    russianPracticeAdmissionEnabled(),
-  );
+  return cancelServerCourseStart(sessionId, expected, "russian");
 }

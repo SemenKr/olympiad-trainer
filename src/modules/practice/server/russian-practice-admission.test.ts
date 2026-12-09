@@ -1,6 +1,9 @@
 import { afterEach, expect, it, vi } from "vitest";
 
-import { russianPracticeAdmissionEnabled } from "./russian-practice-admission";
+import {
+  informaticsPracticeAdmissionEnabled,
+  russianPracticeAdmissionEnabled,
+} from "./russian-practice-admission";
 
 vi.mock("server-only", () => ({}));
 
@@ -27,6 +30,12 @@ it.each([
     vi.stubEnv("RUSSIAN_PRACTICE_HOSTED_ADMISSION", hostedAdmission);
     vi.stubEnv("RUSSIAN_PRACTICE_TEST_ENABLED", localAdmission);
 
+    vi.stubEnv("INFORMATICS_PRACTICE_HOSTED_ADMISSION", undefined);
+    vi.stubEnv("INFORMATICS_PRACTICE_TEST_ENABLED", undefined);
     expect(russianPracticeAdmissionEnabled()).toBe(enabled);
+    expect(informaticsPracticeAdmissionEnabled()).toBe(false);
+    vi.stubEnv("INFORMATICS_PRACTICE_HOSTED_ADMISSION", hostedAdmission);
+    vi.stubEnv("INFORMATICS_PRACTICE_TEST_ENABLED", localAdmission);
+    expect(informaticsPracticeAdmissionEnabled()).toBe(enabled);
   },
 );

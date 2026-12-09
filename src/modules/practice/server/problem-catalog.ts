@@ -1,4 +1,5 @@
 import "server-only";
+import { INFORMATICS_PROBLEMS } from "./informatics-problems";
 import { RUSSIAN_PROBLEMS } from "./russian-problems";
 import type { PracticeSubject } from "../domain/practice-course";
 import type { OriginalContentProvenance } from "./original-content-provenance";
@@ -3836,6 +3837,7 @@ export const PRACTICE_PROBLEM_DEFINITIONS: readonly ProblemDefinition[] = [
 export const ALL_PRACTICE_PROBLEM_DEFINITIONS = [
   ...PRACTICE_PROBLEM_DEFINITIONS,
   ...RUSSIAN_PROBLEMS,
+  ...INFORMATICS_PROBLEMS,
 ];
 
 const problemCatalog: Readonly<Record<string, ProblemDefinition>> =

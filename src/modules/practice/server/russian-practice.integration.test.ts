@@ -9,17 +9,17 @@ import {
 import { getProgressDb } from "./progress-db";
 import {
   importLegacyProgress,
-  cancelRussianPracticeStart,
+  cancelCoursePracticeStart,
   readReviewAvailability,
-  readBoundRussianPracticePlan,
+  readBoundCoursePracticePlan,
   startReview,
   persistFinishContributions,
   readAdaptiveRecommendation,
   readLearnerProgress,
   readRecentPracticeEpisodes,
-  readRussianProgress,
+  readCourseProgress,
   readPracticeJourneyTotal,
-  reserveRussianPractice,
+  reserveCoursePractice,
 } from "./learner-progress-persistence";
 import {
   learners,
@@ -70,15 +70,19 @@ describe.skipIf(!testUrl)("Grade 5 Russian PostgreSQL", () => {
     const mathEvidence = await readLearnerProgress(owner);
     const sessionId = randomUUID();
     await expect(
-      reserveRussianPractice(owner, sessionId, false),
+      reserveCoursePractice(owner, sessionId, false, "russian"),
     ).rejects.toThrow();
     const [plan, retry] = await Promise.all([
-      reserveRussianPractice(owner, sessionId, true),
-      reserveRussianPractice(owner, sessionId, true),
+      reserveCoursePractice(owner, sessionId, true, "russian"),
+      reserveCoursePractice(owner, sessionId, true, "russian"),
     ]);
     expect(retry).toEqual(plan);
-    expect(await readBoundRussianPracticePlan(owner, sessionId)).toEqual(plan);
-    expect(await reserveRussianPractice(owner, sessionId, false)).toEqual(plan);
+    expect(
+      await readBoundCoursePracticePlan(owner, sessionId, "russian"),
+    ).toEqual(plan);
+    expect(
+      await reserveCoursePractice(owner, sessionId, false, "russian"),
+    ).toEqual(plan);
     expect(plan.problemIds).toEqual(["ru5-01", "ru5-06", "ru5-11"]);
     const finish = {
       mode: "core",
@@ -96,7 +100,9 @@ describe.skipIf(!testUrl)("Grade 5 Russian PostgreSQL", () => {
     expect(first).toMatchObject({ earnedXp: 10, totalXp: 10 });
     expect(replay).toEqual(first);
     await expect(save()).resolves.toEqual(first);
-    expect(await readBoundRussianPracticePlan(owner, sessionId)).toEqual(plan);
+    expect(
+      await readBoundCoursePracticePlan(owner, sessionId, "russian"),
+    ).toEqual(plan);
     expect(await readPracticeJourneyTotal(owner)).toBe(10);
     await expect(
       persistFinishContributions(
@@ -113,7 +119,9 @@ describe.skipIf(!testUrl)("Grade 5 Russian PostgreSQL", () => {
     ).rejects.toThrow(/changed/);
     expect(await readRecentPracticeEpisodes(owner)).toEqual([]);
     expect(await readRecentPracticeEpisodes(owner, "russian")).toHaveLength(1);
-    expect((await readRussianProgress(owner)).skills[0]).toMatchObject({
+    expect(
+      (await readCourseProgress(owner, "russian")).skills[0],
+    ).toMatchObject({
       correct: 1,
       unassisted: 1,
     });
@@ -129,15 +137,15 @@ describe.skipIf(!testUrl)("Grade 5 Russian PostgreSQL", () => {
     const owner = learnerContext(learnerId);
     await importLegacyProgress(owner, null);
     const cancelId = randomUUID();
-    await reserveRussianPractice(owner, cancelId, true);
-    await cancelRussianPracticeStart(owner, cancelId, true);
-    await cancelRussianPracticeStart(owner, cancelId, false);
-    await expect(readBoundRussianPracticePlan(owner, cancelId)).rejects.toThrow(
-      /unavailable/,
-    );
-    await expect(reserveRussianPractice(owner, cancelId, true)).rejects.toThrow(
-      /cancelled/,
-    );
+    await reserveCoursePractice(owner, cancelId, true, "russian");
+    await cancelCoursePracticeStart(owner, cancelId, true, "russian");
+    await cancelCoursePracticeStart(owner, cancelId, false, "russian");
+    await expect(
+      readBoundCoursePracticePlan(owner, cancelId, "russian"),
+    ).rejects.toThrow(/unavailable/);
+    await expect(
+      reserveCoursePractice(owner, cancelId, true, "russian"),
+    ).rejects.toThrow(/cancelled/);
 
     const mathId = randomUUID();
     await persistFinishContributions(owner, mathId, [], undefined, {
@@ -159,7 +167,12 @@ describe.skipIf(!testUrl)("Grade 5 Russian PostgreSQL", () => {
       oldest,
       ...Array.from({ length: 50 }, () => randomUUID()),
     ].entries()) {
-      const plan = await reserveRussianPractice(owner, sessionId, true);
+      const plan = await reserveCoursePractice(
+        owner,
+        sessionId,
+        true,
+        "russian",
+      );
       const first = answered(plan.problemIds[0]);
       const finish = {
         mode: "core",

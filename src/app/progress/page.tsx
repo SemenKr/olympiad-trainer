@@ -1,12 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { SelectedCourseProgress } from "../../modules/practice/ui/selected-course-progress";
-import { russianPracticeAdmissionEnabled } from "../../modules/practice/server/russian-practice-admission";
-import { RussianProgress } from "../../modules/practice/ui/russian-progress";
+import {
+  informaticsPracticeAdmissionEnabled,
+  russianPracticeAdmissionEnabled,
+} from "../../modules/practice/server/russian-practice-admission";
+import { visiblePracticeSubjects } from "../../modules/practice/ui/course-presentation";
 import { readPracticeSubject } from "../../modules/practice/domain/practice-course";
 import { ProgressOverview } from "@/modules/practice/ui/progress-overview";
 import { recoveryEnabled } from "../../modules/learner/server/recovery-security";
-import styles from "../page.module.scss";
 
 export const metadata: Metadata = {
   title: "Прогресс",
@@ -35,27 +37,21 @@ async function ProgressCoursePage({
   const { grade, subject } = await searchParams;
   const recoveryAvailable = recoveryEnabled();
   const selected = readPracticeSubject(grade, subject);
-  if (selected && russianPracticeAdmissionEnabled()) {
+  const subjects = visiblePracticeSubjects(
+    russianPracticeAdmissionEnabled(),
+    informaticsPracticeAdmissionEnabled(),
+  );
+  if (selected && !subjects.includes(selected)) subjects.push(selected);
+  if (selected && subjects.length > 1) {
     return (
       <SelectedCourseProgress
+        subjects={subjects}
         recoveryAvailable={recoveryAvailable}
         subject={subject === undefined ? undefined : selected}
       />
     );
   }
-  return selected === "russian" ? (
-    <RussianProgress
-      recoveryAvailable={recoveryAvailable}
-      subjectNavigation={
-        <Link
-          className={styles.secondary}
-          href="/progress?grade=5&subject=mathematics"
-        >
-          Прогресс по математике
-        </Link>
-      }
-    />
-  ) : selected === "mathematics" ? (
+  return selected === "mathematics" ? (
     <ProgressOverview recoveryAvailable={recoveryAvailable} />
   ) : (
     <main>

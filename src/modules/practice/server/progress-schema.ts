@@ -1,3 +1,4 @@
+import type { PracticeSubject } from "../domain/practice-course";
 import type { AdaptiveTargetId } from "../application/adaptive-recommendation";
 import { sql } from "drizzle-orm";
 
@@ -128,7 +129,7 @@ export const practiceFinishReceipts = pgTable(
       .references(() => learners.id),
     sessionId: uuid("session_id").notNull(),
     grade: integer("grade"),
-    subject: text("subject").$type<"mathematics" | "russian">(),
+    subject: text("subject").$type<PracticeSubject>(),
     coursePlan: jsonb("course_plan"),
     contributionHash: text("contribution_hash").notNull(),
     episodeMode: text("episode_mode").$type<
@@ -151,7 +152,7 @@ export const practiceCompletedEpisodes = pgTable(
       .references(() => learners.id),
     sessionId: uuid("session_id").notNull(),
     grade: integer("grade"),
-    subject: text("subject").$type<"mathematics" | "russian">(),
+    subject: text("subject").$type<PracticeSubject>(),
     mode: text("mode")
       .$type<"core" | "transfer" | "exploration" | "pack" | "review">()
       .notNull(),

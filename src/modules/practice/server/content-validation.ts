@@ -65,7 +65,7 @@ export function validatePracticeContent(
     check(
       p.grade === 5 &&
         (p.subject === "mathematics" ||
-          (p.subject === "russian" &&
+          ((p.subject === "russian" || p.subject === "informatics") &&
             p.provenance.kind === "original" &&
             !p.reasoningCheckpoint)),
       `${label}: unsupported Grade 5 content`,

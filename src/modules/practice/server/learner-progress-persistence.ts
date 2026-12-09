@@ -1,10 +1,13 @@
 import "server-only";
 
 import {
-  composeRussianPracticePlan,
+  composeCoursePracticePlan,
   unassistedSuccess,
 } from "../application/russian-practice-planner";
 import {
+  INFORMATICS_BANK,
+  INFORMATICS_SKILLS,
+  type CoursePracticeSubject,
   RUSSIAN_BANK,
   RUSSIAN_SKILLS,
   type PracticeSubject,
@@ -434,11 +437,18 @@ export async function persistFinishContributions(
   if (
     requestVersion !== undefined &&
     requestVersion !== 2 &&
-    requestVersion !== 3
+    requestVersion !== 3 &&
+    requestVersion !== 4
   )
     throw new Error("Invalid Finish version.");
-  const russian = requestVersion === 3;
-  const modern = requestVersion === 2 || russian;
+  const subject =
+    requestVersion === 4
+      ? "informatics"
+      : requestVersion === 3
+        ? "russian"
+        : "mathematics";
+  const courseFinish = subject !== "mathematics";
+  const modern = requestVersion === 2 || courseFinish;
   if (modern && (adaptiveFacts !== undefined || episode === undefined))
     throw new Error("Invalid versioned Finish.");
   if (
@@ -464,8 +474,8 @@ export async function persistFinishContributions(
       candidate && validateCompletedEpisode(candidate.mode, candidate.facts);
     if (!checked) throw new Error("Invalid completed Practice episode.");
     if (
-      russian !== (checked.version === 2 && checked.plan.version === 3) ||
-      (russian && input.length !== 0)
+      subject !== episodeCourse(checked) ||
+      (courseFinish && input.length !== 0)
     )
       throw new Error("Invalid course Finish.");
     adaptiveCore = checked.version === 2 && checked.plan.version === 2;
@@ -538,7 +548,7 @@ export async function persistFinishContributions(
     const checked = validateCompletedEpisode(candidate.mode, candidate.facts);
     if (
       !checked ||
-      (!modern && checked.version === 2 && checked.plan.version === 3) ||
+      (!modern && episodeCourse(checked) !== "mathematics") ||
       (candidate.mode === "transfer" || candidate.mode === "exploration") !==
         (adaptiveProblemId !== null) ||
       ((candidate.mode === "pack" || candidate.mode === "review") &&
@@ -658,7 +668,7 @@ export async function persistFinishContributions(
     if (receipt) {
       if (
         receipt.contributionHash !== contributionHash ||
-        (receipt.subject === "russian") !== russian
+        (receipt.subject ?? "mathematics") !== subject
       )
         throw new Error("Session contribution changed after Finish.");
       const [award] = await tx
@@ -684,20 +694,20 @@ export async function persistFinishContributions(
       .select()
       .from(practiceRussianPlans)
       .where(reservationKey);
-    const russianPlan =
-      russian && reservation
+    const issuedPlan =
+      courseFinish && reservation
         ? validateCorePracticePlan(reservation.plan)
         : null;
-    if (russian) {
+    if (courseFinish) {
       if (
-        russianPlan?.version !== 3 ||
+        issuedPlan?.version !== requestVersion ||
         completedEpisode?.facts.version !== 2 ||
-        JSON.stringify(russianPlan) !==
+        JSON.stringify(issuedPlan) !==
           JSON.stringify(completedEpisode.facts.plan)
       )
-        throw new Error("Russian Practice plan does not match Finish.");
+        throw new Error("Issued Practice plan does not match Finish.");
     } else if (reservation) {
-      throw new Error("Practice session belongs to Russian.");
+      throw new Error("Practice session is reserved for another course.");
     }
     const [assignment] = await tx
       .select()
@@ -726,7 +736,7 @@ export async function persistFinishContributions(
       if (!source || !isEligibleReviewSource(source.mode, source.episodeFacts))
         throw new Error("Review source is unavailable.");
     }
-    if (!adaptiveCore && !russian) {
+    if (!adaptiveCore && !courseFinish) {
       let current = {
         version: 3 as const,
         ...validatedBuckets(
@@ -755,7 +765,7 @@ export async function persistFinishContributions(
       await tx.insert(practiceCompletedEpisodes).values({
         learnerId,
         sessionId,
-        ...(russian ? { subject: "russian" as const, grade: 5 } : {}),
+        ...(courseFinish ? { subject, grade: 5 } : {}),
         mode: completedEpisode.mode,
         episodeFacts: completedEpisode.facts,
         reviewSourceSessionId: assignment?.reviewSourceSessionId ?? null,
@@ -767,7 +777,7 @@ export async function persistFinishContributions(
         AND session_id IN (
           SELECT session_id FROM practice_completed_episodes
           WHERE learner_id = ${learnerId}
-          AND coalesce(subject, 'mathematics') = ${russian ? "russian" : "mathematics"}
+          AND coalesce(subject, 'mathematics') = ${subject}
           ORDER BY completed_at DESC, session_id DESC OFFSET 50
         )`);
     }
@@ -797,11 +807,10 @@ export async function persistFinishContributions(
       contributionHash,
       episodeMode: completedEpisode?.mode ?? null,
       packId: completedPackId,
-      ...(russian
-        ? { subject: "russian" as const, grade: 5, coursePlan: russianPlan }
-        : {}),
+      ...(courseFinish ? { subject, grade: 5, coursePlan: issuedPlan } : {}),
     });
-    if (russian) await tx.delete(practiceRussianPlans).where(reservationKey);
+    if (courseFinish)
+      await tx.delete(practiceRussianPlans).where(reservationKey);
     if (adaptiveProblemId)
       await tx
         .insert(practiceAdaptiveTargetUsage)
@@ -902,6 +911,12 @@ export type RecentPracticeEpisode = Readonly<{
   }>[];
 }>;
 
+function episodeCourse(facts: CompletedPracticeEpisodeFacts): PracticeSubject {
+  return facts.version === 2 && "subject" in facts.plan
+    ? facts.plan.subject
+    : "mathematics";
+}
+
 export async function readRecentPracticeEpisodes(
   context: AuthenticatedLearner,
   subject: PracticeSubject = "mathematics",
@@ -913,6 +928,7 @@ export async function readRecentPracticeEpisodes(
         mode: practiceCompletedEpisodes.mode,
         facts: practiceCompletedEpisodes.episodeFacts,
         completedAt: practiceCompletedEpisodes.completedAt,
+        receiptPlan: practiceFinishReceipts.coursePlan,
         receiptPackId: practiceFinishReceipts.packId,
         receiptMode: practiceFinishReceipts.episodeMode,
         grade: practiceCompletedEpisodes.grade,
@@ -953,7 +969,7 @@ export async function readRecentPracticeEpisodes(
         (row.receiptMode !== null && row.receiptMode !== row.mode) ||
         row.grade !== row.receiptGrade ||
         row.subject !== row.receiptSubject ||
-        (subject === "russian" &&
+        (subject !== "mathematics" &&
           (row.grade !== 5 || row.receiptMode !== "core"))
       )
         throw new Error("Completed Practice history could not be verified.");
@@ -980,8 +996,11 @@ export async function readRecentPracticeEpisodes(
       const checked = validateCompletedEpisode(row.mode, row.facts);
       if (
         !checked ||
-        (checked.version === 2 && checked.plan.version === 3) !==
-          (subject === "russian")
+        episodeCourse(checked) !== subject ||
+        (subject !== "mathematics" &&
+          checked.version === 2 &&
+          JSON.stringify(checked.plan) !==
+            JSON.stringify(validateCorePracticePlan(row.receiptPlan)))
       )
         throw new Error("Completed Practice history could not be verified.");
       const problems = checked.problems.map((fact) => {
@@ -1018,9 +1037,10 @@ type LearnerTransaction = Parameters<
   Parameters<typeof withAuthenticatedLearner>[1]
 >[0];
 
-async function readRussianEpisodeFacts(
+async function readCourseEpisodeFacts(
   tx: LearnerTransaction,
   learnerId: string,
+  subject: CoursePracticeSubject,
 ) {
   const rows = await tx
     .select({
@@ -1050,7 +1070,7 @@ async function readRussianEpisodeFacts(
     .where(
       and(
         eq(practiceCompletedEpisodes.learnerId, learnerId),
-        eq(practiceCompletedEpisodes.subject, "russian"),
+        eq(practiceCompletedEpisodes.subject, subject),
       ),
     )
     .orderBy(
@@ -1064,20 +1084,21 @@ async function readRussianEpisodeFacts(
       row.grade !== 5 ||
       row.mode !== row.receiptMode ||
       row.receiptGrade !== 5 ||
-      row.receiptSubject !== "russian" ||
+      row.receiptSubject !== subject ||
       facts?.version !== 2 ||
-      facts.plan.version !== 3 ||
+      episodeCourse(facts) !== subject ||
       JSON.stringify(facts.plan) !==
         JSON.stringify(validateCorePracticePlan(row.receiptPlan))
     )
-      throw new Error("Russian Practice history could not be verified.");
+      throw new Error("Course Practice history could not be verified.");
     return { completedAt: row.completedAt, problems: facts.problems };
   });
 }
 
-export async function readBoundRussianPracticePlan(
+export async function readBoundCoursePracticePlan(
   context: AuthenticatedLearner,
   sessionId: unknown,
+  subject: CoursePracticeSubject,
 ) {
   if (typeof sessionId !== "string" || !SESSION_ID.test(sessionId))
     throw new Error("Invalid Practice session.");
@@ -1096,8 +1117,8 @@ export async function readBoundRussianPracticePlan(
           eq(practiceFinishReceipts.sessionId, sessionId),
         ),
       );
-    if (receipt && (receipt.subject !== "russian" || receipt.grade !== 5))
-      throw new Error("Russian Practice is unavailable.");
+    if (receipt && (receipt.subject !== subject || receipt.grade !== 5))
+      throw new Error("Course Practice is unavailable.");
     const [reservation] = receipt
       ? []
       : await tx
@@ -1110,16 +1131,17 @@ export async function readBoundRussianPracticePlan(
             ),
           );
     const plan = validateCorePracticePlan((receipt ?? reservation)?.plan);
-    if (plan?.version !== 3)
-      throw new Error("Russian Practice is unavailable.");
+    if (!plan || !("subject" in plan) || plan.subject !== subject)
+      throw new Error("Course Practice is unavailable.");
     return plan;
   });
 }
 
-export async function reserveRussianPractice(
+export async function reserveCoursePractice(
   context: AuthenticatedLearner,
   sessionId: string,
   allowNew: boolean,
+  subject: CoursePracticeSubject,
 ) {
   if (typeof sessionId !== "string" || !SESSION_ID.test(sessionId))
     throw new Error("Invalid Practice session.");
@@ -1138,13 +1160,13 @@ export async function reserveRussianPractice(
       );
     if (saved) {
       if (saved.plan === null)
-        throw new Error("Russian Practice start was cancelled.");
+        throw new Error("Course Practice start was cancelled.");
       const plan = validateCorePracticePlan(saved.plan);
-      if (plan?.version !== 3)
-        throw new Error("Invalid Russian Practice plan.");
+      if (!plan || !("subject" in plan) || plan.subject !== subject)
+        throw new Error("Invalid course Practice plan.");
       return plan;
     }
-    if (!allowNew) throw new Error("Russian Practice start is unavailable.");
+    if (!allowNew) throw new Error("Course Practice start is unavailable.");
     const [finished] = await tx
       .select({ id: practiceFinishReceipts.sessionId })
       .from(practiceFinishReceipts)
@@ -1161,11 +1183,12 @@ export async function reserveRussianPractice(
       .where(
         and(
           eq(practiceFinishReceipts.learnerId, learnerId),
-          eq(practiceFinishReceipts.subject, "russian"),
+          eq(practiceFinishReceipts.subject, subject),
         ),
       );
-    const episodes = await readRussianEpisodeFacts(tx, learnerId);
-    const plan = composeRussianPracticePlan(
+    const episodes = await readCourseEpisodeFacts(tx, learnerId, subject);
+    const plan = composeCoursePracticePlan(
+      subject,
       episodes.map(({ problems }) => problems),
       total.count,
     );
@@ -1176,48 +1199,62 @@ export async function reserveRussianPractice(
   });
 }
 
-export async function cancelRussianPracticeStart(
+export async function cancelCoursePracticeStart(
   context: AuthenticatedLearner,
   sessionId: string,
   allowNew: boolean,
+  subject: CoursePracticeSubject,
 ) {
   if (typeof sessionId !== "string" || !SESSION_ID.test(sessionId))
     throw new Error("Invalid Practice session.");
   const { learnerId } = context;
   await withAuthenticatedLearner(context, async (tx) => {
-    if (!allowNew) {
-      await tx
-        .update(practiceRussianPlans)
-        .set({ plan: null })
-        .where(
-          and(
-            eq(practiceRussianPlans.learnerId, learnerId),
-            eq(practiceRussianPlans.sessionId, sessionId),
-          ),
-        );
+    const key = and(
+      eq(practiceRussianPlans.learnerId, learnerId),
+      eq(practiceRussianPlans.sessionId, sessionId),
+    );
+    const [saved] = await tx
+      .select({ plan: practiceRussianPlans.plan })
+      .from(practiceRussianPlans)
+      .where(key);
+    if (saved) {
+      if (saved.plan === null) return;
+      const plan = validateCorePracticePlan(saved.plan);
+      if (!plan || !("subject" in plan) || plan.subject !== subject)
+        throw new Error("Practice session belongs to another course.");
+      await tx.update(practiceRussianPlans).set({ plan: null }).where(key);
       return;
     }
-    // Keep only a cancellation marker so a delayed Start cannot recreate the plan.
-    await tx
-      .insert(practiceRussianPlans)
-      .values({ learnerId, sessionId, plan: null })
-      .onConflictDoUpdate({
-        target: [
-          practiceRussianPlans.learnerId,
-          practiceRussianPlans.sessionId,
-        ],
-        set: { plan: null },
-      });
+    if (allowNew) {
+      // A marker on the shared key fences a delayed Start for either course.
+      await tx
+        .insert(practiceRussianPlans)
+        .values({ learnerId, sessionId, plan: null });
+    }
   });
 }
 
-export async function readRussianProgress(context: AuthenticatedLearner) {
+export async function readCourseProgress(
+  context: AuthenticatedLearner,
+  subject: CoursePracticeSubject,
+) {
   return withAuthenticatedLearner(context, async (tx) => {
-    const episodes = await readRussianEpisodeFacts(tx, context.learnerId);
-    const items = new Map(RUSSIAN_BANK.map((item) => [item.id, item]));
+    const episodes = await readCourseEpisodeFacts(
+      tx,
+      context.learnerId,
+      subject,
+    );
+    const items = new Map(
+      (subject === "russian" ? RUSSIAN_BANK : INFORMATICS_BANK).map((item) => [
+        item.id,
+        item,
+      ]),
+    );
     return {
       since: episodes.at(-1)?.completedAt.toISOString() ?? null,
-      skills: Object.entries(RUSSIAN_SKILLS).map(([skill, label]) => {
+      skills: Object.entries(
+        subject === "russian" ? RUSSIAN_SKILLS : INFORMATICS_SKILLS,
+      ).map(([skill, label]) => {
         const facts = episodes.flatMap(({ problems }) =>
           problems.filter(
             ({ problemId }) => items.get(problemId)?.skill === skill,

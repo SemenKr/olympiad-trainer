@@ -1,6 +1,6 @@
 import {
-  readRussianPracticePlan,
-  type RussianPracticePlan,
+  readCoursePracticePlan,
+  type CoursePracticePlan,
 } from "../domain/practice-course";
 import type { PracticeSummary } from "./practice-state";
 import {
@@ -29,13 +29,13 @@ export type CorePracticePlan =
       version: 1 | 2;
       problemIds: readonly string[];
     }>
-  | RussianPracticePlan;
+  | CoursePracticePlan;
 
 export function validateCorePracticePlan(
   value: unknown,
 ): CorePracticePlan | null {
-  if (record(value) && value.version === 3)
-    return readRussianPracticePlan(value);
+  if (record(value) && (value.version === 3 || value.version === 4))
+    return readCoursePracticePlan(value);
   if (
     !record(value) ||
     !exactKeys(value, ["version", "problemIds"]) ||

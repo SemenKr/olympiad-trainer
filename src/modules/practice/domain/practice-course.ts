@@ -1,6 +1,7 @@
 export const PRACTICE_COURSES = {
   mathematics: { grade: 5, label: "Математика" },
   russian: { grade: 5, label: "Русский язык" },
+  informatics: { grade: 5, label: "Информатика" },
 } as const;
 
 export type PracticeSubject = keyof typeof PRACTICE_COURSES;
@@ -10,7 +11,10 @@ export function readPracticeSubject(
   subject: unknown,
 ): PracticeSubject | null {
   if (grade === undefined && subject === undefined) return "mathematics";
-  return grade === "5" && (subject === "mathematics" || subject === "russian")
+  return grade === "5" &&
+    (subject === "mathematics" ||
+      subject === "russian" ||
+      subject === "informatics")
     ? subject
     : null;
 }
@@ -65,4 +69,81 @@ export function readRussianPracticePlan(
     policy: 1,
     problemIds: ids,
   };
+}
+
+export const INFORMATICS_SKILLS = {
+  "inf.data": "Данные и последовательности",
+  "inf.executor": "Исполнитель",
+  "inf.codes": "Коды, порядок и выбор",
+  "inf.routes": "Маршруты и обработка данных",
+  "inf.search": "Поиск, проверка и стратегия",
+} as const;
+
+// Training bands in dossier order, independent of olympiad source metadata.
+const informaticsBands = [
+  ["inf.data", [0, 0, 0, 0, 0, 0]],
+  ["inf.executor", [0, 1, 0, 1, 1, 2]],
+  ["inf.codes", [0, 1, 1, 1, 1, 2]],
+  ["inf.routes", [1, 1, 2, 0, 0, 1]],
+  ["inf.search", [0, 1, 2, 2, 2, 2]],
+] as const satisfies readonly [
+  keyof typeof INFORMATICS_SKILLS,
+  readonly number[],
+][];
+
+export const INFORMATICS_BANK = informaticsBands.flatMap(
+  ([skill, bands], section) =>
+    bands.map((band, index) => ({
+      id: `inf5-${String(section * 6 + index + 1).padStart(2, "0")}`,
+      skill,
+      band,
+    })),
+);
+
+export type InformaticsPracticePlan = Readonly<{
+  version: 4;
+  grade: 5;
+  subject: "informatics";
+  policy: 1;
+  problemIds: readonly string[];
+}>;
+
+export type CoursePracticePlan = RussianPracticePlan | InformaticsPracticePlan;
+export type CoursePracticeSubject = CoursePracticePlan["subject"];
+
+const informaticsIds = new Set(INFORMATICS_BANK.map(({ id }) => id));
+
+export function readInformaticsPracticePlan(
+  value: Record<string, unknown>,
+): InformaticsPracticePlan | null {
+  const ids = value.problemIds;
+  if (
+    Object.keys(value).length !== 5 ||
+    value.version !== 4 ||
+    value.grade !== 5 ||
+    value.subject !== "informatics" ||
+    value.policy !== 1 ||
+    !Array.isArray(ids) ||
+    ids.length !== 3 ||
+    new Set(ids).size !== 3 ||
+    !Array.from(ids).every(
+      (id) => typeof id === "string" && informaticsIds.has(id),
+    )
+  )
+    return null;
+  return {
+    version: 4,
+    grade: 5,
+    subject: "informatics",
+    policy: 1,
+    problemIds: ids,
+  };
+}
+
+export function readCoursePracticePlan(
+  value: Record<string, unknown>,
+): CoursePracticePlan | null {
+  return value.version === 4
+    ? readInformaticsPracticePlan(value)
+    : readRussianPracticePlan(value);
 }

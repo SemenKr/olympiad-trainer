@@ -1,5 +1,10 @@
 "use client";
 
+import {
+  plannedCourse,
+  visiblePracticeSubjects,
+  courseCopy,
+} from "../modules/practice/ui/course-presentation";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import {
@@ -24,14 +29,24 @@ import {
   savePracticeSubjectPreference,
 } from "../modules/practice/ui/practice-subject-preference";
 
-const russianPractice = "/practice?grade=5&subject=russian";
-
-export function SubjectPracticeEntry({ admission }: { admission: boolean }) {
-  if (!admission) return <HomePracticeEntry />;
-  return <SubjectChooser />;
+export function SubjectPracticeEntry({
+  russian,
+  informatics,
+}: {
+  russian: boolean;
+  informatics: boolean;
+}) {
+  if (!russian && !informatics) return <HomePracticeEntry />;
+  return <SubjectChooser russian={russian} informatics={informatics} />;
 }
 
-function SubjectChooser() {
+function SubjectChooser({
+  russian,
+  informatics,
+}: {
+  russian: boolean;
+  informatics: boolean;
+}) {
   const ownerReady = useLearnerViewReady();
   const [subject, setSubject] = useState<PracticeSubject>("mathematics");
   const [status, setStatus] = useState<
@@ -62,7 +77,11 @@ function SubjectChooser() {
     queueMicrotask(async () => {
       if (!active) return;
       const preferred = readPracticeSubjectPreference();
-      if (preferred) setSubject(preferred);
+      if (
+        preferred &&
+        visiblePracticeSubjects(russian, informatics).includes(preferred)
+      )
+        setSubject(preferred);
       try {
         const { value, transition } = await readVerifiedPracticeSessionSnapshot(
           verifyPersistedReasoningCheckpointObservation,
@@ -73,8 +92,8 @@ function SubjectChooser() {
             resume: !!value,
             transition,
             subject:
-              value && "plan" in value && value.plan?.version === 3
-                ? "russian"
+              value && "plan" in value
+                ? (plannedCourse(value.plan) ?? "mathematics")
                 : "mathematics",
           });
       } catch {
@@ -89,7 +108,7 @@ function SubjectChooser() {
       window.removeEventListener("focus", refresh);
       window.removeEventListener("pageshow", refresh);
     };
-  }, [ownerReady, retry]);
+  }, [ownerReady, retry, russian, informatics]);
 
   function choose(value: PracticeSubject) {
     setSubject(value);
@@ -100,7 +119,7 @@ function SubjectChooser() {
     <>
       <fieldset className={styles["subject-picker"]}>
         <legend>Предмет · 5 класс</legend>
-        {(["mathematics", "russian"] as const).map((value) => (
+        {visiblePracticeSubjects(russian, informatics).map((value) => (
           <label key={value}>
             <input
               type="radio"
@@ -117,11 +136,15 @@ function SubjectChooser() {
       ) : (
         <div className={styles.content}>
           <section className={styles["subject-entry"]}>
-            <h1>Русский язык</h1>
+            <h1>{PRACTICE_COURSES[subject].label}</h1>
             {!ownerReady && (
               <Link
                 className={styles.primary}
-                href={publicEntry ? russianPractice : "/practice"}
+                href={
+                  publicEntry
+                    ? `/practice?grade=5&subject=${subject}`
+                    : "/practice"
+                }
               >
                 {publicEntry
                   ? "Начать тренировку · 3 задачи"
@@ -152,17 +175,18 @@ function SubjectChooser() {
                 <PracticeTransitionEntry {...status.transition} />
               ) : status.resume ? (
                 <Link className={styles.primary} href="/practice">
-                  {status.subject === "russian"
-                    ? "Продолжить русский язык"
-                    : "Продолжить математику"}
+                  {courseCopy[status.subject].continue}
                 </Link>
               ) : (
-                <Link className={styles.primary} href={russianPractice}>
+                <Link
+                  className={styles.primary}
+                  href={`/practice?grade=5&subject=${subject}`}
+                >
                   Начать тренировку · 3 задачи
                 </Link>
               ))}
           </section>
-          <HomePracticeProgress subject="russian" enabled={ownerReady} />
+          <HomePracticeProgress subject={subject} enabled={ownerReady} />
         </div>
       )}
     </>

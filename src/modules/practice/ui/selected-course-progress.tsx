@@ -8,7 +8,7 @@ import {
   type PracticeSubject,
 } from "../domain/practice-course";
 import { ProgressOverview } from "./progress-overview";
-import { RussianProgress } from "./russian-progress";
+import { CourseProgress } from "./course-progress";
 import {
   readPracticeSubjectPreference,
   savePracticeSubjectPreference,
@@ -16,9 +16,11 @@ import {
 import styles from "./progress-overview.module.scss";
 
 export function SelectedCourseProgress({
+  subjects,
   recoveryAvailable,
   subject,
 }: {
+  subjects: readonly PracticeSubject[];
   recoveryAvailable: boolean;
   subject?: PracticeSubject;
 }) {
@@ -46,24 +48,28 @@ export function SelectedCourseProgress({
     );
   const subjectNavigation = (
     <nav aria-label="Предмет · 5 класс" className={styles.subjects}>
-      {(["mathematics", "russian"] as const).map((value) => (
-        <Link
-          key={value}
-          aria-current={value === selected ? "page" : undefined}
-          className={styles.secondary}
-          href={`/progress?grade=5&subject=${value}`}
-          onNavigate={() => {
-            if (ownerReady) savePracticeSubjectPreference(value);
-          }}
-        >
-          {PRACTICE_COURSES[value].label}
-        </Link>
-      ))}
+      {(subjects.includes(selected) ? subjects : [...subjects, selected]).map(
+        (value) => (
+          <Link
+            key={value}
+            aria-current={value === selected ? "page" : undefined}
+            className={styles.secondary}
+            href={`/progress?grade=5&subject=${value}`}
+            onNavigate={() => {
+              if (ownerReady) savePracticeSubjectPreference(value);
+            }}
+          >
+            {PRACTICE_COURSES[value].label}
+          </Link>
+        ),
+      )}
     </nav>
   );
 
-  return selected === "russian" ? (
-    <RussianProgress
+  return selected !== "mathematics" ? (
+    <CourseProgress
+      key={selected}
+      subject={selected}
       recoveryAvailable={recoveryAvailable}
       subjectNavigation={subjectNavigation}
     />

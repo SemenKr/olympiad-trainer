@@ -9,7 +9,12 @@ function preferenceKey() {
 export function readPracticeSubjectPreference(): PracticeSubject | null {
   try {
     const value = localStorage.getItem(preferenceKey());
-    if (value === "mathematics" || value === "russian") return value;
+    if (
+      value === "mathematics" ||
+      value === "russian" ||
+      value === "informatics"
+    )
+      return value;
   } catch {
     // The chooser still works without a saved preference.
   }

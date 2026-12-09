@@ -1,3 +1,7 @@
+import {
+  PRACTICE_COURSES,
+  type CoursePracticeSubject,
+} from "../domain/practice-course";
 import { useEffect, useId, useRef } from "react";
 
 import styles from "./practice-session.module.scss";
@@ -12,12 +16,12 @@ export function NoNextPracticeSurface({
   pending = false,
   storageError,
   finishOutcome,
-  russian = false,
+  course,
 }: {
   onFinish: () => void;
   onPause: () => void;
   pending?: boolean;
-  russian?: boolean;
+  course?: CoursePracticeSubject;
   storageError: boolean;
   finishOutcome?: Exclude<PracticeFinishOutcome, "completed"> | null;
 }) {
@@ -34,7 +38,9 @@ export function NoNextPracticeSurface({
   return (
     <main className={styles["no-next"]}>
       <h1 aria-describedby={descriptionId} ref={headingRef} tabIndex={-1}>
-        {russian ? "Тренировка · Русский язык · 5 класс" : "Тренировка"}
+        {course
+          ? `Тренировка · ${PRACTICE_COURSES[course].label} · 5 класс`
+          : "Тренировка"}
       </h1>
       <p id={descriptionId}>
         Сейчас больше нет задач в этой тренировке. Можно завершить тренировку и

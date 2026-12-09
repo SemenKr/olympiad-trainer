@@ -1,4 +1,8 @@
 "use client";
+import {
+  plannedCourse,
+  courseCopy,
+} from "../modules/practice/ui/course-presentation";
 
 import { AdaptiveCoreEntry } from "../modules/practice/ui/adaptive-core-entry";
 import { selectNextPracticeWork } from "../modules/practice/application/next-practice-work";
@@ -56,7 +60,7 @@ type StoredPractice = Readonly<{
   unfinished: UnfinishedPracticeSessionSnapshot | null;
   completed: readonly PracticeSessionResult[] | null;
   completedSessionId?: string | null;
-  completedRussian?: boolean;
+  completedCourse?: boolean;
   completedLoadError?: boolean;
   availability: AdaptiveRecommendationResult;
   hasPracticeHistory: boolean;
@@ -131,7 +135,7 @@ export function HomePracticeAction({ enabled = true }: { enabled?: boolean }) {
                           ...current,
                           completed: completed.value,
                           completedSessionId: completed.sessionId,
-                          completedRussian: completed.plan?.version === 3,
+                          completedCourse: !!plannedCourse(completed.plan),
                         }
                       : current,
                   );
@@ -177,7 +181,7 @@ export function HomePracticeAction({ enabled = true }: { enabled?: boolean }) {
               unfinished: unfinished.value,
               completed: completed.value,
               completedSessionId: completed.sessionId,
-              completedRussian: completed.plan?.version === 3,
+              completedCourse: !!plannedCourse(completed.plan),
               ...adaptive,
             });
         })
@@ -210,7 +214,7 @@ export function HomePracticeAction({ enabled = true }: { enabled?: boolean }) {
               ...current,
               completed: completed.value,
               completedSessionId: completed.sessionId,
-              completedRussian: completed.plan?.version === 3,
+              completedCourse: !!plannedCourse(completed.plan),
               completedLoadError: false,
             }
           : current,
@@ -310,7 +314,7 @@ export function HomePracticeContent({
       ? null
       : getLearningPathProjection(stored.completedPackIds ?? []);
   const returning =
-    (stored.completed !== null && !stored.completedRussian) ||
+    (stored.completed !== null && !stored.completedCourse) ||
     stored.hasPracticeHistory;
   const nextWork = selectNextPracticeWork({
     hasUnfinished: !!stored.unfinished,
@@ -369,8 +373,8 @@ export function HomePracticeContent({
             {"status" in stored.unfinished
               ? "Завершить тренировку"
               : "plan" in stored.unfinished &&
-                  stored.unfinished.plan?.version === 3
-                ? "Продолжить русский язык"
+                  plannedCourse(stored.unfinished.plan)
+                ? courseCopy[plannedCourse(stored.unfinished.plan)!].continue
                 : "Продолжить тренировку"}
           </Link>
         </section>
@@ -655,8 +659,8 @@ export function HomePracticeProgress({
         className={styles.secondary}
         href={`/progress?grade=5&subject=${subject}`}
       >
-        {subject === "russian"
-          ? "Прогресс по русскому языку"
+        {subject !== "mathematics"
+          ? `Прогресс ${courseCopy[subject].topic}`
           : "Открыть прогресс"}
       </Link>
     </section>

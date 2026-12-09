@@ -1,3 +1,8 @@
+import type {
+  CoursePracticePlan,
+  CoursePracticeSubject,
+} from "../domain/practice-course";
+import { plannedCourse } from "./course-presentation";
 import {
   isCanonicalStorage,
   refreshCanonicalStorage,
@@ -830,13 +835,21 @@ function knownProblem(id: unknown) {
     : undefined;
 }
 
-type RussianStartIntent = Readonly<{
+function finishVersion(plan: CorePracticePlan | undefined) {
+  return plan?.version === 3 || plan?.version === 4 ? plan.version : 2;
+}
+
+type CourseStartIntent = Readonly<{
   sessionId: string;
   status: "starting";
-  plan: Readonly<{ version: 3; grade: 5; subject: "russian"; policy: 1 }>;
+  plan: Pick<CoursePracticePlan, "grade" | "policy"> &
+    (
+      | { version: 3; subject: "russian" }
+      | { version: 4; subject: "informatics" }
+    );
 }>;
 
-function russianStartIntent(value: unknown): RussianStartIntent | null {
+function courseStartIntent(value: unknown): CourseStartIntent | null {
   if (
     !record(value) ||
     !exactKeys(value, ["status", "sessionId", "plan"]) ||
@@ -844,40 +857,50 @@ function russianStartIntent(value: unknown): RussianStartIntent | null {
     !validSessionId(value.sessionId) ||
     !record(value.plan) ||
     !exactKeys(value.plan, ["version", "grade", "subject", "policy"]) ||
-    value.plan.version !== 3 ||
+    !(
+      (value.plan.version === 3 && value.plan.subject === "russian") ||
+      (value.plan.version === 4 && value.plan.subject === "informatics")
+    ) ||
     value.plan.grade !== 5 ||
-    value.plan.subject !== "russian" ||
     value.plan.policy !== 1
   )
     return null;
-  return value as RussianStartIntent;
+  return value as CourseStartIntent;
 }
 
-function inspectPracticeTransition(store: Storage) {
+function inspectPracticeTransition(store: Storage): {
+  pending: boolean;
+  startingCourse: boolean;
+  subject: "mathematics" | CoursePracticeSubject;
+} {
   const unfinished = parsedRaw(store.getItem(PRACTICE_SESSION_STORAGE_KEY));
   const pending =
     store.getItem(PRACTICE_SERVER_FINISH_REQUEST_KEY) !== null ||
     store.getItem(PRACTICE_PROGRESS_FINISH_PENDING_KEY) !== null;
   return {
     pending,
-    startingRussian:
-      isCanonicalStorage(store) && !!russianStartIntent(unfinished),
+    startingCourse:
+      isCanonicalStorage(store) && !!courseStartIntent(unfinished),
     subject:
       record(unfinished) &&
       record(unfinished.plan) &&
-      unfinished.plan.version === 3
-        ? ("russian" as const)
+      (unfinished.plan.subject === "russian" ||
+        unfinished.plan.subject === "informatics")
+        ? unfinished.plan.subject
         : ("mathematics" as const),
   };
 }
 
 export type PracticeTransition = ReturnType<typeof inspectPracticeTransition>;
 
-export async function claimRussianPracticeStart(storage?: Storage) {
+export async function claimCoursePracticeStart(
+  subject: CoursePracticeSubject,
+  storage?: Storage,
+) {
   const store = storage ?? captureLearnerStorage();
   if (!isCanonicalStorage(store))
     throw new Error(
-      "Russian Practice requires a supported browser storage connection.",
+      "Course Practice requires a supported browser storage connection.",
     );
   return withLocalIdentityRead(() =>
     navigator.locks.request(
@@ -892,13 +915,16 @@ export async function claimRussianPracticeStart(storage?: Storage) {
         )
           throw new CanonicalPersistenceError("conflict");
         const raw = store.getItem(PRACTICE_SESSION_STORAGE_KEY);
-        const existing = russianStartIntent(parsedRaw(raw));
-        if (existing) return existing.sessionId;
+        const existing = courseStartIntent(parsedRaw(raw));
+        if (existing?.plan.subject === subject) return existing.sessionId;
         if (raw !== null) throw new CanonicalPersistenceError("conflict");
-        const intent: RussianStartIntent = {
+        const intent: CourseStartIntent = {
           status: "starting",
           sessionId: crypto.randomUUID(),
-          plan: { version: 3, grade: 5, subject: "russian", policy: 1 },
+          plan:
+            subject === "russian"
+              ? { version: 3, grade: 5, subject, policy: 1 }
+              : { version: 4, grade: 5, subject, policy: 1 },
         };
         await mutateCanonicalStorage(store, (draft, record) => {
           if (
@@ -916,11 +942,13 @@ export async function claimRussianPracticeStart(storage?: Storage) {
   );
 }
 
-export async function cancelLocalRussianStart(
+export async function cancelLocalCourseStart(
+  expectedId: string,
   storage: Storage | undefined,
   cancel: (
     sessionId: string,
     owner: ReturnType<typeof currentLocalLearnerOwner>,
+    subject: CoursePracticeSubject,
   ) => Promise<void>,
 ) {
   const store = storage ?? captureLearnerStorage();
@@ -932,15 +960,20 @@ export async function cancelLocalRussianStart(
       async () => {
         await refreshCanonicalStorage(store);
         const raw = store.getItem(PRACTICE_SESSION_STORAGE_KEY);
-        const intent = russianStartIntent(parsedRaw(raw));
+        const intent = courseStartIntent(parsedRaw(raw));
         if (
           !intent ||
+          intent.sessionId !== expectedId ||
           store.getItem(PRACTICE_SERVER_FINISH_REQUEST_KEY) !== null ||
           store.getItem(PRACTICE_PROGRESS_FINISH_PENDING_KEY) !== null
         )
           return false;
         const revision = canonicalStorageRevision(store);
-        await cancel(intent.sessionId, currentLocalLearnerOwner());
+        await cancel(
+          intent.sessionId,
+          currentLocalLearnerOwner(),
+          intent.plan.subject,
+        );
         await mutateCanonicalStorage(
           store,
           (draft, record) => {
@@ -960,14 +993,14 @@ export async function cancelLocalRussianStart(
   );
 }
 
-export async function promoteRussianPracticeStart(
+export async function promoteCoursePracticeStart(
   session: ActivePracticeSessionState,
   answer: PracticeAnswerState,
   storage?: Storage,
 ) {
   const store = storage ?? captureLearnerStorage();
-  if (!isCanonicalStorage(store) || corePlanOf(session)?.version !== 3)
-    return false;
+  const course = plannedCourse(corePlanOf(session));
+  if (!isCanonicalStorage(store) || !course) return false;
   const snapshot = activeSessionSnapshot(session, answer);
   if (!validatePracticeSessionSnapshot(snapshot)) return false;
 
@@ -978,9 +1011,10 @@ export async function promoteRussianPracticeStart(
       async () => {
         await refreshCanonicalStorage(store);
         const raw = store.getItem(PRACTICE_SESSION_STORAGE_KEY);
-        const intent = russianStartIntent(parsedRaw(raw));
+        const intent = courseStartIntent(parsedRaw(raw));
         if (
-          intent?.sessionId !== session.sessionId ||
+          intent?.plan.subject !== course ||
+          intent.sessionId !== session.sessionId ||
           store.getItem(PRACTICE_SERVER_FINISH_REQUEST_KEY) !== null ||
           store.getItem(PRACTICE_PROGRESS_FINISH_PENDING_KEY) !== null
         )
@@ -998,7 +1032,7 @@ export async function promoteRussianPracticeStart(
 
 function futureSnapshot(raw: string | null): boolean {
   const value = parsedRaw(raw);
-  if (russianStartIntent(value)) return false;
+  if (courseStartIntent(value)) return false;
   if (record(value) && Object.hasOwn(value, "plan"))
     return !validatePracticeSessionSnapshot(value);
   if (!isUnsupportedFuturePackSnapshot(value) || !record(value)) return false;
@@ -1117,7 +1151,7 @@ function readPracticeSessionSnapshotWithRaw(store: Storage): Promise<{
         throw new CanonicalPersistenceError("conflict");
       if (raw === null) return null;
       const parsed: unknown = JSON.parse(raw);
-      if (russianStartIntent(parsed) && requestRaw === null) return null;
+      if (courseStartIntent(parsed) && requestRaw === null) return null;
       const snapshot = validatePracticeSessionSnapshot(parsed);
       if (snapshot) return { snapshot, raw };
       if (
@@ -1289,7 +1323,7 @@ export async function readVerifiedPracticeSessionSnapshot(
   const saved = await readPracticeSessionSnapshotWithRaw(store);
   const transition = inspectPracticeTransition(store);
   const pending =
-    transition.pending || transition.startingRussian ? { transition } : {};
+    transition.pending || transition.startingCourse ? { transition } : {};
   if (!saved) return { value: null, interpretation: null, ...pending };
   const { snapshot, raw } = saved;
 
@@ -1708,7 +1742,7 @@ type PendingPracticeProgressFinish = Readonly<{
 }>;
 
 export type ServerPracticeFinishPayload = Readonly<{
-  version?: 2 | 3;
+  version?: 2 | 3 | 4;
   sessionId: string;
   contributions: readonly PracticeProgressContribution[];
   episodeMode?: CompletedPracticeEpisodeMode;
@@ -1754,7 +1788,7 @@ function readServerPracticeFinishRequest(
       !record(value) ||
       !exactKeys(value, requestKeys) ||
       (Object.hasOwn(value, "version") &&
-        ((value.version !== 2 && value.version !== 3) ||
+        ((value.version !== 2 && value.version !== 3 && value.version !== 4) ||
           Object.hasOwn(value, "adaptiveFacts") ||
           !Object.hasOwn(value, "episodeMode"))) ||
       !validSessionId(value.sessionId) ||
@@ -1826,10 +1860,13 @@ function readServerPracticeFinishRequest(
     );
     if (
       expectedEpisode.version === 2 &&
-      value.version !== (expectedEpisode.plan.version === 3 ? 3 : 2)
+      value.version !== finishVersion(expectedEpisode.plan)
     )
       return null;
-    if (value.version === 3 && corePlanOf(unfinished)?.version !== 3)
+    if (
+      (value.version === 3 || value.version === 4) &&
+      corePlanOf(unfinished)?.version !== value.version
+    )
       return null;
     const legacyBrothersFacts =
       adaptiveFacts?.problemId === "brothers-ages-products"
@@ -2440,7 +2477,7 @@ async function completeCanonicalPracticeSession(
             )
               return outcome;
             request = {
-              version: corePlanOf(session)?.version === 3 ? 3 : 2,
+              version: finishVersion(corePlanOf(session)),
               sessionId: session.sessionId,
               contributions,
               episodeMode,
@@ -2557,7 +2594,7 @@ export async function completeServerBackedPracticeSession(
         store,
         serverPersist,
       );
-    if (corePlanOf(session)?.version === 3) return outcome;
+    if (plannedCourse(corePlanOf(session))) return outcome;
     return await withPracticeSessionLock(async (store) => {
       if (hasUnsupportedPracticeState(store)) return outcome;
       const requestRaw = store.getItem(PRACTICE_SERVER_FINISH_REQUEST_KEY);
