@@ -76,6 +76,10 @@ Run checks appropriate to the change and report tested, inferred and untested ar
 Do not invent APIs, tool capabilities, facts, completed work or test results.
 Follow the [implementation conventions](docs/05-development/agent-system.md#implementation-quality) for types, components, forms and test selection.
 
+## Hosted Preview operations
+
+Before deploying, check the linked Vercel project and team IDs against the intended existing project and confirm the Preview target. For database checks, pass credentials through a child process environment, capture both output streams and emit only allowlisted status fields. Use a scoped runtime role and keep database owner and migration credentials outside deployments.
+
 ## Git safety
 
 Work in the existing repository directory opened in WebStorm by default. Make all edits there so changes are immediately visible in the IDE.
