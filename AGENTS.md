@@ -115,4 +115,6 @@ The Coordinator follows the [bounded correction loop and human gates](docs/05-de
 - Diff/status contain no accidental work.
 - Final report states what changed, evidence/checks and unresolved issues concisely.
 
-Fetch the Neon skill from https://neon.com/.well-known/agent-skills/neon/SKILL.md and follow its instructions. Check whether Neon agent skills and the Neon MCP server are already installed for this project, install anything missing, preserve my existing configuration, and summarize every change you make.
+## Neon tooling
+
+Check Neon agent skills, MCP and CLI when the task requires Neon database work, or when the user explicitly requests a tooling audit. For those tasks, fetch [the official Neon skill](https://neon.com/.well-known/agent-skills/neon/SKILL.md) and follow its setup instructions. Preserve existing configuration and report any authorized tooling changes. The repository's CI checks still apply.

@@ -4,6 +4,7 @@ import {
   courseCopy,
 } from "../modules/practice/ui/course-presentation";
 
+import { courseHref } from "../modules/practice/ui/course-routes";
 import { AdaptiveCoreEntry } from "../modules/practice/ui/adaptive-core-entry";
 import { selectNextPracticeWork } from "../modules/practice/application/next-practice-work";
 
@@ -69,23 +70,40 @@ type StoredPractice = Readonly<{
   completedPackIds?: readonly PackId[] | null;
 }>;
 
-export function HomePracticeEntry() {
-  return <HomePracticeAction enabled={useLearnerViewReady()} />;
+export function HomePracticeEntry({
+  practiceHref,
+}: { practiceHref?: string } = {}) {
+  return (
+    <HomePracticeAction
+      enabled={useLearnerViewReady()}
+      practiceHref={practiceHref}
+    />
+  );
 }
 
-function PublicPracticeAction() {
+function PublicPracticeAction({
+  practiceHref = "/practice",
+}: {
+  practiceHref?: string;
+}) {
   return (
     <section>
       <h2>Потренируйся решать задачи</h2>
       <p>Попробуй решить задачу сам. Если понадобится, открой подсказку.</p>
-      <Link className={styles.primary} href="/practice">
+      <Link className={styles.primary} href={practiceHref}>
         Открыть тренировку
       </Link>
     </section>
   );
 }
 
-export function HomePracticeAction({ enabled = true }: { enabled?: boolean }) {
+export function HomePracticeAction({
+  enabled = true,
+  practiceHref,
+}: {
+  enabled?: boolean;
+  practiceHref?: string;
+}) {
   const [stored, setStored] = useState<StoredPractice | null>(null);
   const [loadError, setLoadError] = useState(false);
   const [unsupportedState, setUnsupportedState] = useState(false);
@@ -272,6 +290,7 @@ export function HomePracticeAction({ enabled = true }: { enabled?: boolean }) {
   }
   return (
     <HomePracticeContent
+      practiceHref={practiceHref}
       stored={enabled && !fallback ? stored : null}
       fallback={fallback}
       onSummaryRetry={retrySummary}
@@ -290,17 +309,19 @@ export function HomePracticeContent({
   onPathRetry,
   onSummaryRetry,
   summaryRetryPending,
+  practiceHref = "/practice",
 }: {
   stored: StoredPractice | null;
   fallback?: ReactNode;
   onPathRetry?: () => void;
   onSummaryRetry?: () => void;
   summaryRetryPending?: boolean;
+  practiceHref?: string;
 }) {
   if (!stored)
     return (
       <HomePracticeLayout>
-        {fallback ?? <PublicPracticeAction />}
+        {fallback ?? <PublicPracticeAction practiceHref={practiceHref} />}
       </HomePracticeLayout>
     );
   if (stored.transition)
@@ -367,7 +388,10 @@ export function HomePracticeContent({
                   ? "/practice/review"
                   : "mode" in stored.unfinished
                     ? "/practice/transfer"
-                    : "/practice"
+                    : "plan" in stored.unfinished &&
+                        plannedCourse(stored.unfinished.plan)
+                      ? "/practice"
+                      : practiceHref
             }
           >
             {"status" in stored.unfinished
@@ -379,7 +403,10 @@ export function HomePracticeContent({
           </Link>
         </section>
       ) : nextWork.kind === "adaptive-core" ? (
-        <AdaptiveCoreEntry actionClassName={styles.primary} />
+        <AdaptiveCoreEntry
+          actionClassName={styles.primary}
+          practiceHref={practiceHref}
+        />
       ) : nextWork.kind === "adaptive" ? (
         <AdaptiveRecommendationCard
           recommendation={nextWork.recommendation}
@@ -393,7 +420,7 @@ export function HomePracticeContent({
             Попробуй решить задачу самостоятельно. Если понадобится, помощь
             можно открыть по ходу решения.
           </p>
-          <Link className={styles.primary} href="/practice">
+          <Link className={styles.primary} href={practiceHref}>
             Начать тренировку
           </Link>
         </section>
@@ -508,12 +535,7 @@ function HomePracticeLayout({
     <div className={styles.content}>
       <div className={styles["main-column"]}>
         <header className={styles.introduction}>
-          <p className={styles.eyebrow}>5 КЛАСС · МАТЕМАТИКА</p>
           <h1>Что лучше сделать сейчас</h1>
-          <p className={styles["desktop-intro"]}>
-            Продолжай с полезного следующего шага — без выбора между десятком
-            режимов.
-          </p>
         </header>
         <HomeNextAction
           className={
@@ -524,7 +546,7 @@ function HomePracticeLayout({
         </HomeNextAction>
         <Link
           className={styles.secondary + " " + styles["mobile-progress"]}
-          href="/progress?grade=5&subject=mathematics"
+          href={courseHref("mathematics") + "/progress"}
         >
           Мой прогресс
         </Link>
@@ -605,7 +627,7 @@ function HomePracticeLayout({
             </button>
           </section>
         ) : null}
-        {stored?.completed ? (
+        {stored?.completed && !stored.completedCourse ? (
           <section
             aria-label="Последняя тренировка"
             className={styles.card + " " + styles.latest}
@@ -657,7 +679,7 @@ export function HomePracticeProgress({
       {enabled ? <HomePracticeJourneyLoader /> : null}
       <Link
         className={styles.secondary}
-        href={`/progress?grade=5&subject=${subject}`}
+        href={courseHref(subject) + "/progress"}
       >
         {subject !== "mathematics"
           ? `Прогресс ${courseCopy[subject].topic}`

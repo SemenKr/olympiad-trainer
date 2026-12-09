@@ -4,6 +4,8 @@ import {
   PRACTICE_COURSES,
   type CoursePracticeSubject,
 } from "../domain/practice-course";
+import { courseHref } from "./course-routes";
+import type { PracticeSubject } from "../domain/practice-course";
 import { plannedCourse } from "./course-presentation";
 
 import {
@@ -171,6 +173,7 @@ type PracticeSessionProps = Readonly<{
   checkpointFeedbackEnabled?: boolean;
   courseAdmission?: boolean;
   startCourse?: CoursePracticeSubject;
+  workspaceCourse?: PracticeSubject;
 }>;
 
 export function getActivePracticeProblem(
@@ -486,6 +489,7 @@ export function PracticeSession({
   checkpointFeedbackEnabled = false,
   courseAdmission = false,
   startCourse,
+  workspaceCourse,
 }: PracticeSessionProps) {
   const adaptiveProblem =
     startTransferProblemId === "parrots-guaranteed-colors"
@@ -494,6 +498,7 @@ export function PracticeSession({
         ? (pagesProblem ?? problems[0])
         : (transferProblem ?? problems[0]);
   const router = useRouter();
+  const homeHref = workspaceCourse ? courseHref(workspaceCourse) : "/";
   const [learnerStorage] = useState(() =>
     typeof window === "undefined" ? undefined : captureLearnerStorage(),
   );
@@ -549,6 +554,18 @@ export function PracticeSession({
       )
         .then(async ({ value: snapshot, interpretation, transition }) => {
           if (!active) return;
+          const savedCourse = snapshot
+            ? ("plan" in snapshot && plannedCourse(snapshot.plan)) ||
+              "mathematics"
+            : transition?.subject;
+          if (
+            workspaceCourse &&
+            savedCourse &&
+            savedCourse !== workspaceCourse
+          ) {
+            setTransitionConflict(true);
+            return;
+          }
           if (snapshot && startMode === "pack") {
             const savedPackId =
               snapshot.mode === "pack"
@@ -811,6 +828,7 @@ export function PracticeSession({
     learnerStorage,
     courseAdmission,
     startCourse,
+    workspaceCourse,
     restoreRetry,
     requestedStart,
     problems,
@@ -880,7 +898,7 @@ export function PracticeSession({
         >
           Проверить снова
         </button>
-        <Link className={navigationStyles.secondary} href="/">
+        <Link className={navigationStyles.secondary} href={homeHref}>
           На главную
         </Link>
       </main>
@@ -904,7 +922,7 @@ export function PracticeSession({
         <Link className={navigationStyles.secondary} href="/practice/choose">
           Вернуться к наборам
         </Link>
-        <Link className={navigationStyles["text-link"]} href="/">
+        <Link className={navigationStyles["text-link"]} href={homeHref}>
           На главную
         </Link>
       </main>
@@ -927,7 +945,7 @@ export function PracticeSession({
         >
           Проверить ещё раз
         </button>
-        <Link className={navigationStyles.secondary} href="/">
+        <Link className={navigationStyles.secondary} href={homeHref}>
           На главную
         </Link>
         <Link className={navigationStyles["text-link"]} href="/practice/choose">
@@ -980,7 +998,7 @@ export function PracticeSession({
                     cancelServerCourseStart,
                   )
                 )
-                  router.push("/");
+                  router.push(homeHref);
                 else retryRestore();
               } catch {
                 setCourseStartError(courseStartError);
@@ -1009,7 +1027,7 @@ export function PracticeSession({
         >
           Повторить
         </button>
-        <Link className={navigationStyles.secondary} href="/">
+        <Link className={navigationStyles.secondary} href={homeHref}>
           На главную
         </Link>
       </main>
@@ -1121,7 +1139,7 @@ export function PracticeSession({
             noNextSession,
             learnerStorage,
           ).then((saved) => {
-            if (saved) router.push("/");
+            if (saved) router.push(homeHref);
             else {
               setNoNextStorageError(true);
               noNextMutationGate.current = false;
@@ -1161,7 +1179,7 @@ export function PracticeSession({
         >
           Повторить
         </button>
-        <Link className={navigationStyles.secondary} href="/">
+        <Link className={navigationStyles.secondary} href={homeHref}>
           На главную
         </Link>
       </main>
@@ -1312,7 +1330,7 @@ export function PracticeSession({
       ))
     )
       return false;
-    router.push("/");
+    router.push(homeHref);
     return true;
   }
 

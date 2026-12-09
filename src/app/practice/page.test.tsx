@@ -800,6 +800,22 @@ describe("Practice selection safety", () => {
     return raw;
   }
 
+  it("preserves saved Mathematics work when a different course opens Practice", async () => {
+    const saved = savePack();
+    await mountPractice({
+      ...pageProblems(),
+      startCourse: "russian",
+      workspaceCourse: "russian",
+      courseAdmission: true,
+    });
+
+    expect(container.textContent).toContain(
+      "Сначала открой текущую тренировку",
+    );
+    expect(container.querySelector('a[href="/practice"]')).not.toBeNull();
+    expect(localStorage.getItem(PRACTICE_SESSION_STORAGE_KEY)).toBe(saved);
+  });
+
   it.each(PRACTICE_PACKS.map((_, index) => index))(
     "resumes matching pack %s with its saved draft",
     async (index) => {

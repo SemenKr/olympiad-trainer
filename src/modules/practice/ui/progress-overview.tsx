@@ -43,9 +43,11 @@ type ProgressLoad =
 export function ProgressOverview({
   recoveryAvailable = false,
   subjectNavigation,
+  workspace = false,
 }: {
   recoveryAvailable?: boolean;
   subjectNavigation?: ReactNode;
+  workspace?: boolean;
 } = {}) {
   const [load, setLoad] = useState<ProgressLoad>({ status: "loading" });
   const [retry, setRetry] = useState(0);
@@ -59,7 +61,7 @@ export function ProgressOverview({
         .then(() =>
           Promise.all([
             readServerProgress(),
-            readServerRecentPracticeEpisodes(),
+            workspace ? [] : readServerRecentPracticeEpisodes(),
             readServerPracticeJourney(),
             readServerReviewAvailability().catch(() => null),
             readServerLearningPath().catch(() => null),
@@ -91,7 +93,7 @@ export function ProgressOverview({
     return () => {
       active = false;
     };
-  }, [retry]);
+  }, [retry, workspace]);
 
   useEffect(() => {
     if (load.status !== "loading") headingRef.current?.focus();
@@ -99,10 +101,12 @@ export function ProgressOverview({
 
   return (
     <main aria-busy={load.status === "loading"} className={styles.progress}>
-      <HomeNavigation
-        current="Мой прогресс"
-        recoveryAvailable={recoveryAvailable}
-      />
+      {!workspace && (
+        <HomeNavigation
+          current="Мой прогресс"
+          recoveryAvailable={recoveryAvailable}
+        />
+      )}
       <header className={styles.header}>
         <p className={styles.eyebrow}>5 класс · математика</p>
         <h1 ref={headingRef} tabIndex={-1}>
@@ -148,9 +152,11 @@ export function ProgressOverview({
                 ))}
               </section>
             )}
-            <div className={styles.recent}>
-              <RecentPracticeHistory episodes={load.episodes} />
-            </div>
+            {!workspace && (
+              <div className={styles.recent}>
+                <RecentPracticeHistory episodes={load.episodes} />
+              </div>
+            )}
           </div>
           {
             <div className={styles.support}>
