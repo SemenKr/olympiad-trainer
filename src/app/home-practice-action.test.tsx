@@ -42,7 +42,7 @@ import {
   PRACTICE_PACKS,
 } from "../modules/practice/application/completed-practice-episode";
 import { HomePracticeContent } from "./home-practice-action";
-import Home from "./page";
+import CoursePage from "./[grade]/[subject]/page";
 
 const completed = [
   {
@@ -341,18 +341,37 @@ describe("Home Practice precedence", () => {
     expect(resume).toContain("Продолжить тренировку");
     expect(resume).not.toContain(recommendation.reason);
   });
-  it("keeps Progress secondary on Home without changing Practice's primary action", () => {
-    const markup = renderToStaticMarkup(<Home />);
+  it("keeps Practice primary on the Mathematics workspace", async () => {
+    const markup = renderToStaticMarkup(
+      await CoursePage({
+        params: Promise.resolve({ grade: "5", subject: "mathematics" }),
+      }),
+    );
 
     expect(markup).toContain("Что лучше сделать сейчас");
     expect(markup).toContain("5 КЛАСС · МАТЕМАТИКА");
     expect(markup).not.toContain("Скоро здесь можно будет готовиться");
     expect(markup).toContain("Открыть тренировку");
-    expect(markup).toContain('href="/practice"');
+    expect(markup).toContain('href="/5/mathematics/practice"');
     expect(markup).toContain('aria-live="polite"');
-    expect(markup).toContain(
-      'href="/progress?grade=5&amp;subject=mathematics"',
+    expect(markup).toContain('href="/5/mathematics/progress"');
+  });
+
+  it("keeps another course's completed practice out of the Mathematics overview", () => {
+    const markup = renderToStaticMarkup(
+      <HomePracticeContent
+        stored={{
+          unfinished: null,
+          completed,
+          completedCourse: true,
+          availability: insufficient,
+          hasPracticeHistory: false,
+          completedPackIds: [],
+        }}
+      />,
     );
+    expect(markup).not.toContain("Посмотреть итоги");
+    expect(markup).not.toContain(completed[0].problemTitle);
   });
 
   it("keeps Resume primary with the previous completion secondary", () => {

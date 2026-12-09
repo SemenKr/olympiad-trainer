@@ -471,3 +471,48 @@
   justify-items: start;
   gap: 1rem;
 }
+
+.course-navigation {
+  display: grid;
+  width: min(100%, 1120px);
+  gap: var(--ot-space-12);
+  margin-inline: auto;
+  padding: var(--ot-space-16);
+  border-bottom: 1px solid var(--ot-color-border-default);
+
+  p {
+    margin: 0;
+    font-weight: 700;
+  }
+}
+
+.course-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--ot-space-16);
+
+  a {
+    display: inline-flex;
+    min-height: 44px;
+    align-items: center;
+    color: var(--ot-color-text-primary);
+    text-underline-offset: 4px;
+  }
+
+  a[aria-current="page"] {
+    font-weight: 700;
+    text-decoration-thickness: 3px;
+  }
+}
+
+.course-list {
+  display: grid;
+  gap: var(--ot-space-12);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  a {
+    width: 100%;
+  }
+}

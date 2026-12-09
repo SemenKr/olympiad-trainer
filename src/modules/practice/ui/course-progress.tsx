@@ -18,10 +18,12 @@ export function CourseProgress({
   subject,
   recoveryAvailable,
   subjectNavigation,
+  workspace = false,
 }: {
   subject: CoursePracticeSubject;
-  recoveryAvailable: boolean;
-  subjectNavigation: ReactNode;
+  recoveryAvailable?: boolean;
+  subjectNavigation?: ReactNode;
+  workspace?: boolean;
 }) {
   const [data, setData] = useState<
     Awaited<ReturnType<typeof readServerCourseProgress>> | "error" | null
@@ -51,10 +53,12 @@ export function CourseProgress({
 
   return (
     <main className={styles.progress} aria-busy={data === null}>
-      <HomeNavigation
-        current="Мой прогресс"
-        recoveryAvailable={recoveryAvailable}
-      />
+      {!workspace && (
+        <HomeNavigation
+          current="Мой прогресс"
+          recoveryAvailable={recoveryAvailable}
+        />
+      )}
       <header className={styles.header}>
         <p className={styles.eyebrow}>
           {PRACTICE_COURSES[subject].label} · 5 класс
@@ -112,7 +116,7 @@ export function CourseProgress({
           ) : (
             <p>Пока нет завершённых тренировок {courseCopy[subject].topic}.</p>
           )}
-          {data.history.length > 0 && (
+          {!workspace && data.history.length > 0 && (
             <RecentPracticeHistory
               episodes={data.history}
               subject={PRACTICE_COURSES[subject].label}

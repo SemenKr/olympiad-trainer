@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { readCoursePath } from "../../modules/practice/ui/course-routes";
 import { usePathname } from "next/navigation";
 import {
   confirmStartFreshLearner,
@@ -43,6 +44,7 @@ const learnerRoutes = new Set([
   "/practice/summary",
   "/practice/transfer",
   "/progress",
+  "/journey",
   "/simulation",
 ]);
 
@@ -52,8 +54,13 @@ export default function LearnerIdentityGate({
   children: ReactNode;
 }) {
   const pathname = usePathname();
-  const optionalProfile = pathname === "/" || pathname === "/practice/choose";
-  const publicOnly = !optionalProfile && !learnerRoutes.has(pathname);
+  const course = readCoursePath(pathname);
+  const optionalProfile =
+    pathname === "/" ||
+    pathname === "/practice/choose" ||
+    (course !== null && !course.section);
+  const publicOnly =
+    !optionalProfile && !course && !learnerRoutes.has(pathname);
   const [state, setState] = useState<"loading" | "ready" | "error" | "handoff">(
     "loading",
   );
