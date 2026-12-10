@@ -1,6 +1,10 @@
-import type {
-  CoursePracticePlan,
-  CoursePracticeSubject,
+import {
+  COURSE_PLAN_VERSIONS,
+  isCoursePlanVersion,
+  isCoursePracticeSubject,
+  type CoursePracticePlan,
+  type CoursePracticePlanVersion,
+  type CoursePracticeSubject,
 } from "../domain/practice-course";
 import { plannedCourse } from "./course-presentation";
 import {
@@ -844,17 +848,13 @@ function knownProblem(id: unknown) {
 }
 
 function finishVersion(plan: CorePracticePlan | undefined) {
-  return plan?.version === 3 || plan?.version === 4 ? plan.version : 2;
+  return isCoursePlanVersion(plan?.version) ? plan.version : 2;
 }
 
 type CourseStartIntent = Readonly<{
   sessionId: string;
   status: "starting";
-  plan: Pick<CoursePracticePlan, "grade" | "policy"> &
-    (
-      | { version: 3; subject: "russian" }
-      | { version: 4; subject: "informatics" }
-    );
+  plan: Pick<CoursePracticePlan, "grade" | "policy" | "version" | "subject">;
 }>;
 
 function courseStartIntent(value: unknown): CourseStartIntent | null {
@@ -865,10 +865,8 @@ function courseStartIntent(value: unknown): CourseStartIntent | null {
     !validSessionId(value.sessionId) ||
     !record(value.plan) ||
     !exactKeys(value.plan, ["version", "grade", "subject", "policy"]) ||
-    !(
-      (value.plan.version === 3 && value.plan.subject === "russian") ||
-      (value.plan.version === 4 && value.plan.subject === "informatics")
-    ) ||
+    !isCoursePracticeSubject(value.plan.subject) ||
+    value.plan.version !== COURSE_PLAN_VERSIONS[value.plan.subject] ||
     value.plan.grade !== 5 ||
     value.plan.policy !== 1
   )
@@ -892,8 +890,7 @@ function inspectPracticeTransition(store: Storage): {
     subject:
       record(unfinished) &&
       record(unfinished.plan) &&
-      (unfinished.plan.subject === "russian" ||
-        unfinished.plan.subject === "informatics")
+      isCoursePracticeSubject(unfinished.plan.subject)
         ? unfinished.plan.subject
         : ("mathematics" as const),
   };
@@ -929,10 +926,12 @@ export async function claimCoursePracticeStart(
         const intent: CourseStartIntent = {
           status: "starting",
           sessionId: crypto.randomUUID(),
-          plan:
-            subject === "russian"
-              ? { version: 3, grade: 5, subject, policy: 1 }
-              : { version: 4, grade: 5, subject, policy: 1 },
+          plan: {
+            version: COURSE_PLAN_VERSIONS[subject],
+            grade: 5,
+            subject,
+            policy: 1,
+          },
         };
         await mutateCanonicalStorage(store, (draft, record) => {
           if (
@@ -1750,7 +1749,7 @@ type PendingPracticeProgressFinish = Readonly<{
 }>;
 
 export type ServerPracticeFinishPayload = Readonly<{
-  version?: 2 | 3 | 4;
+  version?: 2 | CoursePracticePlanVersion;
   sessionId: string;
   contributions: readonly PracticeProgressContribution[];
   episodeMode?: CompletedPracticeEpisodeMode;
@@ -1796,7 +1795,7 @@ function readServerPracticeFinishRequest(
       !record(value) ||
       !exactKeys(value, requestKeys) ||
       (Object.hasOwn(value, "version") &&
-        ((value.version !== 2 && value.version !== 3 && value.version !== 4) ||
+        ((value.version !== 2 && !isCoursePlanVersion(value.version)) ||
           Object.hasOwn(value, "adaptiveFacts") ||
           !Object.hasOwn(value, "episodeMode"))) ||
       !validSessionId(value.sessionId) ||
@@ -1872,7 +1871,7 @@ function readServerPracticeFinishRequest(
     )
       return null;
     if (
-      (value.version === 3 || value.version === 4) &&
+      isCoursePlanVersion(value.version) &&
       corePlanOf(unfinished)?.version !== value.version
     )
       return null;

@@ -26,9 +26,11 @@ import {
 export function LatestCompletedSummary({
   russianPracticeAvailable = false,
   informaticsPracticeAvailable = false,
+  literaturePracticeAvailable = false,
 }: {
   russianPracticeAvailable?: boolean;
   informaticsPracticeAvailable?: boolean;
+  literaturePracticeAvailable?: boolean;
 } = {}) {
   const [completed, setCompleted] = useState<{
     results: readonly PracticeSessionResult[] | null;
@@ -153,6 +155,7 @@ export function LatestCompletedSummary({
       mode={mode}
       russianPracticeAvailable={russianPracticeAvailable}
       informaticsPracticeAvailable={informaticsPracticeAvailable}
+      literaturePracticeAvailable={literaturePracticeAvailable}
     />
   );
 }
@@ -168,6 +171,7 @@ export function LatestCompletedSummaryContent({
   mode,
   russianPracticeAvailable,
   informaticsPracticeAvailable,
+  literaturePracticeAvailable,
 }: {
   results: readonly PracticeSessionResult[] | null;
   plan?: CorePracticePlan;
@@ -179,6 +183,7 @@ export function LatestCompletedSummaryContent({
   mode?: CompletedPracticeEpisodeMode;
   russianPracticeAvailable?: boolean;
   informaticsPracticeAvailable?: boolean;
+  literaturePracticeAvailable?: boolean;
 }) {
   if (!results) {
     return (
@@ -204,6 +209,7 @@ export function LatestCompletedSummaryContent({
       mode={mode}
       russianPracticeAvailable={russianPracticeAvailable}
       informaticsPracticeAvailable={informaticsPracticeAvailable}
+      literaturePracticeAvailable={literaturePracticeAvailable}
     />
   );
 }

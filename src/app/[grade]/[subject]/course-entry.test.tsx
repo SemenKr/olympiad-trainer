@@ -20,11 +20,20 @@ it("lists and admits only the currently supported courses", async () => {
   vi.stubEnv("VERCEL", "");
   vi.stubEnv("RUSSIAN_PRACTICE_TEST_ENABLED", "false");
   vi.stubEnv("INFORMATICS_PRACTICE_TEST_ENABLED", "true");
+  vi.stubEnv("LITERATURE_PRACTICE_TEST_ENABLED", "false");
 
   const markup = renderToStaticMarkup(<Home />);
   expect(markup).toContain('href="/5/mathematics"');
   expect(markup).toContain('href="/5/informatics"');
   expect(markup).not.toContain('href="/5/russian"');
+  expect(markup).not.toContain('href="/5/literature"');
+  await expect(layout("5", "literature")).rejects.toThrow(
+    "NEXT_HTTP_ERROR_FALLBACK;404",
+  );
+
+  vi.stubEnv("LITERATURE_PRACTICE_TEST_ENABLED", "true");
+  expect(renderToStaticMarkup(<Home />)).toContain('href="/5/literature"');
+  await expect(layout("5", "literature")).resolves.toBe("workspace");
 
   await expect(layout("5", "informatics")).resolves.toBe("workspace");
   await expect(layout("5", "russian")).rejects.toThrow(

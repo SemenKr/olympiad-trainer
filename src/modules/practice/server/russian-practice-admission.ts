@@ -3,7 +3,7 @@ import "server-only";
 import type { CoursePracticeSubject } from "../domain/practice-course";
 
 export function coursePracticeAdmissionEnabled(subject: CoursePracticeSubject) {
-  const prefix = subject === "russian" ? "RUSSIAN" : "INFORMATICS";
+  const prefix = subject.toUpperCase();
   if (process.env.VERCEL) {
     return (
       process.env.NODE_ENV === "production" &&
@@ -25,4 +25,8 @@ export function russianPracticeAdmissionEnabled() {
 
 export function informaticsPracticeAdmissionEnabled() {
   return coursePracticeAdmissionEnabled("informatics");
+}
+
+export function literaturePracticeAdmissionEnabled() {
+  return coursePracticeAdmissionEnabled("literature");
 }

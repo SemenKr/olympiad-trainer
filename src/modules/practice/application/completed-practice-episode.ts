@@ -1,5 +1,6 @@
 import { browserProblemMetadata } from "./browser-problem-metadata.generated";
 import {
+  isCoursePlanVersion,
   readCoursePracticePlan,
   type CoursePracticePlan,
 } from "../domain/practice-course";
@@ -35,7 +36,7 @@ export type CorePracticePlan =
 export function validateCorePracticePlan(
   value: unknown,
 ): CorePracticePlan | null {
-  if (record(value) && (value.version === 3 || value.version === 4))
+  if (record(value) && isCoursePlanVersion(value.version))
     return readCoursePracticePlan(value);
   if (
     !record(value) ||

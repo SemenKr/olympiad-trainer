@@ -12,7 +12,8 @@ export function readPracticeSubjectPreference(): PracticeSubject | null {
     if (
       value === "mathematics" ||
       value === "russian" ||
-      value === "informatics"
+      value === "informatics" ||
+      value === "literature"
     )
       return value;
   } catch {
