@@ -641,7 +641,10 @@ export function captureCanonicalStorage(): Storage {
 export function isCanonicalStorage(storage: Storage) {
   return views.has(storage);
 }
-export async function refreshCanonicalStorage(storage: Storage) {
+export async function refreshCanonicalStorage(
+  storage: Storage,
+  unchangedSlot?: Slot,
+) {
   const view = views.get(storage);
   if (!view) return;
   const result = await view.client.read(view.record.owner);
@@ -649,7 +652,13 @@ export async function refreshCanonicalStorage(storage: Storage) {
     throw new CanonicalPersistenceError(result.status);
   // Calling getItem also verifies that this is still the active identity lease.
   storage.getItem(CANONICAL_SLOTS[0]);
-  if ((result.value.lease ?? 0) !== (view.record.lease ?? 0)) fail("conflict");
+  if (
+    (result.value.lease ?? 0) !== (view.record.lease ?? 0) ||
+    (unchangedSlot !== undefined &&
+      result.value.payloads[unchangedSlot] !==
+        view.record.payloads[unchangedSlot])
+  )
+    fail("conflict");
   view.record = result.value;
 }
 export async function assertCanonicalStorageCurrent(storage: Storage) {

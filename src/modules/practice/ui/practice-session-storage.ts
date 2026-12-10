@@ -88,15 +88,26 @@ const PRACTICE_SESSION_MUTATION_LOCK =
 function withPracticeSessionLock<T>(
   operation: (draft: Storage) => T,
   storage: Storage,
-  admission?: { sessionId: string; fingerprint: string },
+  options?: {
+    admission?: { sessionId: string; fingerprint: string };
+    refreshUnchangedDraft?: boolean;
+  },
 ): Promise<T> {
+  const admission = options?.admission;
   if (isCanonicalStorage(storage)) {
     return withLocalIdentityRead(() =>
       navigator.locks.request(
         PRACTICE_SESSION_MUTATION_LOCK,
         { mode: "exclusive" },
-        () =>
-          mutateCanonicalStorage(storage, (draft, record) => {
+        async () => {
+          // A newer revision can still contain the exact draft this tab read.
+          // A changed draft must stay fenced even when the learner retries.
+          if (options?.refreshUnchangedDraft)
+            await refreshCanonicalStorage(
+              storage,
+              PRACTICE_SESSION_STORAGE_KEY,
+            );
+          return mutateCanonicalStorage(storage, (draft, record) => {
             if (
               draft.getItem(PRACTICE_PROGRESS_FINISH_PENDING_KEY) !== null ||
               draft.getItem(PRACTICE_SERVER_FINISH_REQUEST_KEY) !== null
@@ -129,7 +140,8 @@ function withPracticeSessionLock<T>(
             }
             record.sessionId = sessionId;
             return result;
-          }),
+          });
+        },
       ),
     );
   }
@@ -1467,7 +1479,7 @@ export async function createPracticeSessionSnapshot(
         return store.getItem(PRACTICE_SESSION_STORAGE_KEY) === raw;
       },
       store,
-      { sessionId: session.sessionId, fingerprint },
+      { admission: { sessionId: session.sessionId, fingerprint } },
     );
   } catch {
     return false;
@@ -1492,25 +1504,29 @@ export async function savePracticeSessionSnapshot(
     return false;
   try {
     const store = storage ?? captureLearnerStorage();
-    return await withPracticeSessionLock((store) => {
-      if (hasUnsupportedPracticeState(store)) return false;
-      if (
-        store.getItem(PRACTICE_SERVER_FINISH_REQUEST_KEY) !== null ||
-        store.getItem(PRACTICE_PROGRESS_FINISH_PENDING_KEY) !== null
-      )
-        return false;
-      if (
-        !ownsPersistedPracticeSession(
-          store,
-          session.sessionId,
-          corePlanOf(session),
+    return await withPracticeSessionLock(
+      (store) => {
+        if (hasUnsupportedPracticeState(store)) return false;
+        if (
+          store.getItem(PRACTICE_SERVER_FINISH_REQUEST_KEY) !== null ||
+          store.getItem(PRACTICE_PROGRESS_FINISH_PENDING_KEY) !== null
         )
-      )
-        return false;
-      const raw = JSON.stringify(snapshot);
-      store.setItem(PRACTICE_SESSION_STORAGE_KEY, raw);
-      return store.getItem(PRACTICE_SESSION_STORAGE_KEY) === raw;
-    }, store);
+          return false;
+        if (
+          !ownsPersistedPracticeSession(
+            store,
+            session.sessionId,
+            corePlanOf(session),
+          )
+        )
+          return false;
+        const raw = JSON.stringify(snapshot);
+        store.setItem(PRACTICE_SESSION_STORAGE_KEY, raw);
+        return store.getItem(PRACTICE_SESSION_STORAGE_KEY) === raw;
+      },
+      store,
+      { refreshUnchangedDraft: true },
+    );
   } catch {
     return false;
   }
