@@ -10,6 +10,7 @@ import { courseHref } from "../modules/practice/ui/course-routes";
 import { visiblePracticeSubjects } from "../modules/practice/ui/course-presentation";
 import {
   informaticsPracticeAdmissionEnabled,
+  literaturePracticeAdmissionEnabled,
   russianPracticeAdmissionEnabled,
 } from "../modules/practice/server/russian-practice-admission";
 import { CourseIcon } from "./course-icon";
@@ -37,6 +38,7 @@ export default function Home() {
           {visiblePracticeSubjects(
             russianPracticeAdmissionEnabled(),
             informaticsPracticeAdmissionEnabled(),
+            literaturePracticeAdmissionEnabled(),
           ).map((subject) => (
             <li key={subject}>
               <Link

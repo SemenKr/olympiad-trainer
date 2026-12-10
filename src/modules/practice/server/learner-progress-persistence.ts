@@ -5,11 +5,9 @@ import {
   unassistedSuccess,
 } from "../application/russian-practice-planner";
 import {
-  INFORMATICS_BANK,
-  INFORMATICS_SKILLS,
+  isCoursePlanVersion,
+  practiceCourseContent,
   type CoursePracticeSubject,
-  RUSSIAN_BANK,
-  RUSSIAN_SKILLS,
   type PracticeSubject,
 } from "../domain/practice-course";
 
@@ -437,16 +435,17 @@ export async function persistFinishContributions(
   if (
     requestVersion !== undefined &&
     requestVersion !== 2 &&
-    requestVersion !== 3 &&
-    requestVersion !== 4
+    !isCoursePlanVersion(requestVersion)
   )
     throw new Error("Invalid Finish version.");
   const subject =
-    requestVersion === 4
-      ? "informatics"
-      : requestVersion === 3
-        ? "russian"
-        : "mathematics";
+    requestVersion === 5
+      ? "literature"
+      : requestVersion === 4
+        ? "informatics"
+        : requestVersion === 3
+          ? "russian"
+          : "mathematics";
   const courseFinish = subject !== "mathematics";
   const modern = requestVersion === 2 || courseFinish;
   if (modern && (adaptiveFacts !== undefined || episode === undefined))
@@ -1244,20 +1243,16 @@ export async function readCourseProgress(
       context.learnerId,
       subject,
     );
-    const items = new Map(
-      (subject === "russian" ? RUSSIAN_BANK : INFORMATICS_BANK).map((item) => [
-        item.id,
-        item,
-      ]),
+    const { bank, skills } = practiceCourseContent[subject];
+    const itemSkills = new Map<string, string>(
+      bank.map(({ id, skill }) => [id, skill]),
     );
     return {
       since: episodes.at(-1)?.completedAt.toISOString() ?? null,
-      skills: Object.entries(
-        subject === "russian" ? RUSSIAN_SKILLS : INFORMATICS_SKILLS,
-      ).map(([skill, label]) => {
+      skills: Object.entries(skills).map(([skill, label]) => {
         const facts = episodes.flatMap(({ problems }) =>
           problems.filter(
-            ({ problemId }) => items.get(problemId)?.skill === skill,
+            ({ problemId }) => itemSkills.get(problemId) === skill,
           ),
         );
         return {

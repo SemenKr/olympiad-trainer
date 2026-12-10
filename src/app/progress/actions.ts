@@ -23,7 +23,11 @@ import {
 import { adaptiveCoreAdmissionEnabled } from "../../modules/practice/server/adaptive-core-admission";
 import { getLearnerSafePracticeProblem } from "../../modules/practice/server/problem-catalog";
 import { coursePracticeAdmissionEnabled } from "../../modules/practice/server/russian-practice-admission";
-import type { CoursePracticeSubject } from "../../modules/practice/domain/practice-course";
+import {
+  isCoursePracticeSubject,
+  type CoursePracticeSubject,
+  type CoursePracticePlanVersion,
+} from "../../modules/practice/domain/practice-course";
 import type { PracticeJourneyFinish } from "../../modules/practice/application/practice-journey";
 
 export async function importBrowserProgressEvidence(
@@ -40,7 +44,7 @@ export async function persistPracticeFinishEvidence(
   adaptiveFacts?: unknown,
   episode?: unknown,
   expected?: LocalLearnerOwner,
-  requestVersion?: 2 | 3 | 4,
+  requestVersion?: 2 | CoursePracticePlanVersion,
 ): Promise<PracticeJourneyFinish | null> {
   const learnerId = await resolveExpectedLearnerFromCookie(expected!);
   return persistFinishContributions(
@@ -142,7 +146,7 @@ export async function startServerReview(expected: LocalLearnerOwner) {
 function requireCourseSubject(
   value: unknown,
 ): asserts value is CoursePracticeSubject {
-  if (value !== "russian" && value !== "informatics")
+  if (!isCoursePracticeSubject(value))
     throw new Error("Invalid practice course.");
 }
 

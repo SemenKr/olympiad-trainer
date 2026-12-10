@@ -1,4 +1,5 @@
 import "server-only";
+import { LITERATURE_PROBLEMS } from "./literature-problems";
 import { INFORMATICS_PROBLEMS } from "./informatics-problems";
 import { RUSSIAN_PROBLEMS } from "./russian-problems";
 import type { PracticeSubject } from "../domain/practice-course";
@@ -11,6 +12,7 @@ import {
 
 import type {
   LearnerSafePracticeProblem,
+  LearnerSafePracticeReading,
   RevealedPracticeHint,
   RevealedPracticeSolution,
   RevealedReasoningCheckpoint,
@@ -113,6 +115,7 @@ export type ProblemDefinition = Readonly<{
   title: string;
   statement: string;
   media?: ProblemMediaDefinition;
+  reading?: LearnerSafePracticeReading;
   provenance: ProblemProvenance;
   assessment:
     | Readonly<{ kind: "nonnegative-integer"; expectedAnswer: string }>
@@ -3840,6 +3843,7 @@ export const ALL_PRACTICE_PROBLEM_DEFINITIONS = [
   ...PRACTICE_PROBLEM_DEFINITIONS,
   ...RUSSIAN_PROBLEMS,
   ...INFORMATICS_PROBLEMS,
+  ...LITERATURE_PROBLEMS,
 ];
 
 const problemCatalog: Readonly<Record<string, ProblemDefinition>> =
@@ -3871,6 +3875,7 @@ export function getLearnerSafePracticeProblem(
     problemId: problem.id,
     title: problem.title,
     statement: problem.statement,
+    ...(problem.reading ? { reading: problem.reading } : {}),
     ...(problem.media
       ? { media: getLearnerSafeProblemMedia(problem.media) }
       : {}),

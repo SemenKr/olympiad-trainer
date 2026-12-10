@@ -34,6 +34,7 @@ type SessionSummaryProps = Readonly<{
   mode?: CompletedPracticeEpisodeMode;
   russianPracticeAvailable?: boolean;
   informaticsPracticeAvailable?: boolean;
+  literaturePracticeAvailable?: boolean;
 }>;
 
 export function getPracticeRemainingText(
@@ -117,12 +118,15 @@ export function SessionSummary({
   mode,
   russianPracticeAvailable,
   informaticsPracticeAvailable,
+  literaturePracticeAvailable,
 }: SessionSummaryProps) {
   const course = plannedCourse(plan);
   const courseAvailable =
     course === "russian"
       ? russianPracticeAvailable
-      : informaticsPracticeAvailable;
+      : course === "literature"
+        ? literaturePracticeAvailable
+        : informaticsPracticeAvailable;
   const presentedResults = results.flatMap((result) => {
     const label = getPracticeResultLabel(result.summary, result.taskOutcome);
 

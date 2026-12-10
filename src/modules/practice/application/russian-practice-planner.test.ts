@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { LITERATURE_BANK } from "../domain/literature-bank";
 import {
   composeRussianPracticePlan,
   composeCoursePracticePlan,
@@ -116,5 +117,66 @@ describe("Informatics Practice plan", () => {
       episodes.unshift(plan.problemIds.map((id) => fact(id, true)));
     }
     expect(seen).toEqual(new Set(INFORMATICS_BANK.map((item) => item.id)));
+  });
+});
+
+describe("Literature Practice plan", () => {
+  it("reads only the strict V5 envelope and keeps the approved cold start", () => {
+    const plan = composeCoursePracticePlan("literature", [], 0);
+    expect(plan).toEqual({
+      version: 5,
+      grade: 5,
+      subject: "literature",
+      policy: 1,
+      problemIds: ["lit5-04", "lit5-16", "lit5-01"],
+    });
+    expect(readCoursePracticePlan(plan)).toEqual(plan);
+    for (const changed of [
+      { version: 4 },
+      { version: 6 },
+      { subject: "informatics" },
+      { grade: 6 },
+      { policy: 2 },
+      { extra: true },
+      { problemIds: ["lit5-04", "lit5-16", "ru5-01"] },
+      { problemIds: ["lit5-04", "lit5-16", "lit5-16"] },
+      { problemIds: ["lit5-04", , "lit5-01"] },
+      { problemIds: ["lit5-04", "lit5-16"] },
+    ]) {
+      expect(readCoursePracticePlan({ ...plan, ...changed })).toBeNull();
+    }
+  });
+
+  it("reinforces with another work, alternates breadth and reaches every item", () => {
+    const attempted = [[fact("lit5-25", false)]];
+    expect(
+      composeCoursePracticePlan("literature", attempted, 1).problemIds[0],
+    ).toBe("lit5-03");
+    expect(
+      composeCoursePracticePlan("literature", attempted, 2).problemIds[0],
+    ).not.toBe("lit5-03");
+    expect(
+      composeCoursePracticePlan(
+        "literature",
+        [[fact("inf5-01", false), ...attempted[0]]],
+        1,
+      ),
+    ).toEqual(composeCoursePracticePlan("literature", attempted, 1));
+
+    for (const correct of [true, false]) {
+      const seen = new Set<string>();
+      const history: CompletedPracticeProblemFact[][] = [];
+      for (let finishes = 0; finishes < 50; finishes++) {
+        const plan = composeCoursePracticePlan("literature", history, finishes);
+        const items = plan.problemIds.map((id) =>
+          LITERATURE_BANK.find((item) => item.id === id)!,
+        );
+        expect(new Set(items.map((item) => item.skill)).size).toBe(3);
+        expect(new Set(items.map((item) => item.workId)).size).toBe(3);
+        plan.problemIds.forEach((id) => seen.add(id));
+        history.unshift(plan.problemIds.map((id) => fact(id, correct)));
+      }
+      expect(seen).toEqual(new Set(LITERATURE_BANK.map((item) => item.id)));
+    }
   });
 });

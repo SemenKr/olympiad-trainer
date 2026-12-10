@@ -2392,7 +2392,24 @@ function PracticeProblemEpisode({
         </header>
       }
     >
-      <TaskBlockText title="Условие задачи">
+      {problem.reading ? (
+        <TaskBlockText title="Текст для чтения">
+          <p>
+            {problem.reading.author} · {problem.reading.format}
+          </p>
+          <p className="problem-statement">{problem.reading.text}</p>
+          <details>
+            <summary>Об источнике</summary>
+            <p>
+              <cite>{problem.reading.title}</cite>. {problem.reading.edition}
+            </p>
+            <a href={problem.reading.url} target="_blank" rel="noreferrer">
+              Открыть источник
+            </a>
+          </details>
+        </TaskBlockText>
+      ) : null}
+      <TaskBlockText title={problem.reading ? "Задание" : "Условие задачи"}>
         <p className="problem-statement">{problem.statement}</p>
       </TaskBlockText>
       {problem.media ? <ProblemMedia media={problem.media} /> : null}

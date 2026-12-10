@@ -3,6 +3,7 @@ import Link from "next/link";
 import { SelectedCourseProgress } from "../../modules/practice/ui/selected-course-progress";
 import {
   informaticsPracticeAdmissionEnabled,
+  literaturePracticeAdmissionEnabled,
   russianPracticeAdmissionEnabled,
 } from "../../modules/practice/server/russian-practice-admission";
 import { visiblePracticeSubjects } from "../../modules/practice/ui/course-presentation";
@@ -40,6 +41,7 @@ async function ProgressCoursePage({
   const subjects = visiblePracticeSubjects(
     russianPracticeAdmissionEnabled(),
     informaticsPracticeAdmissionEnabled(),
+    literaturePracticeAdmissionEnabled(),
   );
   if (selected && !subjects.includes(selected)) subjects.push(selected);
   if (selected && subjects.length > 1) {

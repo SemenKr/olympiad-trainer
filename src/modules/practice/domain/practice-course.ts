@@ -1,7 +1,10 @@
+import { LITERATURE_BANK, LITERATURE_SKILLS } from "./literature-bank";
+
 export const PRACTICE_COURSES = {
   mathematics: { grade: 5, label: "Математика" },
   russian: { grade: 5, label: "Русский язык" },
   informatics: { grade: 5, label: "Информатика" },
+  literature: { grade: 5, label: "Литература" },
 } as const;
 
 export type PracticeSubject = keyof typeof PRACTICE_COURSES;
@@ -12,10 +15,9 @@ export function readPracticeSubject(
 ): PracticeSubject | null {
   if (grade === undefined && subject === undefined) return "mathematics";
   return grade === "5" &&
-    (subject === "mathematics" ||
-      subject === "russian" ||
-      subject === "informatics")
-    ? subject
+    typeof subject === "string" &&
+    Object.hasOwn(PRACTICE_COURSES, subject)
+    ? (subject as PracticeSubject)
     : null;
 }
 
@@ -108,7 +110,37 @@ export type InformaticsPracticePlan = Readonly<{
   problemIds: readonly string[];
 }>;
 
-export type CoursePracticePlan = RussianPracticePlan | InformaticsPracticePlan;
+export const COURSE_PLAN_VERSIONS = {
+  russian: 3,
+  informatics: 4,
+  literature: 5,
+} as const;
+
+export type LiteraturePracticePlan = Readonly<{
+  version: 5;
+  grade: 5;
+  subject: "literature";
+  policy: 1;
+  problemIds: readonly string[];
+}>;
+
+export type CoursePracticePlan =
+  RussianPracticePlan | InformaticsPracticePlan | LiteraturePracticePlan;
+export type CoursePracticePlanVersion = CoursePracticePlan["version"];
+
+export function isCoursePlanVersion(
+  value: unknown,
+): value is CoursePracticePlanVersion {
+  return value === 3 || value === 4 || value === 5;
+}
+
+export function isCoursePracticeSubject(
+  value: unknown,
+): value is CoursePracticeSubject {
+  return (
+    typeof value === "string" && Object.hasOwn(COURSE_PLAN_VERSIONS, value)
+  );
+}
 export type CoursePracticeSubject = CoursePracticePlan["subject"];
 
 const informaticsIds = new Set(INFORMATICS_BANK.map(({ id }) => id));
@@ -143,7 +175,51 @@ export function readInformaticsPracticePlan(
 export function readCoursePracticePlan(
   value: Record<string, unknown>,
 ): CoursePracticePlan | null {
-  return value.version === 4
-    ? readInformaticsPracticePlan(value)
-    : readRussianPracticePlan(value);
+  switch (value.version) {
+    case 3:
+      return readRussianPracticePlan(value);
+    case 4:
+      return readInformaticsPracticePlan(value);
+    case 5:
+      return readLiteraturePracticePlan(value);
+    default:
+      return null;
+  }
 }
+
+const literatureById = new Map<string, (typeof LITERATURE_BANK)[number]>(
+  LITERATURE_BANK.map((item) => [item.id, item]),
+);
+
+function readLiteraturePracticePlan(
+  value: Record<string, unknown>,
+): LiteraturePracticePlan | null {
+  const ids: unknown = value.problemIds;
+  if (
+    Object.keys(value).length !== 5 ||
+    value.version !== 5 ||
+    value.grade !== 5 ||
+    value.subject !== "literature" ||
+    value.policy !== 1 ||
+    !Array.isArray(ids) ||
+    ids.length !== 3 ||
+    new Set(ids).size !== 3 ||
+    !Array.from(ids).every(
+      (id) => typeof id === "string" && literatureById.has(id),
+    )
+  )
+    return null;
+  return {
+    version: 5,
+    grade: 5,
+    subject: "literature",
+    policy: 1,
+    problemIds: ids,
+  };
+}
+
+export const practiceCourseContent = {
+  russian: { bank: RUSSIAN_BANK, skills: RUSSIAN_SKILLS },
+  informatics: { bank: INFORMATICS_BANK, skills: INFORMATICS_SKILLS },
+  literature: { bank: LITERATURE_BANK, skills: LITERATURE_SKILLS },
+} as const;

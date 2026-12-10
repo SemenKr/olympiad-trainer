@@ -30,10 +30,20 @@ export type LearnerSafeReasoningCheckpointDescriptor = Readonly<{
   checkpointId: string;
 }>;
 
+export type LearnerSafePracticeReading = Readonly<{
+  author: string;
+  title: string;
+  edition: string;
+  url: string;
+  format: string;
+  text: string;
+}>;
+
 export type LearnerSafePracticeProblem = Readonly<{
   problemId: string;
   title: string;
   statement: string;
+  reading?: LearnerSafePracticeReading;
   media?: LearnerSafeProblemMedia;
   response:
     | Readonly<{ kind: "short-numeric" }>

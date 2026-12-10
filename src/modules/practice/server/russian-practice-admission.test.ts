@@ -2,6 +2,7 @@ import { afterEach, expect, it, vi } from "vitest";
 
 import {
   informaticsPracticeAdmissionEnabled,
+  literaturePracticeAdmissionEnabled,
   russianPracticeAdmissionEnabled,
 } from "./russian-practice-admission";
 
@@ -37,5 +38,12 @@ it.each([
     vi.stubEnv("INFORMATICS_PRACTICE_HOSTED_ADMISSION", hostedAdmission);
     vi.stubEnv("INFORMATICS_PRACTICE_TEST_ENABLED", localAdmission);
     expect(informaticsPracticeAdmissionEnabled()).toBe(enabled);
+
+    vi.stubEnv("LITERATURE_PRACTICE_HOSTED_ADMISSION", undefined);
+    vi.stubEnv("LITERATURE_PRACTICE_TEST_ENABLED", undefined);
+    expect(literaturePracticeAdmissionEnabled()).toBe(false);
+    vi.stubEnv("LITERATURE_PRACTICE_HOSTED_ADMISSION", hostedAdmission);
+    vi.stubEnv("LITERATURE_PRACTICE_TEST_ENABLED", localAdmission);
+    expect(literaturePracticeAdmissionEnabled()).toBe(enabled);
   },
 );

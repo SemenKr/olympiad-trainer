@@ -38,4 +38,6 @@ Grade 5 multi-subject foundation (proposal): [subject selection, architecture an
 
 Grade 5 Informatics Practice V1: [implementation walkthrough and release gates](05-development/grade5-informatics-v1.md).
 
+Grade 5 Literature Practice V1: [approved design and research](04-architecture/grade5-literature-v1-design.md) and [30 tasks with sources, hints and answers](02-research/grade5-literature-practice-bank.md).
+
 Grade 5 Russian Practice V1: [implementation walkthrough and release gates](05-development/grade5-russian-v1.md).

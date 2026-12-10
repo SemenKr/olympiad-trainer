@@ -65,7 +65,9 @@ export function validatePracticeContent(
     check(
       p.grade === 5 &&
         (p.subject === "mathematics" ||
-          ((p.subject === "russian" || p.subject === "informatics") &&
+          ((p.subject === "russian" ||
+            p.subject === "informatics" ||
+            p.subject === "literature") &&
             p.provenance.kind === "original" &&
             !p.reasoningCheckpoint)),
       `${label}: unsupported Grade 5 content`,
@@ -79,6 +81,22 @@ export function validatePracticeContent(
       ].every(nonempty),
       `${label}: empty content`,
     );
+    if (p.subject === "literature") {
+      const reading = p.reading;
+      const url = reading && URL.parse(reading.url);
+      check(
+        !!reading &&
+          [
+            reading.author,
+            reading.title,
+            reading.edition,
+            reading.format,
+            reading.text,
+          ].every(nonempty) &&
+          url?.protocol === "https:",
+        `${label}: Literature reading provenance`,
+      );
+    }
     check(
       (p.hints.length === 2 || p.hints.length === 3) &&
         ["focus,strategy", "focus,strategy,next-step"].includes(
