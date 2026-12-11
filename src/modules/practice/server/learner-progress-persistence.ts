@@ -2,6 +2,7 @@ import "server-only";
 
 import {
   composeCoursePracticePlan,
+  INFORMATICS_TRANSFERS,
   unassistedSuccess,
 } from "../application/russian-practice-planner";
 import {
@@ -14,9 +15,13 @@ import {
 import { readAdaptiveEpisodeObservations } from "../application/adaptive-episode-observations";
 import { composeAdaptiveCorePlan } from "../application/adaptive-core-planner";
 import { adaptiveCoreAdmissionEnabled } from "./adaptive-core-admission";
+import {
+  expandedCoursePracticeEnabled,
+  informaticsLearningQualityEnabled,
+} from "./russian-practice-admission";
 import { isEligibleReviewSource } from "../application/review";
 import { randomUUID, createHash } from "node:crypto";
-import { and, count, desc, eq, sql } from "drizzle-orm";
+import { and, count, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import {
   packById,
   packIdFromCompletedProblemIds,
@@ -1186,16 +1191,69 @@ export async function reserveCoursePractice(
         ),
       );
     const episodes = await readCourseEpisodeFacts(tx, learnerId, subject);
+    const expandedBankEnabled = expandedCoursePracticeEnabled(subject);
+    const informaticsTransfer =
+      subject === "informatics" &&
+      practiceCourseContent.informatics.bank.length > 30 &&
+      (informaticsLearningQualityEnabled() || expandedBankEnabled)
+        ? {
+            possiblySeenTargetIds:
+              total.count > episodes.length
+                ? await readPrunedInformaticsTransferTargets(tx, learnerId)
+                : [],
+          }
+        : undefined;
     const plan = composeCoursePracticePlan(
       subject,
       episodes.map(({ problems }) => problems),
       total.count,
+      informaticsTransfer,
+      expandedBankEnabled,
     );
     await tx
       .insert(practiceRussianPlans)
       .values({ learnerId, sessionId, plan });
     return plan;
   });
+}
+
+async function readPrunedInformaticsTransferTargets(
+  tx: LearnerTransaction,
+  learnerId: string,
+) {
+  // Pruned receipts retain the issued plan, so its completed prefix is unknown.
+  const targetId = sql<string>`planned.id`;
+  const rows = await tx
+    .selectDistinct({ id: targetId })
+    .from(practiceFinishReceipts)
+    .crossJoin(
+      sql`jsonb_array_elements_text(${practiceFinishReceipts.coursePlan}->'problemIds') AS planned(id)`,
+    )
+    .leftJoin(
+      practiceCompletedEpisodes,
+      and(
+        eq(
+          practiceCompletedEpisodes.learnerId,
+          practiceFinishReceipts.learnerId,
+        ),
+        eq(
+          practiceCompletedEpisodes.sessionId,
+          practiceFinishReceipts.sessionId,
+        ),
+      ),
+    )
+    .where(
+      and(
+        eq(practiceFinishReceipts.learnerId, learnerId),
+        eq(practiceFinishReceipts.subject, "informatics"),
+        isNull(practiceCompletedEpisodes.sessionId),
+        inArray(
+          targetId,
+          INFORMATICS_TRANSFERS.map(([, target]) => target),
+        ),
+      ),
+    );
+  return rows.map(({ id }) => id);
 }
 
 export async function cancelCoursePracticeStart(

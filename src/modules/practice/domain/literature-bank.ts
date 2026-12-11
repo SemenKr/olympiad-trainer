@@ -1,3 +1,5 @@
+import { LITERATURE_ORIGINAL_V2_BANK } from "./literature-v2-bank";
+
 export const LITERATURE_SKILLS = {
   "lit.reading": "Понимание текста",
   "lit.characters": "Герои",
@@ -7,7 +9,7 @@ export const LITERATURE_SKILLS = {
   "lit.interpretation": "Интерпретация",
 } as const;
 
-export const LITERATURE_BANK = [
+export const LITERATURE_BASE_BANK = [
   { id: "lit5-01", skill: "lit.plot", band: 0, workId: "lion-and-dog" },
   { id: "lit5-02", skill: "lit.characters", band: 1, workId: "lion-and-dog" },
   {
@@ -88,4 +90,20 @@ export const LITERATURE_BANK = [
     band: 2,
     workId: "winter-enchantress",
   },
+] as const;
+export const LEGACY_LITERATURE_PROBLEM_ID = "lit5-18";
+
+export const LITERATURE_V2_BANK = [
+  ...LITERATURE_ORIGINAL_V2_BANK,
+  {
+    id: "lit5-101",
+    skill: "lit.interpretation",
+    band: 2,
+    workId: "crow-and-fox",
+  },
+] as const;
+
+export const LITERATURE_BANK = [
+  ...LITERATURE_BASE_BANK,
+  ...LITERATURE_V2_BANK,
 ] as const;

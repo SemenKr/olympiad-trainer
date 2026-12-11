@@ -176,7 +176,19 @@ describe("Literature Practice plan", () => {
         plan.problemIds.forEach((id) => seen.add(id));
         history.unshift(plan.problemIds.map((id) => fact(id, correct)));
       }
-      expect(seen).toEqual(new Set(LITERATURE_BANK.map((item) => item.id)));
+      expect(seen).toEqual(
+        new Set(
+          LITERATURE_BANK.slice(0, 30)
+            .map((item) => item.id)
+            .filter(
+              (id) =>
+                id !== "lit5-18" ||
+                !LITERATURE_BANK.some(
+                  (item: { id: string }) => item.id === "lit5-101",
+                ),
+            ),
+        ),
+      );
     }
   });
 });
