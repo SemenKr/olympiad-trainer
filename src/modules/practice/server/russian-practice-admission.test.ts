@@ -1,6 +1,9 @@
 import { afterEach, expect, it, vi } from "vitest";
 
 import {
+  coursePracticeAdmissionEnabled,
+  expandedCoursePracticeEnabled,
+  informaticsLearningQualityEnabled,
   informaticsPracticeAdmissionEnabled,
   literaturePracticeAdmissionEnabled,
   russianPracticeAdmissionEnabled,
@@ -45,5 +48,41 @@ it.each([
     vi.stubEnv("LITERATURE_PRACTICE_HOSTED_ADMISSION", hostedAdmission);
     vi.stubEnv("LITERATURE_PRACTICE_TEST_ENABLED", localAdmission);
     expect(literaturePracticeAdmissionEnabled()).toBe(enabled);
+
+    vi.stubEnv("INFORMATICS_LEARNING_QUALITY_HOSTED_ADMISSION", undefined);
+    vi.stubEnv("INFORMATICS_LEARNING_QUALITY_TEST_ENABLED", undefined);
+    expect(informaticsLearningQualityEnabled()).toBe(false);
+    vi.stubEnv("INFORMATICS_LEARNING_QUALITY_HOSTED_ADMISSION", "preview");
+    vi.stubEnv("INFORMATICS_LEARNING_QUALITY_TEST_ENABLED", "true");
+    expect(informaticsLearningQualityEnabled()).toBe(enabled);
+  },
+);
+
+it.each(["informatics", "literature"] as const)(
+  "requires both local gates and never opens hosted %s V2 issuance",
+  (subject) => {
+    const prefix = subject.toUpperCase();
+    const oldGate = `${prefix}_PRACTICE_TEST_ENABLED`;
+    const newGate = `${prefix}_BANK_V2_TEST_ENABLED`;
+    vi.stubEnv("NODE_ENV", "test");
+    vi.stubEnv("VERCEL", undefined);
+    vi.stubEnv(oldGate, "true");
+    vi.stubEnv(newGate, undefined);
+    expect(expandedCoursePracticeEnabled(subject)).toBe(false);
+    vi.stubEnv(newGate, "true");
+    expect(expandedCoursePracticeEnabled(subject)).toBe(true);
+    expect(expandedCoursePracticeEnabled("russian")).toBe(false);
+    vi.stubEnv(oldGate, undefined);
+    expect(expandedCoursePracticeEnabled(subject)).toBe(false);
+    vi.stubEnv(oldGate, "true");
+    vi.stubEnv("NODE_ENV", "production");
+    expect(expandedCoursePracticeEnabled(subject)).toBe(false);
+    vi.stubEnv("VERCEL", "1");
+    vi.stubEnv("VERCEL_ENV", "preview");
+    vi.stubEnv(`${prefix}_PRACTICE_HOSTED_ADMISSION`, "preview");
+    expect(coursePracticeAdmissionEnabled(subject)).toBe(true);
+    expect(expandedCoursePracticeEnabled(subject)).toBe(false);
+    vi.stubEnv("VERCEL_ENV", "production");
+    expect(expandedCoursePracticeEnabled(subject)).toBe(false);
   },
 );
