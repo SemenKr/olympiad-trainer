@@ -27,6 +27,22 @@ export function informaticsPracticeAdmissionEnabled() {
   return coursePracticeAdmissionEnabled("informatics");
 }
 
+export function informaticsLearningQualityEnabled() {
+  if (!informaticsPracticeAdmissionEnabled()) return false;
+  return process.env.VERCEL
+    ? process.env.INFORMATICS_LEARNING_QUALITY_HOSTED_ADMISSION === "preview"
+    : process.env.INFORMATICS_LEARNING_QUALITY_TEST_ENABLED === "true";
+}
+
+export function expandedCoursePracticeEnabled(subject: CoursePracticeSubject) {
+  return (
+    subject !== "russian" &&
+    !process.env.VERCEL &&
+    coursePracticeAdmissionEnabled(subject) &&
+    process.env[`${subject.toUpperCase()}_BANK_V2_TEST_ENABLED`] === "true"
+  );
+}
+
 export function literaturePracticeAdmissionEnabled() {
   return coursePracticeAdmissionEnabled("literature");
 }

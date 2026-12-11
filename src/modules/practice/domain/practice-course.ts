@@ -1,4 +1,5 @@
 import { LITERATURE_BANK, LITERATURE_SKILLS } from "./literature-bank";
+import { INFORMATICS_V2_BANK } from "./informatics-v2-bank";
 
 export const PRACTICE_COURSES = {
   mathematics: { grade: 5, label: "Математика" },
@@ -85,15 +86,15 @@ export const INFORMATICS_SKILLS = {
 const informaticsBands = [
   ["inf.data", [0, 0, 0, 0, 0, 0]],
   ["inf.executor", [0, 1, 0, 1, 1, 2]],
-  ["inf.codes", [0, 1, 1, 1, 1, 2]],
+  ["inf.codes", [0, 1, 1, 0, 1, 2]],
   ["inf.routes", [1, 1, 2, 0, 0, 1]],
-  ["inf.search", [0, 1, 2, 2, 2, 2]],
+  ["inf.search", [0, 1, 2, 1, 2, 2]],
 ] as const satisfies readonly [
   keyof typeof INFORMATICS_SKILLS,
   readonly number[],
 ][];
 
-export const INFORMATICS_BANK = informaticsBands.flatMap(
+export const INFORMATICS_BASE_BANK = informaticsBands.flatMap(
   ([skill, bands], section) =>
     bands.map((band, index) => ({
       id: `inf5-${String(section * 6 + index + 1).padStart(2, "0")}`,
@@ -101,6 +102,13 @@ export const INFORMATICS_BANK = informaticsBands.flatMap(
       band,
     })),
 );
+
+export const INFORMATICS_BANK = [
+  ...INFORMATICS_BASE_BANK,
+  { id: "inf5-31", skill: "inf.data", band: 1 },
+  { id: "inf5-32", skill: "inf.data", band: 1 },
+  ...INFORMATICS_V2_BANK,
+] as const;
 
 export type InformaticsPracticePlan = Readonly<{
   version: 4;

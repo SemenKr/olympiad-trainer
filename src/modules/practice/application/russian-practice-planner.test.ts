@@ -8,6 +8,7 @@ import type { CompletedPracticeProblemFact } from "./completed-practice-episode"
 import {
   RUSSIAN_BANK,
   INFORMATICS_BANK,
+  INFORMATICS_BASE_BANK,
   readCoursePracticePlan,
   readRussianPracticePlan,
 } from "../domain/practice-course";
@@ -87,7 +88,7 @@ describe("Informatics Practice plan", () => {
       { unknown: 1 },
       { problemIds: ["inf5-01", "inf5-01", "inf5-03"] },
       { problemIds: ["inf5-01", "ru5-02", "inf5-03"] },
-      { problemIds: ["inf5-01", "inf5-02", "inf5-31"] },
+      { problemIds: ["inf5-01", "inf5-02", "inf5-151"] },
       { problemIds: ["inf5-01", "inf5-02"] },
     ])
       expect(readCoursePracticePlan({ ...plan, ...changed })).toBeNull();
@@ -116,7 +117,125 @@ describe("Informatics Practice plan", () => {
       plan.problemIds.forEach((id) => seen.add(id));
       episodes.unshift(plan.problemIds.map((id) => fact(id, true)));
     }
-    expect(seen).toEqual(new Set(INFORMATICS_BANK.map((item) => item.id)));
+    expect(seen).toEqual(new Set(INFORMATICS_BASE_BANK.map((item) => item.id)));
+  });
+});
+
+describe("Informatics transfer selection", () => {
+  const transfer = { possiblySeenTargetIds: [] };
+  const executorSuccess = fact("inf5-07", true);
+  const dataSuccess = fact("inf5-04", true);
+
+  it("preserves the beginner plan and brings the reverse executor forward in session two", () => {
+    const first = composeCoursePracticePlan("informatics", [], 0, transfer);
+    expect(first.problemIds).toEqual(["inf5-01", "inf5-07", "inf5-13"]);
+    const history = [first.problemIds.map((id) => fact(id, true))];
+    expect(
+      composeCoursePracticePlan("informatics", history, 1).problemIds,
+    ).toEqual(["inf5-09", "inf5-16", "inf5-22"]);
+    expect(
+      composeCoursePracticePlan("informatics", history, 1, transfer).problemIds,
+    ).toEqual(["inf5-08", "inf5-16", "inf5-22"]);
+  });
+
+  it.each([
+    fact("inf5-07", false),
+    {
+      ...executorSuccess,
+      skipped: true,
+      outcome: "no-valid-submissions",
+      validSubmissionCount: 0,
+    },
+    { ...executorSuccess, hintLevelsExposed: ["focus"] },
+    { ...executorSuccess, validSubmissionCount: 2 },
+    { ...executorSuccess, solutionExposed: true },
+  ] satisfies CompletedPracticeProblemFact[])(
+    "keeps ordinary selection without a qualifying prerequisite ($outcome, $validSubmissionCount submissions, $hintLevelsExposed hints, solution $solutionExposed)",
+    (attempt) => {
+      const history = [[attempt]];
+      expect(
+        composeCoursePracticePlan("informatics", history, 1, transfer),
+      ).toEqual(composeCoursePracticePlan("informatics", history, 1));
+    },
+  );
+
+  it("keeps ordinary selection when the target was seen or the relevant skill is missing", () => {
+    for (const [history, finishes, options] of [
+      [[[executorSuccess, fact("inf5-08", false)]], 1, transfer],
+      [[[executorSuccess]], 1, { possiblySeenTargetIds: ["inf5-08"] }],
+      [[[executorSuccess]], 3, transfer],
+    ] as const) {
+      const ordinary = composeCoursePracticePlan(
+        "informatics",
+        history,
+        finishes,
+      );
+      expect(
+        composeCoursePracticePlan("informatics", history, finishes, options),
+      ).toEqual(ordinary);
+    }
+  });
+
+  it("offers each Data and Sequence transfer in the same slot of a V4 plan", () => {
+    const first = composeCoursePracticePlan(
+      "informatics",
+      [[dataSuccess]],
+      5,
+      transfer,
+    );
+    expect(first.problemIds).toEqual(["inf5-31", "inf5-07", "inf5-13"]);
+    expect(readCoursePracticePlan(first)).toEqual(first);
+    const history = [[fact("inf5-31", true)], [dataSuccess]];
+    const second = composeCoursePracticePlan(
+      "informatics",
+      history,
+      8,
+      transfer,
+    );
+    const ordinary = composeCoursePracticePlan("informatics", history, 8);
+    expect(second.problemIds).toEqual([
+      ...ordinary.problemIds.slice(0, 2),
+      "inf5-32",
+    ]);
+    expect(readCoursePracticePlan(second)).toEqual(second);
+  });
+
+  it("gives executor transfer priority, including when it already occupies its slot", () => {
+    const history = [[executorSuccess, dataSuccess]];
+    const preferred = composeCoursePracticePlan(
+      "informatics",
+      history,
+      5,
+      transfer,
+    );
+    expect(preferred.problemIds).toEqual(["inf5-06", "inf5-08", "inf5-13"]);
+    const executorAlternatives = ["inf5-09", "inf5-10", "inf5-11", "inf5-12"];
+    const moreHistory = [
+      ...history,
+      ...executorAlternatives.map((id) => [fact(id, true)]),
+    ];
+    const ordinary = composeCoursePracticePlan("informatics", moreHistory, 5);
+    expect(ordinary.problemIds).toEqual(preferred.problemIds);
+    expect(
+      composeCoursePracticePlan("informatics", moreHistory, 5, transfer),
+    ).toEqual(ordinary);
+    expect(
+      new Set(
+        preferred.problemIds.map(
+          (id) => INFORMATICS_BANK.find((item) => item.id === id)?.skill,
+        ),
+      ).size,
+    ).toBe(3);
+  });
+
+  it("preserves pinned Russian and Literature selections even with transfer evidence", () => {
+    const history = [[executorSuccess, dataSuccess]];
+    expect(
+      composeCoursePracticePlan("russian", history, 0, transfer).problemIds,
+    ).toEqual(["ru5-01", "ru5-06", "ru5-11"]);
+    expect(
+      composeCoursePracticePlan("literature", history, 0, transfer).problemIds,
+    ).toEqual(["lit5-04", "lit5-16", "lit5-01"]);
   });
 });
 
@@ -176,7 +295,19 @@ describe("Literature Practice plan", () => {
         plan.problemIds.forEach((id) => seen.add(id));
         history.unshift(plan.problemIds.map((id) => fact(id, correct)));
       }
-      expect(seen).toEqual(new Set(LITERATURE_BANK.map((item) => item.id)));
+      expect(seen).toEqual(
+        new Set(
+          LITERATURE_BANK.slice(0, 30)
+            .map((item) => item.id)
+            .filter(
+              (id) =>
+                id !== "lit5-18" ||
+                !LITERATURE_BANK.some(
+                  (item: { id: string }) => item.id === "lit5-101",
+                ),
+            ),
+        ),
+      );
     }
   });
 });
