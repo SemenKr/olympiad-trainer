@@ -1,6 +1,6 @@
 # Документация Olympiad Trainer
 
-- [00-project](00-project/) — описание проекта и [видение продукта](00-project/project-vision.md).
+- [00-project](00-project/) — [видение многопредметной платформы](00-project/project-vision.md), [утверждённая стратегия Product 1.0](00-project/product-strategy-v1.md) и [план Mathematics V2](00-project/grade5-curriculum-roadmap-v1.md).
 - [02-research](02-research/) — исследование задач ВсОШ, навыков, learning evidence, recommendation/review моделей и [Learner Validation v0](02-research/learner-validation-v0.md).
 - [03-ux](03-ux/) — пользовательские сценарии и актуальные UX-контракты, включая [Finish & Encouragement UX v0](03-ux/finish-encouragement-v0.md) и [сравнение интерфейса до и после UI polish v1](03-ux/ui-polish-v1.md).
 - [04-architecture](04-architecture/) — принятые domain/architecture контракты, включая Durable Practice History, Knowledge Support, [Practice Journey v1](04-architecture/practice-journey-v1.md), Review / Reconfirmation и Olympiad Simulation.
@@ -28,16 +28,20 @@ M2 local integration: [scalability and canonical lifecycle acceptance](05-develo
 
 Public attribution and rights gates: [Content Sources & Attribution v1](05-development/content-sources-attribution-v1.md).
 
-Grade 5 curriculum research v1 (proposal, not adopted): [all-60 coverage matrix](02-research/grade5-curriculum-coverage-v1.md), [gap analysis and official evidence](02-research/grade5-curriculum-gap-analysis-v1.md), [prioritized roadmap and release gates](00-project/grade5-curriculum-roadmap-v1.md).
+Математика 5 класса — первый полный учебный маршрут для олимпиад и вступительных испытаний. Исторические материалы включают [матрицу для 60 задач](02-research/grade5-curriculum-coverage-v1.md) и [анализ пробелов](02-research/grade5-curriculum-gap-analysis-v1.md). Учебная приёмка и выпуск учитывают [карту прав и замен](02-research/grade5-math-v2-eligibility.md).
 
 Visual Reasoning v1 (local Pack S integration; human release gates open): [three problems, SVG prototypes and learner criteria](02-research/visual-reasoning-v1.md), [adopted technical direction](04-architecture/original-content-visual-slice-v1.md), [implementation evidence and release gates](05-development/visual-reasoning-v1-implementation.md).
 
 Grade 5 S/T beta: [learner-journey hardening and supervised pilot checklist](05-development/grade5-beta-journey-hardening.md).
 
-Grade 5 multi-subject foundation (proposal): [subject selection, architecture and acceptance criteria](04-architecture/grade5-multi-subject-foundation.md) and [30 original Russian language problems with solutions](02-research/grade5-russian-practice-bank.md).
+Реализованная основа предметных тренировок 5 класса. [subject selection, architecture and acceptance criteria](04-architecture/grade5-multi-subject-foundation.md) and [30 original Russian language problems with solutions](02-research/grade5-russian-practice-bank.md).
 
-Grade 5 Informatics Practice V1: [implementation walkthrough and release gates](05-development/grade5-informatics-v1.md).
+Grade 5 Informatics Practice V1. [implementation walkthrough and release gates](05-development/grade5-informatics-v1.md).
 
-Grade 5 Literature Practice V1: [approved design and research](04-architecture/grade5-literature-v1-design.md) and [30 tasks with sources, hints and answers](02-research/grade5-literature-practice-bank.md).
+Grade 5 Literature Practice V1. [approved design and research](04-architecture/grade5-literature-v1-design.md) and [30 tasks with sources, hints and answers](02-research/grade5-literature-practice-bank.md).
 
-Grade 5 Russian Practice V1: [implementation walkthrough and release gates](05-development/grade5-russian-v1.md).
+Grade 5 Russian Practice V1. [implementation walkthrough and release gates](05-development/grade5-russian-v1.md).
+
+Предметные тренировки имеют отдельные технические проверки, решения об учебной приёмке и допуски к выпуску. Статусы Informatics и Literature V2 описаны в [сценарии защищённой проверки](05-development/grade5-v2-beta-readiness.md). Будущие классы и симуляции вступительных испытаний указаны в [видении платформы](00-project/project-vision.md#направления-развития-платформы).
+
+Сопровождение документации при существенных изменениях описано в [навыке Implementer](../tools/codex/skills/maintain-documentation/SKILL.md).
