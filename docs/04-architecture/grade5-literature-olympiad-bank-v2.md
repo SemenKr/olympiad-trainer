@@ -24,4 +24,4 @@
 
 ## Технический допуск
 
-Расширенная выдача доступна только в локальных тестах с `LITERATURE_PRACTICE_TEST_ENABLED=true` и `LITERATURE_BANK_V2_TEST_ENABLED=true`. Читатель распознаёт все выданные ID независимо от флагов. В защищённом Preview и Production расширенная выдача закрыта кодом. Неизменённые ссылки на исходные издания и предварительные уровни LT06, LT22 и LT29 остаются предметом образовательной проверки.
+Локальная проверка расширенной выдачи работает с `LITERATURE_PRACTICE_TEST_ENABLED=true` и `LITERATURE_BANK_V2_TEST_ENABLED=true`. Читатель распознаёт все выданные ID независимо от флагов. В защищённом Preview выдача V2 по умолчанию закрыта. Для неё нужны оба флага `LITERATURE_PRACTICE_HOSTED_ADMISSION=preview` и `LITERATURE_BANK_V2_HOSTED_ADMISSION=preview` и [отдельное решение после приёмки](../05-development/grade5-v2-beta-readiness.md). В Production выдача V2 запрещена кодом. Неизменённые ссылки на исходные издания и предварительные уровни LT06, LT22 и LT29 остаются предметом образовательной проверки.

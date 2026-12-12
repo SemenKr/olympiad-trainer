@@ -59,13 +59,16 @@ it.each([
 );
 
 it.each(["informatics", "literature"] as const)(
-  "requires both local gates and never opens hosted %s V2 issuance",
+  "requires both local gates and ignores local %s flags on Vercel",
   (subject) => {
     const prefix = subject.toUpperCase();
     const oldGate = `${prefix}_PRACTICE_TEST_ENABLED`;
     const newGate = `${prefix}_BANK_V2_TEST_ENABLED`;
     vi.stubEnv("NODE_ENV", "test");
     vi.stubEnv("VERCEL", undefined);
+    vi.stubEnv("VERCEL_ENV", undefined);
+    vi.stubEnv("VERCEL_TARGET_ENV", undefined);
+    vi.stubEnv(`${prefix}_BANK_V2_HOSTED_ADMISSION`, undefined);
     vi.stubEnv(oldGate, "true");
     vi.stubEnv(newGate, undefined);
     expect(expandedCoursePracticeEnabled(subject)).toBe(false);
@@ -79,10 +82,51 @@ it.each(["informatics", "literature"] as const)(
     expect(expandedCoursePracticeEnabled(subject)).toBe(false);
     vi.stubEnv("VERCEL", "1");
     vi.stubEnv("VERCEL_ENV", "preview");
+    vi.stubEnv("VERCEL_TARGET_ENV", "preview");
     vi.stubEnv(`${prefix}_PRACTICE_HOSTED_ADMISSION`, "preview");
     expect(coursePracticeAdmissionEnabled(subject)).toBe(true);
     expect(expandedCoursePracticeEnabled(subject)).toBe(false);
     vi.stubEnv("VERCEL_ENV", "production");
+    expect(expandedCoursePracticeEnabled(subject)).toBe(false);
+  },
+);
+
+it.each(["informatics", "literature"] as const)(
+  "admits %s V2 only with its own course and bank flags in Preview",
+  (subject) => {
+    const other = subject === "informatics" ? "literature" : "informatics";
+    const prefix = subject.toUpperCase();
+    const bank = `${prefix}_BANK_V2_HOSTED_ADMISSION`;
+    const course = `${prefix}_PRACTICE_HOSTED_ADMISSION`;
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("VERCEL", "1");
+    vi.stubEnv("VERCEL_ENV", "preview");
+    vi.stubEnv("VERCEL_TARGET_ENV", "preview");
+    vi.stubEnv(course, "preview");
+    vi.stubEnv(`${other.toUpperCase()}_PRACTICE_HOSTED_ADMISSION`, "preview");
+    vi.stubEnv(`${other.toUpperCase()}_BANK_V2_HOSTED_ADMISSION`, undefined);
+    vi.stubEnv("INFORMATICS_LEARNING_QUALITY_HOSTED_ADMISSION", "preview");
+    for (const value of [undefined, "true", "production", "Preview"]) {
+      vi.stubEnv(bank, value);
+      expect(expandedCoursePracticeEnabled(subject)).toBe(false);
+    }
+    vi.stubEnv(bank, "preview");
+    expect(expandedCoursePracticeEnabled(subject)).toBe(true);
+    expect(expandedCoursePracticeEnabled(other)).toBe(false);
+    vi.stubEnv("RUSSIAN_PRACTICE_HOSTED_ADMISSION", "preview");
+    vi.stubEnv("RUSSIAN_BANK_V2_HOSTED_ADMISSION", "preview");
+    expect(expandedCoursePracticeEnabled("russian")).toBe(false);
+    vi.stubEnv(course, undefined);
+    expect(expandedCoursePracticeEnabled(subject)).toBe(false);
+    vi.stubEnv(course, "preview");
+    for (const target of ["production", "staging", undefined]) {
+      vi.stubEnv("VERCEL_TARGET_ENV", target);
+      expect(expandedCoursePracticeEnabled(subject)).toBe(false);
+    }
+    vi.stubEnv("VERCEL_TARGET_ENV", "preview");
+    vi.stubEnv("VERCEL_ENV", "production");
+    expect(expandedCoursePracticeEnabled(subject)).toBe(false);
+    vi.stubEnv("VERCEL_TARGET_ENV", "production");
     expect(expandedCoursePracticeEnabled(subject)).toBe(false);
   },
 );

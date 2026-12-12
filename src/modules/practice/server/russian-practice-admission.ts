@@ -35,11 +35,21 @@ export function informaticsLearningQualityEnabled() {
 }
 
 export function expandedCoursePracticeEnabled(subject: CoursePracticeSubject) {
+  if (subject === "russian" || !coursePracticeAdmissionEnabled(subject))
+    return false;
+
+  const prefix = subject.toUpperCase();
+  if (process.env.VERCEL) {
+    return (
+      process.env.VERCEL_TARGET_ENV === "preview" &&
+      process.env[`${prefix}_BANK_V2_HOSTED_ADMISSION`] === "preview"
+    );
+  }
+
   return (
-    subject !== "russian" &&
-    !process.env.VERCEL &&
-    coursePracticeAdmissionEnabled(subject) &&
-    process.env[`${subject.toUpperCase()}_BANK_V2_TEST_ENABLED`] === "true"
+    !process.env.VERCEL_ENV &&
+    !process.env.VERCEL_TARGET_ENV &&
+    process.env[`${prefix}_BANK_V2_TEST_ENABLED`] === "true"
   );
 }
 
