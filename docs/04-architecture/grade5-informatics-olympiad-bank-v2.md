@@ -26,4 +26,4 @@
 
 ## Технический допуск
 
-Новые задачи распознаются читателем независимо от флагов. Расширенная выдача доступна только в локальных тестах с `INFORMATICS_PRACTICE_TEST_ENABLED=true` и `INFORMATICS_BANK_V2_TEST_ENABLED=true`. В защищённом Preview и Production расширенная выдача закрыта кодом. При закрытии локальной выдачи сохраняют совместимого читателя. Допуск после редакторской и ученической проверки потребует отдельного решения.
+Новые задачи распознаются читателем независимо от флагов. Локальная проверка расширенной выдачи работает с `INFORMATICS_PRACTICE_TEST_ENABLED=true` и `INFORMATICS_BANK_V2_TEST_ENABLED=true`. В защищённом Preview выдача V2 по умолчанию закрыта. Для неё нужны оба флага `INFORMATICS_PRACTICE_HOSTED_ADMISSION=preview` и `INFORMATICS_BANK_V2_HOSTED_ADMISSION=preview` и [отдельное решение после приёмки](../05-development/grade5-v2-beta-readiness.md). В Production выдача V2 запрещена кодом. При закрытии локальной выдачи сохраняют совместимого читателя.
