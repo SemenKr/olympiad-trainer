@@ -1,4 +1,26 @@
-# Grade 5 curriculum roadmap — v1 proposal
+# Grade 5 mathematics roadmap
+
+## Product 1.0 and Mathematics V2
+
+On 12 December 2026 the owner adopted the 100-task Product 1.0 gate, milestones 120/156/198/240, six families of 40 with the 12/18/10 split, fixed Packs and the existing selector, 18 diagram tasks and 24 separate proof prompts. Rights and educator checks remain mandatory. The specific pilot procedures below are proposals. Implementation, pilot access and issuance are separate decisions. See [product acceptance](project-vision.md) and the [eligibility map](../02-research/grade5-math-v2-eligibility.md).
+
+| Eligible total | Work to prioritize | Evidence before advancing |
+| --- | --- | --- |
+| 100 | Resolve the 93 adaptations and nine originals. Fill excluded slots first. | Unique approved IDs reached in ordinary Practice, including full usable Packs and a beginner route. |
+| 120 | [Batch A](../02-research/grade5-math-v2-batch-a.md) adds up to 18 foundations in quantities, numbers and logic. | Pin the first triple manually. Check comprehension, retries and reading load. MA06 rehearses the closing-rate method in `truck-car-same-arrival`. |
+| 156 | Add 36 visual and quantitative modelling tasks. | At least 18 tasks with essential diagrams, equivalent accessible reading and no colour-only clues. |
+| 198 | Add 42 tasks on complete cases, contradiction, guarantees and construction. | Link 24 separate paper or oral proof prompts. Check all cases, tight bounds and attaining examples. |
+| 240 | Add 42 mixed returns and fill measured gaps. | Recount each skill, band, response format and route. Review delayed explanations. |
+
+The +18/+36/+42/+42 budget assumes 102 eligible baseline items. Each excluded item costs another original for the same total. Count accepted substitutions only once. Freeze existing readers and selector rules. Use fixed Packs for future additions, subject to separate implementation approval. Preserve current 3/5/10 starts and check old plans, help, skip, retry, exhaustion and resume before rollout.
+
+Target 40 per family across quantities and modelling, number structure, geometry and measurement, order and patterns, logic and constraints, counting and selection. Within each family plan for 12 introductory, 18 middle and 10 advanced tasks. Increase from one familiar move to choosing a representation, then coordinating constraints and justifying completeness. Record vocabulary, prerequisites and memory load separately. These editorial bands do not control selection. Cross-check the seven existing primary skills with at least three distinct reachable tasks per skill and band.
+
+Use an independent attempt, focus hint, strategy hint and optional distinct next action. Check the cumulative hints with feedback for leaks and leave a retry before a separate solution. Keep app grading to nonnegative integers and exact option sets. Have an educator solve blind, challenge alternatives and check the justification separately. For each skill reserve an unseen probe outside the 240. Change representation or constraints, challenge a tempting error and record prior exposure, unaided first work, explanation and help after a proposed 3–7 days. Socks and parrots illustrate a largest failing case and a witness. Their existing availability makes prior exposure possible.
+
+Benchmark original work against the [Moscow VSOSh 2025/26 Grade 5 invitational, #5 v1](https://vos.olimpiada.ru/upload/files/Arhive_tasks/2025-26/prigl/math/sol-math-5-prigl-msk-25-26.pdf#page=4) for guarantees, [ДваждыДва 2026 Grade 5 B2–B4](https://mathbaby.ru/sites/default/files/olimpiadapismvariantdetyam_chastb_2026.pdf) for contradiction, construction and perimeter, [ЛНМО Grade 5 sample #5–8](https://lnmo.ru/wp-content/uploads/1/2026/10/demo-matematika-5-klass.pdf) for rates, spatial cases and justified extrema, and [School 57 Grade 5, 2015 paper 1 variant 2 #2.3](https://sch57.ru/files/5k-mat1.pdf#page=3) for a shared rate and two quantities. Written solutions and multi-field scoring require separate human evidence.
+
+## Historical v1 proposal
 
 Status: **PROPOSED — requires explicit human adoption before dependent content/product work**. Prepared 18 October 2026 against origin/main `0a8229348a4a3929511c0374ce46780b935ef3b0`. This task produces documentation only. It does not approve new content, change existing Pack order, adopt a taxonomy, alter learning semantics, or authorize application/Production changes.
 
