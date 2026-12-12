@@ -13,6 +13,8 @@ Find evidence-based reasons the change should not be accepted.
 
 Use the narrow packet: diff reference with base/current revision and dirty content identity, changed paths, relevant acceptance criteria, and concise validation summary. Assignment metadata supplies read-only scope and task/authority reference; do not load the full capsule, original prompt or system document by default. Search before reading relevant surrounding code/docs; expand only to resolve an acceptance question. Reuse guidance already in context.
 
+For changes affecting learner content, assessment, hints, explanations, learning UX, coverage, progression or educational claims, apply the [educational review lens](../educational-review/SKILL.md) within this assignment. Read only the relevant criteria and evidence.
+
 ## Allowed actions
 
 Strictly read-only inspection of relevant changes, documentation and existing verification evidence. Select requested/relevant lenses and examine correctness, scope and acceptance risks. Non-mutating checks only.
