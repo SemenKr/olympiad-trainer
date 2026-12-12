@@ -178,6 +178,7 @@ Lenses are optional focus areas, not new roles or blanket permission to audit un
 - frontend: component responsibilities, state/data flow, relevant error handling.
 - UX/accessibility: student comprehension, mobile behavior, keyboard and screen-reader access.
 - data/security: validation, authorization, sensitive data and integrity of persistence.
+- [Educational review](../../tools/codex/skills/educational-review/SKILL.md) covers learner content, assessment, hints, explanations, learning UX, coverage, progression and educational claims within the existing Reviewer assignment.
 
 Select requested/relevant lenses and report uncovered areas as gaps. Reviewer supplies context, populated severity/questions/gaps categories and explicit verdict, collapsing empty categories into one line; the [review skill](../../tools/codex/skills/review-task/SKILL.md#output-contract) defines the output template. Critical means severe correctness, data-loss or security impact; Major blocks acceptance; Minor is localized improvement. Findings need evidence, location and practical impact. PASS requires no unresolved Critical/Major findings in the defined scope; Minor findings and gaps remain explicit.
 
@@ -188,6 +189,12 @@ Parallel agent work requires explicit authorization. Invoking the coordinated wo
 Safe candidates are independent read-only investigations/review lenses, or writes with disjoint file ownership and settled interfaces. Each worker receives the recoverable authority reference, assignment deltas and source revision. Coordinator checks results against original scope. Default to sequential work with at most one active subagent; exceeding that default requires a recorded concrete latency benefit and safe ownership, not merely available slots. Freeze authored files during independent review, including against root edits.
 
 Do not parallelize writes to the same file, dependent decisions, shared mutable test fixtures, index operations or branch switching in one checkout. Do not use worktrees. Finish upstream contract/architecture decisions before dependent implementation. Re-review if the inspected revision changes; disclose concurrent/unrelated changes and never overwrite another worker's work.
+
+### Pinned Beta educational acceptance
+
+Development can proceed on separately authorized branches while education reviews a frozen Beta. Record in existing handoff or acceptance notes the subject, mode, bank and content digest, commit/tree, selector, grading and reader versions, effective flags, protected deployment ID and URL or offline packet hash, relevant environment, evidence references, date and pending gates. Exclude secrets and personal data. Verify identity before each session. A moving alias alone is insufficient. Stop affected observations on drift. Never mix results across pins.
+
+At promotion compare the candidate with that pin including shared rendering, data, flags and selector dependencies. Carry forward only demonstrated unchanged evidence with its original scope. Re-pin and repeat affected checks and human observations for material changes. Preserve historical plans and keys. Keep issuance closed until applicable source/rights, educator, learner, technical compatibility and protected rollback gates and separate owner authorization for the exact subject/version are recorded. Follow the [Grade 5 V2 Beta readiness procedure at its reviewed revision](https://github.com/SemenKr/olympiad-trainer/blob/9696f1481ff04fb56a3c670d537169ca37af16a7/docs/05-development/grade5-v2-beta-readiness.md), including the Informatics V1 dependency. Use authorized offline materials before issuance. An educator solves blind and checks alternatives, levels and progression. With guardian consent and child assent, beginning and confident learners can skip or stop. Observe first attempt, requested help, next action, explanation, transfer and friction anonymously. Record gaps and educator decision. Any unresolved ambiguity, leakage or inaccessible reading holds admission. No automatic rollout, merge or parallel agent permission.
 
 ## Human decisions
 
