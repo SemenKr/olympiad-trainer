@@ -1,10 +1,36 @@
-# Grade 5 curriculum roadmap — v1 proposal
+# Grade 5 mathematics roadmap
 
-Status: **PROPOSED — requires explicit human adoption before dependent content/product work**. Prepared 18 October 2026 against origin/main `0a8229348a4a3929511c0374ce46780b935ef3b0`. This task produces documentation only. It does not approve new content, change existing Pack order, adopt a taxonomy, alter learning semantics, or authorize application/Production changes.
+## First curriculum milestone
+
+Olympiad Trainer prepares learners for Olympiads and selective school entrance exams. Grade 5 mathematics is the first complete curriculum milestone. The [platform vision](project-vision.md#направления-развития-платформы) covers Informatics, Russian and Literature, later grades, and assessment simulations with event-specific rules. Each expansion has separate adoption and release gates.
+
+## Product 1.0 and Mathematics V2
+
+On 12 December 2026 the owner adopted the 100-task Product 1.0 gate, milestones 120/156/198/240, six families of 40 with the 12/18/10 split, fixed Packs and the existing selector, 18 diagram tasks and 24 separate proof prompts. Rights and educator checks remain mandatory. The owner also adopted batches B–F, acceptance criteria, learning measures, creative direction and release exclusions from PR #149 at `ba2e555`. Implementation, pilot access and issuance are separate decisions. See the [adopted strategy](product-strategy-v1.md) and the [eligibility map](../02-research/grade5-math-v2-eligibility.md).
+
+| Eligible total | Work to prioritize | Evidence before advancing |
+| --- | --- | --- |
+| 100 | Resolve the 93 adaptations and nine originals. Fill excluded slots first. | Unique approved IDs reached in ordinary Practice, including full usable Packs and a beginner route. |
+| 120 | [Batch A](../02-research/grade5-math-v2-batch-a.md) adds up to 18 foundations in quantities, numbers and logic. | Pin the first triple manually. Check comprehension, retries and reading load. MA06 rehearses the closing-rate method in `truck-car-same-arrival`. |
+| 156 | Add 36 visual and quantitative modelling tasks. | At least 18 tasks with essential diagrams, equivalent accessible reading and no colour-only clues. |
+| 198 | Add 42 tasks on complete cases, contradiction, guarantees and construction. | Link 24 separate paper or oral proof prompts. Check all cases, tight bounds and attaining examples. |
+| 240 | Add 42 mixed returns and fill measured gaps. | Recount each skill, band, response format and route. Review delayed explanations. |
+
+The +18/+36/+42/+42 budget assumes 102 eligible baseline items. Each excluded item costs another original for the same total. Count accepted substitutions only once. Freeze existing readers and selector rules. Use fixed Packs for future additions, subject to separate implementation approval. Preserve current 3/5/10 starts and check old plans, help, skip, retry, exhaustion and resume before rollout.
+
+Target 40 per family across quantities and modelling, number structure, geometry and measurement, order and patterns, logic and constraints, counting and selection. Within each family plan for 12 introductory, 18 middle and 10 advanced tasks. Increase from one familiar move to choosing a representation, then coordinating constraints and justifying completeness. Record vocabulary, prerequisites and memory load separately. These editorial bands do not control selection. Cross-check the seven existing primary skills with at least three distinct reachable tasks per skill and band.
+
+Use an independent attempt, focus hint, strategy hint and optional distinct next action. Check the cumulative hints with feedback for leaks and leave a retry before a separate solution. Keep app grading to nonnegative integers and exact option sets. Have an educator solve blind, challenge alternatives and check the justification separately. For each skill reserve an unseen probe outside the 240. Change representation or constraints, challenge a tempting error and record prior exposure, unaided first work, explanation and help after a proposed 3–7 days. Socks and parrots illustrate a largest failing case and a witness. Their existing availability makes prior exposure possible.
+
+Benchmark original work against the [Moscow VSOSh 2025/26 Grade 5 invitational, #5 v1](https://vos.olimpiada.ru/upload/files/Arhive_tasks/2025-26/prigl/math/sol-math-5-prigl-msk-25-26.pdf#page=4) for guarantees, [ДваждыДва 2026 Grade 5 B2–B4](https://mathbaby.ru/sites/default/files/olimpiadapismvariantdetyam_chastb_2026.pdf) for contradiction, construction and perimeter, [ЛНМО Grade 5 sample #5–8](https://lnmo.ru/wp-content/uploads/1/2026/10/demo-matematika-5-klass.pdf) for rates, spatial cases and justified extrema, and [School 57 Grade 5, 2015 paper 1 variant 2 #2.3](https://sch57.ru/files/5k-mat1.pdf#page=3) for a shared rate and two quantities. Written solutions and multi-field scoring require separate human evidence.
+
+## Historical v1 proposal
+
+**Archived research proposal.** Its figures and milestones describe the earlier baseline. The adopted milestones above govern current planning. Prepared 18 October 2026 against origin/main `0a8229348a4a3929511c0374ce46780b935ef3b0`. This task produces documentation only. It does not approve new content, change existing Pack order, adopt a taxonomy, alter learning semantics, or authorize application/Production changes.
 
 Evidence: [all-60 coverage matrix](../02-research/grade5-curriculum-coverage-v1.md), [official comparison and gap analysis](../02-research/grade5-curriculum-gap-analysis-v1.md), [Skill Taxonomy v0.1](../02-research/skill-taxonomy-v0.1.md), [Foundations prototype](../02-research/olympiad-foundations-prototype-v0.1.md), [Learner Validation v0](../02-research/learner-validation-v0.md), [Learning Evidence v0.1](../02-research/learning-evidence-v0.1.md), and the adopted [Content Pipeline](../05-development/content-pipeline-v1.md).
 
-## Recommendation and scope
+### Recommendation and scope
 
 Build a coherent, supervised Grade 5 **training** program before claiming comprehensive VSOSh preparation. Start by validating an entry route using existing material, then fill demonstrated representation and reasoning gaps. Preserve official year/stage/region/platform differences and the distinction between problem demand and observed learner performance. Current numeric/set answers cannot establish independent proof competence or reproduce all official formats.
 
@@ -12,7 +38,7 @@ The 60-problem catalog has substantial reasoning content, including complete enu
 
 The [project vision](project-vision.md) establishes Grade 5 mathematics/VSOSh-first scope and independent thinking. The specific batch sizes, instructional envelope and release gates below are **our recommendations**, not official requirements or already adopted product decisions. The official 2026/27 methodology supports varied, justified, constructive reasoning and appropriate presentation; it supplies no full Grade 5 syllabus or catalog-size target.
 
-## Proposed training envelope to adopt or revise
+### Proposed training envelope to adopt or revise
 
 Use the existing provisional capabilities as analytical lenses, with concepts separate. A bounded initial envelope should make room for:
 
@@ -24,7 +50,7 @@ Use the existing provisional capabilities as analytical lenses, with concepts se
 
 This is an interpretation of existing research, not a new taxonomy or a claim that every family must combine with every capability. Deferred geometry/cycle/common-multiple candidates stay deferred. A Grade 5 educator should check prerequisites, language and age suitability; learner observations should test the proposed sequence. Identify exclusions explicitly, especially unsupported proof/construction response modes and any source-specific competition formats.
 
-## Next three bounded vertical slices
+### Next three bounded vertical slices
 
 Each slice must deliver a complete **validated content experience**, not just more definitions. Reuse existing material wherever it satisfies the purpose. Counts below are estimates of new problems after selection; existing reviewed problems and worked examples are counted separately. These slices are proposals for subsequent authorized tasks, not implementation scope of this PR.
 
@@ -38,7 +64,7 @@ Dependencies: slice 1 clarifies novice entry and support assumptions; the rights
 
 Each slice closes with a short evidence packet: exact selected revision and sources, approved use, independently checked math/adaptation, mapping to existing research, entry prerequisites, optional example, independent and return/contrast opportunities, observation outcomes, unresolved issues and accept/revise/defer decision by the owner. Do not set a mandatory child completion rate or mastery threshold from these small samples.
 
-## Expansion beyond the first slices
+### Expansion beyond the first slices
 
 The three slices add **12–24** unique problems if fully taken up, yielding **72–84**, not 120 by arithmetic inevitability. Slice 1 may add zero. This is a planning range; rejected or deferred candidates do not count as catalog additions.
 
@@ -50,7 +76,7 @@ The three slices add **12–24** unique problems if fully taken up, yielding **7
 
 These ranges describe unique problem definitions; reuse across sessions, worked examples, teacher notes and Packs are not extra problems. Counts cannot substitute for rights, proof depth, accessibility or learner validation. No claim is made that 150 problems exhausts Grade 5 mathematics or guarantees olympiad success.
 
-## Proposed release criteria
+### Proposed release criteria
 
 All criteria below need owner adoption. Their status is currently **not evidenced complete by this research task**. Required human decisions are listed in the next section. A technical readiness audit and a curriculum-readiness assessment answer different questions.
 
@@ -62,7 +88,7 @@ All criteria below need owner adoption. Their status is currently **not evidence
 
 For the pilot, the browser/device checks above are proposed acceptance actions, not executed results. For detailed procedures use the adopted [identity contract](../04-architecture/learner-identity-recovery-v1.md), [recovery runbook](../05-development/recovery-production-runbook.md), [Practice Journey](../04-architecture/practice-journey-v1.md), and [Finish UX](../03-ux/finish-encouragement-v0.md). Do not reset a real learner profile to manufacture evidence. Earlier technical results, if reused, must match the deployed revision/environment and their original limitations.
 
-## Open human decisions and gates
+### Open human decisions and gates
 
 | Decision                         | Recommended answer                                                                                                                                                                               | Who / evidence needed before dependent work                                                                                                            |
 | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -74,12 +100,12 @@ For the pilot, the browser/device checks above are proposed acceptance actions, 
 | Size and breadth target          | Accept 120–150 only as a budget hypothesis. Fund small batches on demonstrated marginal coverage; permit a smaller coherent release.                                                             | Owner after slices/beta evidence; count unique additions, not reused sessions.                                                                         |
 | Release evidence and ownership   | Adopt explicit pilot/beta/v1 criteria and assign content, accessibility and operational owners; define any larger learner-validation study separately.                                           | Owner; evidence packet and independent review. No automatic product adoption by merging this research.                                                 |
 
-## When another subject is justified
+### When another subject is justified
 
 Recommend expansion only after the Grade 5 mathematics v1 scope is adopted and its gates are met, or after an explicit owner decision to pause/limit that program with known consequences. The evidence should show a usable first session and repeated supervised use, a maintained coherent content route, resolved release-blocking math/rights/representation issues, and an affordable human review process. A named specialist and verified source/rights plan for the new subject are prerequisites, with capacity to maintain mathematics after expansion.
 
 A small separately approved discovery study may precede a new subject's implementation. Do not infer taxonomy transfer across subjects, create a cross-subject schema now, or use reaching 120 problems as the trigger. The current priority is validating the Grade 5 route, not broadening the product surface.
 
-## Documentation validation
+### Documentation validation
 
 This proposal is checked for all-60 ID coverage, 18 ordered Pack tuples, source-link/page traceability, consistent inventory totals, repository-relative links, whitespace and a docs-only diff. Independent read-only review is required before publication. Application suites are not rerun merely for these research documents; CI status is reported in the Draft PR. Research/source-access limitations and human gates remain explicit regardless of CI result.

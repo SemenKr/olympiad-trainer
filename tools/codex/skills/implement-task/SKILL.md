@@ -25,9 +25,10 @@ Do not change product requirements or unapproved architecture, perform unrelated
 
 1. Inspect repository state, relevant files and approved plan; protect concurrent/unrelated work.
 2. Identify the minimal authorized changes and implement them.
-3. If requirements or architecture must change, report evidence and stop dependent work with NEEDS DECISION.
-4. Run targeted checks; reuse only applicable ledger evidence matching revision/environment/inputs, labeling reuse. Correct failures within scope; coordinated post-review corrections obey the task-wide limit.
-5. Inspect final diff/status and report behavior, checks, risks and limitations.
+3. Apply [documentation maintenance](../maintain-documentation/SKILL.md) for material changes to documented claims.
+4. If requirements or architecture must change, report evidence and stop dependent work with NEEDS DECISION.
+5. Run targeted checks; reuse only applicable ledger evidence matching revision/environment/inputs, labeling reuse. Correct failures within scope; coordinated post-review corrections obey the task-wide limit.
+6. Inspect final diff/status and report behavior, checks, risks and limitations.
 
 ## Output contract
 

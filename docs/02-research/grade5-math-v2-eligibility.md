@@ -1,0 +1,105 @@
+# Grade 5 Mathematics · Product 1.0 eligibility and replacements
+
+Planning snapshot at `bec3fec`. All 93 rows are held out of the proposed release count until **every** listed [source record](adaptive-practice-v2-human-acceptance.md#document-level-source-rights) covers the intended distribution, adaptations and visuals and an educator accepts the exact item. Resolve once per document and propagate to every affected ID. Recheck partial grants against item scope. The [nine S/T/U originals](adaptive-practice-v2-human-acceptance.md#nine-originals) have separate scoped decisions and still require educator acceptance. No fully cleared set of 100 is evidenced here.
+
+Each [MA draft](grade5-math-v2-batch-a.md) fills one potential capacity gap in the same [primary skill](../../src/modules/practice/domain/adaptive-content.ts). A shared skill alone cannot establish equivalent method, band, response or transfer. Check these separately before counting coverage. “Open” means author an independent original for that skill if excluded. Prioritize the six standalone routes and the fixed 3/5/10 prefixes, then complete whole usable triples. Reconcile against [actual routes](../../src/modules/practice/application/completed-practice-episode.ts) and count each ID once. If an archive item clears, its paired draft can serve later growth only after its own acceptance.
+
+Keep existing IDs, saved answers and readers stable. Before a release with exclusions, separately approve a reviewed artifact that prevents new exposure via starts, Packs, recommendations, Review and any other affected surface. Check saved-plan access against the grant and stop for owner resolution if it conflicts. Never substitute content inside a saved plan. The current candidate still contains the existing catalog.
+
+If all archive IDs remain excluded, nine originals and 18 drafts would leave **73** more to reach 100 even if all 27 pass. With only complete three-task Packs, aim for 34 triples (102), requiring 75 more. Check reachability in the actual admitted mode and record educator, rights evidence, build and observed route per ID. Exclude inaccessible items and duplicates.
+
+| Existing ID | Route | Documents | Skill | Draft |
+| --- | --- | --- | --- | --- |
+| `coinciding-seats` | Core | D24, D25 | N | MA10 |
+| `guaranteed-sock-pair` | Core | D24, D25 | B | Open |
+| `table-impossible-sums` | Core | D24, D25 | B | Open |
+| `brothers-ages-products` | Transfer | D22, D23 | B | Open |
+| `parrots-guaranteed-colors` | Transfer | D05, D06 | B | Open |
+| `pages-without-digit-one` | Exploration | D22, D23 | E | Open |
+| `granddaughters-first` | A | D24, D25 | C | Open |
+| `cutout-area-ratio` | A | D24, D25 | G | Open |
+| `domino-placements` | A | D24, D25 | E | Open |
+| `truck-car-same-arrival` | B | D22, D23 | Q | MA06 |
+| `knights-all-or-none` | B | D20, D21 | C | Open |
+| `boastful-fisherman-streak` | B | D05, D06 | B | Open |
+| `largest-valid-eight-digit` | C | D18, D19 | N | Open |
+| `three-numbers-digit-sums` | C | D09, D10 | C | Open |
+| `mountain-plain-flights` | C | D09, D10 | Q | Open |
+| `exact-coin-payments` | D | D15 | E | MA08 |
+| `odd-neighbor-sugar-cubes` | D | D16, D17 | G | Open |
+| `last-student-friends` | D | D15 | C | Open |
+| `lineup-six-hooligans` | E | D15 | C | Open |
+| `two-true-journalists` | E | D11, D12 | C | Open |
+| `neighbor-comparison-codes` | E | D16, D17 | C | MA15 |
+| `five-piles-stones` | F | D11, D12 | Q | Open |
+| `untouched-matchstick-figures` | F | D13, D14 | B | Open |
+| `mountain-numbers-over-77777` | F | D13, D14 | E | Open |
+| `nonadjacent-row-seating` | G | D20, D21 | B | MA16 |
+| `eighteen-piece-pie-cuts` | G | D20, D21 | G | Open |
+| `multiples-prefix-count` | G | D18, D19 | N | MA09 |
+| `rabbit-carrot-shortfall` | H | D18, D19 | Q | Open |
+| `grade-average-fives` | H | D05, D06 | Q | Open |
+| `magic-forest-coin-difference` | H | D05, D06 | Q | Open |
+| `four-houses-distance-cases` | I | D07, D08 | E | MA17 |
+| `ivanov-older-brother-count` | I | D15 | C | Open |
+| `cube-red-face-sums` | I | D20, D21 | G | Open |
+| `chocolate-promotion-price` | J | D20, D21 | Q | Open |
+| `school-lesson-teacher-count` | J | D22, D23 | Q | MA02 |
+| `soldier-figures-guarantee` | J | D18, D19 | B | Open |
+| `apple-harvest-assignments` | K | D05, D06 | C | Open |
+| `liar-council-maximum` | K | D18, D19 | B | Open |
+| `central-coin-column` | K | D18, D19 | Q | Open |
+| `five-fridays-calendar` | L | D11, D12 | P | Open |
+| `circular-table-seat-count` | L | D11, D12 | G | Open |
+| `balanced-six-groups` | L | D11, D12 | C | Open |
+| `winter-day-number` | O | D26, D27 | P | Open |
+| `false-box-labels` | M | D26, D27 | C | MA13 |
+| `pirate-coin-redistribution` | M | D26, D27 | Q | MA04 |
+| `crow-wire-positions` | N | D26, D27 | C | Open |
+| `maximum-grid-neighbor-sum` | N | D20, D21 | B | Open |
+| `six-position-colorings` | O | D16, D17 | E | Open |
+| `rectangle-knight-count` | N | D15 | G | Open |
+| `bicycle-lock-code` | M | D22, D23 | C | Open |
+| `five-lamp-pattern` | O | D13, D14 | P | MA11 |
+| `cut-paper-triangle-count` | P | D03, D04 | G | Open |
+| `reversed-number-tens-digit` | R | D03, D04 | N | MA07 |
+| `colored-clay-piece-count` | P | D03, D04 | P | Open |
+| `square-border-tile-count` | P | D03, D04 | G | Open |
+| `constant-scale-error` | Q | D03, D04 | Q | Open |
+| `rabbit-middle-cage` | Q | D03, D04 | C | Open |
+| `alternating-queue-swaps` | R | D03, D04 | P | Open |
+| `corridor-single-layer` | R | D01, D02 | G | Open |
+| `diamond-emerald-balance` | Q | D01, D02 | Q | MA01 |
+| `treasure-around-table` | V | D01, D02 | C | Open |
+| `marked-rectangle-cell` | V | D18, D19 | C | Open |
+| `street-crossing-coverage` | V | D11, D12 | C | Open |
+| `square-columns-perimeter` | W | D18, D19 | G | Open |
+| `raised-cell-tilings` | W | D22, D23 | G | Open |
+| `two-outlines-rectangle-area` | W | D22, D23 | G | Open |
+| `three-candy-box-balances` | X | D07, D08 | Q | Open |
+| `fruit-weight-order` | X | D09, D10 | C | Open |
+| `dance-attendance` | X | D09, D10 | Q | MA03 |
+| `hidden-double-topping` | Y | D07, D08 | B | Open |
+| `family-age-order` | Y | D13, D14 | C | MA18 |
+| `cube-opposite-sums` | Y | D13, D14 | E | Open |
+| `four-animal-shares` | Z | D30, D31 | Q | Open |
+| `cap-swap-cycle` | Z | D30, D31 | P | Open |
+| `robot-two-distances` | Z | D30, D31 | G | Open |
+| `four-numbers-ten-threes` | AA | D30, D31 | N | Open |
+| `knights-divisor-count` | AA | D28, D29 | N | Open |
+| `stepped-outline-perimeter` | AA | D28, D29 | G | Open |
+| `quest-teammate-matching` | AB | D30, D31 | C | MA14 |
+| `tower-visible-bricks` | AB | D30, D31 | G | Open |
+| `equal-triangle-digit-products` | AB | D26, D27 | N | MA12 |
+| `filled-cookie-weight-ratio` | AC | D28, D29 | Q | MA05 |
+| `houses-at-equal-intervals` | AC | D28, D29 | C | Open |
+| `alternating-pool-tile-layers` | AC | D30, D31 | P | Open |
+| `football-line-elimination` | AD | D07, D08 | P | Open |
+| `gym-outfit-colors` | AD | D07, D08 | C | Open |
+| `gel-pen-price-ratio` | AD | D07, D08 | Q | Open |
+| `restore-grid-row-sums` | AE | D05, D06 | C | Open |
+| `seven-line-number-puzzle` | AE | D07, D08 | C | Open |
+| `five-lines-missing-number` | AE | D03, D04 | N | Open |
+| `square-cutout-perimeter` | AF | D05, D06 | G | Open |
+| `bridged-grid-square-count` | AF | D20, D21 | E | Open |
+| `nested-corner-tilings` | AF | D05, D06 | E | Open |
