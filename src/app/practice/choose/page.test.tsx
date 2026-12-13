@@ -12,7 +12,12 @@ import {
   type PackId,
 } from "../../../modules/practice/application/completed-practice-episode";
 import { LEARNING_PATH_V1 } from "../../../modules/practice/application/learning-path";
+import { MATH_BATCH_A_PACKS } from "../../../modules/practice/application/math-batch-a-packs";
 const readiness = vi.hoisted(() => ({ ready: true }));
+const admission = vi.hoisted(() => ({ mathBatchA: false }));
+vi.mock("../../../modules/practice/server/math-batch-a-admission", () => ({
+  mathBatchARehearsalEnabled: () => admission.mathBatchA,
+}));
 vi.mock("../../identity/learner-view-readiness", () => ({
   useLearnerViewReady: () => readiness.ready,
 }));
@@ -33,6 +38,7 @@ import ChoosePracticePage from "./page";
 
 beforeEach(async () => {
   readiness.ready = true;
+  admission.mathBatchA = false;
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   await installImmediatePracticeSessionLock();
   vi.mocked(readVerifiedPracticeSessionSnapshot).mockResolvedValue({
@@ -111,6 +117,23 @@ function deferred<T>() {
 }
 
 describe("Choose Practice stable catalog", () => {
+  it("links all six rehearsal Packs only in admitted local mode", () => {
+    readiness.ready = false;
+    const container = document.createElement("div");
+    admission.mathBatchA = true;
+    container.innerHTML = renderToStaticMarkup(<ChoosePracticePage />);
+    const rehearsal = container.querySelector(
+      'section[aria-labelledby="math-batch-a-packs"]',
+    );
+    expect(
+      Array.from(rehearsal!.querySelectorAll("article a"), (link) =>
+        link.getAttribute("href"),
+      ),
+    ).toEqual(MATH_BATCH_A_PACKS.map(({ id }) => packHref(id)));
+    admission.mathBatchA = false;
+    container.innerHTML = renderToStaticMarkup(<ChoosePracticePage />);
+    catalog(container);
+  });
   it("offers the whole catalog while personalized storage is unavailable", () => {
     readiness.ready = false;
     const container = document.createElement("div");

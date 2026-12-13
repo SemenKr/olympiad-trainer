@@ -1,4 +1,5 @@
 import type { LearnerSafeProblemMedia } from "./problem-media";
+import type { PackId, PublicPackId } from "./completed-practice-episode";
 
 export type PracticeHintLevel = "focus" | "strategy" | "next-step";
 
@@ -65,6 +66,15 @@ export type LearnerSafePracticeProblem = Readonly<{
   solution: LearnerSafeSolutionDescriptor;
   reasoningCheckpoint?: LearnerSafeReasoningCheckpointDescriptor;
 }>;
+
+export type PackProblems = readonly [
+  LearnerSafePracticeProblem,
+  LearnerSafePracticeProblem,
+  LearnerSafePracticeProblem,
+];
+export type PracticePackProblems = Readonly<
+  Record<PublicPackId, PackProblems> & Partial<Record<PackId, PackProblems>>
+>;
 
 export type RevealedPracticeHint = Readonly<{
   hintId: string;

@@ -1,4 +1,5 @@
 import { browserProblemMetadata } from "./browser-problem-metadata.generated";
+import { MATH_BATCH_A_PACKS } from "./math-batch-a-packs";
 import {
   isCoursePlanVersion,
   readCoursePracticePlan,
@@ -354,8 +355,11 @@ export const PRACTICE_PACKS = [
   name: string;
   problemIds: readonly [string, string, string];
 }>[];
-// This protocol allowlist includes the fixed and standalone carriers as
-// well as every Pack member. Catalog CI checks coverage against all IDs.
+export const ALL_PRACTICE_PACKS = [...PRACTICE_PACKS, ...MATH_BATCH_A_PACKS];
+export type PracticePack = (typeof ALL_PRACTICE_PACKS)[number];
+
+// Saved Core admits the fixed and standalone carriers and public Pack members.
+// Rehearsal IDs are readable through the dedicated Pack protocol.
 const coreV2ProblemIds: ReadonlySet<string> = new Set([
   ...CORE_EPISODE_PROBLEM_IDS,
   ...TRANSFER_EPISODE_PROBLEM_IDS,
@@ -363,15 +367,14 @@ const coreV2ProblemIds: ReadonlySet<string> = new Set([
   ...PRACTICE_PACKS.flatMap((pack) => pack.problemIds),
 ]);
 
-export type PackId = (typeof PRACTICE_PACKS)[number]["id"];
+export type PackId = PracticePack["id"];
+export type PublicPackId = (typeof PRACTICE_PACKS)[number]["id"];
 export const PACK_A_PROBLEM_IDS = PRACTICE_PACKS[0].problemIds;
 export const PACK_B_PROBLEM_IDS = PRACTICE_PACKS[1].problemIds;
 export const PACK_C_PROBLEM_IDS = PRACTICE_PACKS[2].problemIds;
 
-export function packById(
-  value: unknown,
-): (typeof PRACTICE_PACKS)[number] | null {
-  return PRACTICE_PACKS.find((pack) => pack.id === value) ?? null;
+export function packById(value: unknown): PracticePack | null {
+  return ALL_PRACTICE_PACKS.find((pack) => pack.id === value) ?? null;
 }
 
 export function packHref(packId: PackId): string {
@@ -389,7 +392,7 @@ export function packIdFromProblemIds(
 ): PackId | null {
   if (problemIds.length !== 3) return null;
   return (
-    PRACTICE_PACKS.find((pack) =>
+    ALL_PRACTICE_PACKS.find((pack) =>
       pack.problemIds.every((id, index) => id === problemIds[index]),
     )?.id ?? null
   );
@@ -400,7 +403,7 @@ export function packIdFromCompletedProblemIds(
   problemIds: readonly string[],
 ): PackId | null {
   if (problemIds.length < 1 || problemIds.length > 3) return null;
-  const matches = PRACTICE_PACKS.filter((pack) =>
+  const matches = ALL_PRACTICE_PACKS.filter((pack) =>
     Array.from(problemIds).every((id, index) => id === pack.problemIds[index]),
   );
   return matches.length === 1 ? matches[0].id : null;

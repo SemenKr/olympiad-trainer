@@ -6,6 +6,7 @@ import {
   PRACTICE_PACKS,
   validateCompletedEpisode,
 } from "../application/completed-practice-episode";
+import { MATH_BATCH_A_PACKS } from "../application/math-batch-a-packs";
 import { getPracticeProgressContribution } from "../application/practice-progress-evidence";
 import {
   finishPractice,
@@ -66,6 +67,61 @@ function storage(): Storage {
 
 const emptySummary = getPracticeSummary(finishPractice(startPractice()));
 const newPacks = PRACTICE_PACKS.slice(3);
+
+it.each(MATH_BATCH_A_PACKS)(
+  "keeps the active $id draft readable when local admission closes",
+  async (pack) => {
+    const store = storage();
+    vi.stubEnv("NODE_ENV", "test");
+    vi.stubEnv("VERCEL", undefined);
+    vi.stubEnv("VERCEL_ENV", undefined);
+    vi.stubEnv("VERCEL_TARGET_ENV", undefined);
+    vi.stubEnv("MATH_BATCH_A_TEST_ENABLED", "true");
+    try {
+      const problems = getLearnerSafePackProblems()[pack.id]!;
+      const first = startPackPracticeSession(pack.id);
+      expect(
+        await createPracticeSessionSnapshot(
+          first,
+          createPracticeAnswerState(problems[0]),
+          store,
+        ),
+      ).toBe(true);
+      const second = advancePracticeSession(
+        first,
+        createPracticeSessionResult(problems[0], emptySummary, "skipped"),
+      )!;
+      const answer = {
+        rawAnswer: "00",
+        status: "typing" as const,
+        practice: recordHintExposure(
+          recordAnswerResult(startPractice(), {
+            status: "incorrect",
+            normalizedAnswer: "0",
+          }),
+          problems[1].hints[0],
+        ),
+      };
+      expect(await savePracticeSessionSnapshot(second, answer, store)).toBe(
+        true,
+      );
+      vi.stubEnv("MATH_BATCH_A_TEST_ENABLED", undefined);
+      expect(getLearnerSafePackProblems()[pack.id]).toBeUndefined();
+      const restored = await readPracticeSessionSnapshot(store);
+      expect(restored).toMatchObject({
+        mode: "pack",
+        problemIds: pack.problemIds,
+        activeProblemIndex: 1,
+        sessionId: first.sessionId,
+      });
+      expect(
+        restored && !("status" in restored) && restoreAnswerState(restored),
+      ).toEqual(answer);
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  },
+);
 
 describe("first batch through generic Pack storage and Finish", () => {
   it.each(
