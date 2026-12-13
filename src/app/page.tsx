@@ -16,6 +16,7 @@ import {
 import { CourseIcon } from "./course-icon";
 import styles from "./page.module.scss";
 import { recoveryEnabled } from "../modules/learner/server/recovery-security";
+import { visibleSupervisedCourseSubjects } from "../modules/practice/server/supervised-course-admission";
 
 export const metadata: Metadata = {
   title: { absolute: productOpenGraph.title },
@@ -72,6 +73,9 @@ export default function Home() {
       <nav className={styles["course-utilities"]} aria-label="Тренажёр">
         <Link href="/journey">Моё путешествие</Link>
         <Link href="/practice">Открыть текущую тренировку</Link>
+        {visibleSupervisedCourseSubjects().length > 0 && (
+          <Link href="/admissions">Вступительная подготовка</Link>
+        )}
         {recoveryEnabled() && <Link href="/restore">Сохранить доступ</Link>}
       </nav>
     </main>

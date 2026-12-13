@@ -36,12 +36,15 @@ export const prepareCoursePractice = (
   sessionId: string,
   subject: CoursePracticeSubject,
   storage?: Storage,
+  admissions?: true,
 ) =>
   readForCurrentOwner(
     (owner) =>
-      subject === "russian"
-        ? actions.prepareRussianPractice(sessionId, owner)
-        : actions.prepareCoursePractice(sessionId, owner, subject),
+      admissions
+        ? actions.prepareCoursePractice(sessionId, owner, subject, admissions)
+        : subject === "russian"
+          ? actions.prepareRussianPractice(sessionId, owner)
+          : actions.prepareCoursePractice(sessionId, owner, subject),
     storage,
   );
 

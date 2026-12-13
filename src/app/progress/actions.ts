@@ -29,6 +29,7 @@ import {
   type CoursePracticePlanVersion,
 } from "../../modules/practice/domain/practice-course";
 import type { PracticeJourneyFinish } from "../../modules/practice/application/practice-journey";
+import { isSupervisedCourseSubject } from "../../modules/practice/domain/supervised-course-route";
 
 export async function importBrowserProgressEvidence(
   raw: string | null,
@@ -154,14 +155,21 @@ export async function prepareCoursePractice(
   sessionId: string,
   expected: LocalLearnerOwner,
   subject: CoursePracticeSubject,
+  admissions?: true,
 ) {
   requireCourseSubject(subject);
+  if (
+    admissions !== undefined &&
+    (admissions !== true || !isSupervisedCourseSubject(subject))
+  )
+    throw new Error("Invalid supervised Practice start.");
   const owner = await resolveExpectedLearnerFromCookie(expected);
   const plan = await reserveCoursePractice(
     owner,
     sessionId,
     coursePracticeAdmissionEnabled(subject),
     subject,
+    admissions,
   );
   return { plan, problems: plan.problemIds.map(getLearnerSafePracticeProblem) };
 }

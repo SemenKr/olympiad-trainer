@@ -50,17 +50,20 @@ const learnerRoutes = new Set([
 
 export default function LearnerIdentityGate({
   children,
+  required = false,
 }: {
   children: ReactNode;
+  required?: boolean;
 }) {
   const pathname = usePathname();
   const course = readCoursePath(pathname);
   const optionalProfile =
-    pathname === "/" ||
-    pathname === "/practice/choose" ||
-    (course !== null && !course.section);
+    !required &&
+    (pathname === "/" ||
+      pathname === "/practice/choose" ||
+      (course !== null && !course.section));
   const publicOnly =
-    !optionalProfile && !course && !learnerRoutes.has(pathname);
+    !required && !optionalProfile && !course && !learnerRoutes.has(pathname);
   const [state, setState] = useState<"loading" | "ready" | "error" | "handoff">(
     "loading",
   );
