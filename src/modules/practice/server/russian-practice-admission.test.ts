@@ -91,6 +91,30 @@ it.each(["informatics", "literature"] as const)(
   },
 );
 
+it("allows Russian rehearsal expansion only through the existing local test path", () => {
+  vi.stubEnv("NODE_ENV", "test");
+  vi.stubEnv("VERCEL", undefined);
+  vi.stubEnv("VERCEL_ENV", undefined);
+  vi.stubEnv("VERCEL_TARGET_ENV", undefined);
+  vi.stubEnv("RUSSIAN_PRACTICE_TEST_ENABLED", undefined);
+  expect(expandedCoursePracticeEnabled("russian")).toBe(false);
+  vi.stubEnv("RUSSIAN_PRACTICE_TEST_ENABLED", "true");
+  expect(expandedCoursePracticeEnabled("russian")).toBe(true);
+
+  vi.stubEnv("VERCEL_TARGET_ENV", "preview");
+  expect(expandedCoursePracticeEnabled("russian")).toBe(false);
+  vi.stubEnv("VERCEL_TARGET_ENV", undefined);
+  vi.stubEnv("VERCEL_ENV", "preview");
+  expect(expandedCoursePracticeEnabled("russian")).toBe(false);
+
+  vi.stubEnv("NODE_ENV", "production");
+  vi.stubEnv("VERCEL", "1");
+  vi.stubEnv("VERCEL_TARGET_ENV", "preview");
+  vi.stubEnv("RUSSIAN_PRACTICE_HOSTED_ADMISSION", "preview");
+  expect(coursePracticeAdmissionEnabled("russian")).toBe(true);
+  expect(expandedCoursePracticeEnabled("russian")).toBe(false);
+});
+
 it.each(["informatics", "literature"] as const)(
   "admits %s V2 only with its own course and bank flags in Preview",
   (subject) => {

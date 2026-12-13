@@ -30,6 +30,10 @@ import {
   practiceReviewAssignments,
 } from "./progress-schema";
 import type { CompletedPracticeProblemFact } from "../application/completed-practice-episode";
+import {
+  RUSSIAN_BANK,
+  RUSSIAN_REHEARSAL_BANK,
+} from "../domain/practice-course";
 
 const testUrl = process.env.DATABASE_TEST_URL;
 
@@ -233,5 +237,70 @@ describe.skipIf(!testUrl)("Grade 5 Russian PostgreSQL", () => {
         (row) => row.sessionId === oldest && row.subject === "russian",
       ),
     ).toBe(true);
+  });
+
+  it("resumes and replays a local rehearsal plan after its admission closes", async () => {
+    const owner = learnerContext(learnerId);
+    await importLegacyProgress(owner, null);
+    const rehearsalIds = new Set(
+      RUSSIAN_REHEARSAL_BANK.slice(RUSSIAN_BANK.length).map(({ id }) => id),
+    );
+    vi.stubEnv("VERCEL", undefined);
+    vi.stubEnv("VERCEL_ENV", undefined);
+    vi.stubEnv("VERCEL_TARGET_ENV", undefined);
+    vi.stubEnv("RUSSIAN_PRACTICE_TEST_ENABLED", "true");
+    try {
+      for (let finishCount = 0; finishCount < 30; finishCount++) {
+        const sessionId = randomUUID();
+        const plan = await reserveCoursePractice(
+          owner,
+          sessionId,
+          true,
+          "russian",
+        );
+        const finish = {
+          mode: "core",
+          facts: { version: 2, plan, problems: plan.problemIds.map(answered) },
+        };
+        const save = () =>
+          persistFinishContributions(
+            owner,
+            sessionId,
+            [],
+            undefined,
+            finish,
+            plan.version,
+          );
+        if (!plan.problemIds.some((id) => rehearsalIds.has(id))) {
+          await save();
+          continue;
+        }
+
+        vi.stubEnv("RUSSIAN_PRACTICE_TEST_ENABLED", undefined);
+        expect(
+          await reserveCoursePractice(owner, sessionId, false, "russian"),
+        ).toEqual(plan);
+        expect(
+          await readBoundCoursePracticePlan(owner, sessionId, "russian"),
+        ).toEqual(plan);
+        const total = await readPracticeJourneyTotal(owner);
+        const result = await save();
+        expect(result).toMatchObject({ earnedXp: 30, totalXp: total + 30 });
+        expect(await save()).toEqual(result);
+        const normal = await reserveCoursePractice(
+          owner,
+          randomUUID(),
+          true,
+          "russian",
+        );
+        expect(normal.problemIds.some((id) => rehearsalIds.has(id))).toBe(
+          false,
+        );
+        return;
+      }
+      throw new Error("No rehearsal task became reachable in 30 sessions.");
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 });
