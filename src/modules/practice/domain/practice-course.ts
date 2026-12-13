@@ -39,7 +39,17 @@ export const RUSSIAN_BANK = Array.from({ length: 30 }, (_, index) => ({
   band: index % 5 === 0 ? 0 : index % 5 <= 2 ? 1 : 2,
 }));
 
-const russianIds = new Set(RUSSIAN_BANK.map(({ id }) => id));
+export const RUSSIAN_REHEARSAL_BANK = [
+  ...RUSSIAN_BANK,
+  { id: "ru5-31", skill: "ru.meaning", band: 1 },
+  { id: "ru5-32", skill: "ru.meaning", band: 2 },
+  { id: "ru5-33", skill: "ru.syntax", band: 1 },
+  { id: "ru5-34", skill: "ru.syntax", band: 2 },
+  { id: "ru5-35", skill: "ru.text", band: 1 },
+  { id: "ru5-36", skill: "ru.text", band: 2 },
+] as const;
+
+const russianIds = new Set(RUSSIAN_REHEARSAL_BANK.map(({ id }) => id));
 
 export type RussianPracticePlan = Readonly<{
   version: 3;
@@ -227,7 +237,7 @@ function readLiteraturePracticePlan(
 }
 
 export const practiceCourseContent = {
-  russian: { bank: RUSSIAN_BANK, skills: RUSSIAN_SKILLS },
+  russian: { bank: RUSSIAN_REHEARSAL_BANK, skills: RUSSIAN_SKILLS },
   informatics: { bank: INFORMATICS_BANK, skills: INFORMATICS_SKILLS },
   literature: { bank: LITERATURE_BANK, skills: LITERATURE_SKILLS },
 } as const;

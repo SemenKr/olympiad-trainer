@@ -35,8 +35,14 @@ export function informaticsLearningQualityEnabled() {
 }
 
 export function expandedCoursePracticeEnabled(subject: CoursePracticeSubject) {
-  if (subject === "russian" || !coursePracticeAdmissionEnabled(subject))
-    return false;
+  if (!coursePracticeAdmissionEnabled(subject)) return false;
+  if (subject === "russian") {
+    return (
+      !process.env.VERCEL &&
+      !process.env.VERCEL_ENV &&
+      !process.env.VERCEL_TARGET_ENV
+    );
+  }
 
   const prefix = subject.toUpperCase();
   if (process.env.VERCEL) {

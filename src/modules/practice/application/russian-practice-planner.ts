@@ -5,6 +5,7 @@ import {
   type CoursePracticeSubject,
   type LiteraturePracticePlan,
   RUSSIAN_BANK,
+  RUSSIAN_REHEARSAL_BANK,
   RUSSIAN_SKILLS,
   type RussianPracticePlan,
 } from "../domain/practice-course";
@@ -141,9 +142,10 @@ function selectDistinctWorks(
 export function composeRussianPracticePlan(
   episodes: CourseHistory,
   finishes: number,
+  rehearsalBankEnabled = false,
 ): RussianPracticePlan {
   const { problemIds } = selectCourseProblems(
-    RUSSIAN_BANK,
+    rehearsalBankEnabled ? RUSSIAN_REHEARSAL_BANK : RUSSIAN_BANK,
     Object.keys(RUSSIAN_SKILLS),
     episodes,
     finishes,
@@ -159,7 +161,7 @@ export function composeCoursePracticePlan(
   expandedBankEnabled = false,
 ): CoursePracticePlan {
   if (subject === "russian")
-    return composeRussianPracticePlan(episodes, finishes);
+    return composeRussianPracticePlan(episodes, finishes, expandedBankEnabled);
   if (subject === "literature")
     return composeLiteraturePracticePlan(
       episodes,

@@ -7,6 +7,7 @@ import {
 import type { CompletedPracticeProblemFact } from "./completed-practice-episode";
 import {
   RUSSIAN_BANK,
+  RUSSIAN_REHEARSAL_BANK,
   INFORMATICS_BANK,
   INFORMATICS_BASE_BANK,
   readCoursePracticePlan,
@@ -64,6 +65,40 @@ describe("Russian Practice plan", () => {
       episodes.unshift(problemIds.map((id) => fact(id, true)));
     }
     expect(seen).toEqual(new Set(RUSSIAN_BANK.map(({ id }) => id)));
+  });
+
+  it("reaches local rehearsal items while keeping the starter and saved V3 plans", () => {
+    const seen = new Set<string>();
+    const episodes: CompletedPracticeProblemFact[][] = [];
+    const bank = new Map(RUSSIAN_REHEARSAL_BANK.map((item) => [item.id, item]));
+    const newIds = RUSSIAN_REHEARSAL_BANK.slice(RUSSIAN_BANK.length).map(
+      ({ id }) => id,
+    );
+    for (let finishes = 0; finishes < 30; finishes++) {
+      const plan = composeCoursePracticePlan(
+        "russian",
+        episodes,
+        finishes,
+        undefined,
+        true,
+      );
+      expect(readCoursePracticePlan(plan)).toEqual(plan);
+      if (finishes === 0)
+        expect(plan).toEqual(composeRussianPracticePlan([], 0));
+      expect(
+        new Set(plan.problemIds.map((id) => bank.get(id)?.skill)).size,
+      ).toBe(3);
+      expect(
+        composeCoursePracticePlan(
+          "russian",
+          episodes,
+          finishes,
+        ).problemIds.some((id) => newIds.some((newId) => newId === id)),
+      ).toBe(false);
+      plan.problemIds.forEach((id) => seen.add(id));
+      episodes.unshift(plan.problemIds.map((id) => fact(id, true)));
+    }
+    expect(seen).toEqual(new Set(bank.keys()));
   });
 });
 

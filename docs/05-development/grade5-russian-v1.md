@@ -15,6 +15,8 @@ Apply the existing migration runner to a disposable local database through migra
 
 Hosted Russian admission defaults to closed. An explicitly authorized, deployment-protected Vercel Preview opens new starts with the server variable `RUSSIAN_PRACTICE_HOSTED_ADMISSION=preview` at both build and runtime. Production stays closed for every value. Verify the isolated Preview database binding and migration 0025 before learner writes. Keep an admission-off build of the same reader-capable source on the same database for rollback. Closing admission blocks new starts and keeps issued plans, pending Finish, History and shared XP readable.
 
+The existing local test mode includes six rehearsal tasks on word meaning, sentence roles and evidence in a text. The V3 reader recognizes all 36 IDs, while hosted Preview keeps its 30-task selection. Record an educator's decision and permitted use for the six tasks before requesting any further admission. [Rehearsal dossier](../02-research/grade5-russian-practice-bank.md#локальная-репетиция--чтение-формулировок-и-связного-текста)
+
 The combined content and PostgreSQL checks cover all 30 independent keys, format validation, subject isolation, concurrent reservation, Finish replay after reservation cleanup and course-scoped pruning. The Chrome rehearsal uses actual Next actions, canonical IndexedDB and PostgreSQL.
 
 ## Remaining release gates
