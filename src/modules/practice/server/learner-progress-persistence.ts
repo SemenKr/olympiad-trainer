@@ -15,6 +15,8 @@ import {
 import { readAdaptiveEpisodeObservations } from "../application/adaptive-episode-observations";
 import { composeAdaptiveCorePlan } from "../application/adaptive-core-planner";
 import { adaptiveCoreAdmissionEnabled } from "./adaptive-core-admission";
+import { isMathBatchAPack } from "../application/math-batch-a-packs";
+import { mathBatchARehearsalEnabled } from "./math-batch-a-admission";
 import {
   expandedCoursePracticeEnabled,
   informaticsLearningQualityEnabled,
@@ -690,6 +692,12 @@ export async function persistFinishContributions(
         );
       return award ?? null;
     }
+    if (
+      completedPackId &&
+      isMathBatchAPack(completedPackId) &&
+      !mathBatchARehearsalEnabled()
+    )
+      throw new Error("Mathematics rehearsal is unavailable.");
     const reservationKey = and(
       eq(practiceRussianPlans.learnerId, learnerId),
       eq(practiceRussianPlans.sessionId, sessionId),

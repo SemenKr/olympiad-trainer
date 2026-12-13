@@ -4,7 +4,10 @@ import {
   packById,
   packHref,
   PRACTICE_PACKS,
+  type PracticePack,
 } from "../../../modules/practice/application/completed-practice-episode";
+import { MATH_BATCH_A_PACKS } from "../../../modules/practice/application/math-batch-a-packs";
+import { mathBatchARehearsalEnabled } from "../../../modules/practice/server/math-batch-a-admission";
 import { HomeNavigation } from "../../home-navigation";
 import { LEARNING_PATH_V1 } from "../../../modules/practice/application/learning-path";
 import {
@@ -15,18 +18,19 @@ import styles from "../../page.module.scss";
 
 const PATH_SECTION = "recommended-packs";
 const ADDITIONAL_SECTION = "additional-packs";
+const REHEARSAL_SECTION = "math-batch-a-packs";
 
 function PackCard({
   pack,
   step,
   description,
 }: {
-  pack: (typeof PRACTICE_PACKS)[number];
+  pack: PracticePack;
   step?: number;
   description?: string;
 }) {
   const titleId = `${pack.id}-title`;
-  const code = pack.id.replace("pack-", "").toUpperCase();
+  const code = pack.id.replace(/^pack-(math-)?/, "").toUpperCase();
 
   return (
     <li>
@@ -44,6 +48,7 @@ function PackCard({
 }
 
 export default function ChoosePracticePage() {
+  const showRehearsal = mathBatchARehearsalEnabled();
   const additional = PRACTICE_PACKS.filter(
     (pack) => !LEARNING_PATH_V1.some((entry) => entry.packId === pack.id),
   );
@@ -66,6 +71,11 @@ export default function ChoosePracticePage() {
         <a className={styles.secondary} href={`#${ADDITIONAL_SECTION}`}>
           Дополнительные наборы
         </a>
+        {showRehearsal && (
+          <a className={styles.secondary} href={`#${REHEARSAL_SECTION}`}>
+            Локальная проба
+          </a>
+        )}
       </nav>
       <OptionalUnfinishedPracticeContext>
         <section
@@ -112,6 +122,25 @@ export default function ChoosePracticePage() {
             ))}
           </ul>
         </section>
+        {showRehearsal && (
+          <section
+            className={styles["pack-group"]}
+            aria-labelledby={REHEARSAL_SECTION}
+          >
+            <h2 id={REHEARSAL_SECTION} tabIndex={-1}>
+              Локальная проба · партия A
+            </h2>
+            <ul
+              role="list"
+              aria-labelledby={REHEARSAL_SECTION}
+              className={styles["pack-grid"]}
+            >
+              {MATH_BATCH_A_PACKS.map((pack) => (
+                <PackCard key={pack.id} pack={pack} />
+              ))}
+            </ul>
+          </section>
+        )}
       </OptionalUnfinishedPracticeContext>
       <Link className={styles["text-link"]} href="/">
         ← На главную

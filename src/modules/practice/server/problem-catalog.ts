@@ -2,6 +2,8 @@ import "server-only";
 import { LITERATURE_PROBLEMS } from "./literature-problems";
 import { INFORMATICS_PROBLEMS } from "./informatics-problems";
 import { RUSSIAN_PROBLEMS } from "./russian-problems";
+import { MATH_BATCH_A_PROBLEMS } from "./math-batch-a-problems";
+import { mathBatchARehearsalEnabled } from "./math-batch-a-admission";
 import type { PracticeSubject } from "../domain/practice-course";
 import type { OriginalContentProvenance } from "./original-content-provenance";
 import { NEW_PROBLEM_DEFINITIONS } from "./new-problem-modules";
@@ -13,12 +15,15 @@ import {
 import type {
   LearnerSafePracticeProblem,
   LearnerSafePracticeReading,
+  PackProblems,
+  PracticePackProblems,
   RevealedPracticeHint,
   RevealedPracticeSolution,
   RevealedReasoningCheckpoint,
 } from "../application/practice-problem-presentation";
 import type { ReasoningCheckpointOptionId } from "../application/reasoning-checkpoint";
 import {
+  ALL_PRACTICE_PACKS,
   PACK_A_PROBLEM_IDS,
   PACK_B_PROBLEM_IDS,
   PACK_C_PROBLEM_IDS,
@@ -3841,6 +3846,7 @@ export const PRACTICE_PROBLEM_DEFINITIONS: readonly ProblemDefinition[] = [
 
 export const ALL_PRACTICE_PROBLEM_DEFINITIONS = [
   ...PRACTICE_PROBLEM_DEFINITIONS,
+  ...MATH_BATCH_A_PROBLEMS,
   ...RUSSIAN_PROBLEMS,
   ...INFORMATICS_PROBLEMS,
   ...LITERATURE_PROBLEMS,
@@ -3908,41 +3914,19 @@ export function getLearnerSafePracticeProblem(
   };
 }
 
-export function getLearnerSafePackProblems(): Readonly<
-  Record<
-    PackId,
-    readonly [
-      LearnerSafePracticeProblem,
-      LearnerSafePracticeProblem,
-      LearnerSafePracticeProblem,
-    ]
-  >
-> {
-  const packs: Partial<
-    Record<
-      PackId,
-      readonly [
-        LearnerSafePracticeProblem,
-        LearnerSafePracticeProblem,
-        LearnerSafePracticeProblem,
-      ]
-    >
-  > = {};
-  for (const pack of PRACTICE_PACKS) {
+export function getLearnerSafePackProblems(): PracticePackProblems {
+  const packs: Partial<Record<PackId, PackProblems>> = {};
+  const admittedPacks = mathBatchARehearsalEnabled()
+    ? ALL_PRACTICE_PACKS
+    : PRACTICE_PACKS;
+  for (const pack of admittedPacks) {
     packs[pack.id] = [
       getLearnerSafePracticeProblem(pack.problemIds[0]),
       getLearnerSafePracticeProblem(pack.problemIds[1]),
       getLearnerSafePracticeProblem(pack.problemIds[2]),
     ];
   }
-  return packs as Record<
-    PackId,
-    readonly [
-      LearnerSafePracticeProblem,
-      LearnerSafePracticeProblem,
-      LearnerSafePracticeProblem,
-    ]
-  >;
+  return packs as PracticePackProblems;
 }
 
 function getReasoningCheckpointDefinition(

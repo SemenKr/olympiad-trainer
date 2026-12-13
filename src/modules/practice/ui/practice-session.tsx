@@ -42,6 +42,7 @@ import {
 
 import type {
   LearnerSafePracticeProblem,
+  PracticePackProblems,
   RevealedPracticeHint,
   RevealedPracticeSolution,
   RevealedReasoningCheckpoint,
@@ -150,16 +151,7 @@ type PracticeSessionProps = Readonly<{
     LearnerSafePracticeProblem,
     LearnerSafePracticeProblem,
   ];
-  packs?: Readonly<
-    Record<
-      PackId,
-      readonly [
-        LearnerSafePracticeProblem,
-        LearnerSafePracticeProblem,
-        LearnerSafePracticeProblem,
-      ]
-    >
-  >;
+  packs?: PracticePackProblems;
   startPackId?: PackId;
   transferProblem?: LearnerSafePracticeProblem;
   parrotsProblem?: LearnerSafePracticeProblem;
@@ -205,7 +197,7 @@ export function getActivePracticeProblem(
     }
     const packId = packIdFromProblemIds(session.problemIds ?? []);
     return packId
-      ? (packs?.[packId][session.activeProblemIndex] ?? null)
+      ? (packs?.[packId]?.[session.activeProblemIndex] ?? null)
       : null;
   }
   if (session.mode === "review")
@@ -738,7 +730,8 @@ export function PracticeSession({
               completedResults: [],
             };
           }
-          if (!snapshot && startMode === "pack" && !packs?.[startPackId]) {
+          const startingPackProblems = packs?.[startPackId];
+          if (!snapshot && startMode === "pack" && !startingPackProblems) {
             if (active) setRestoreError(true);
             return;
           }
@@ -761,7 +754,7 @@ export function PracticeSession({
                 startMode === "transfer"
                   ? adaptiveProblem
                   : startMode === "pack"
-                    ? packs![startPackId][0]
+                    ? (startingPackProblems?.[0] ?? problems[0])
                     : (plannedProblems?.[0] ?? problems[0]),
               );
           if (!snapshot && startMode === "pack") {

@@ -35,6 +35,7 @@ import {
   packProblemIds,
   validateCompletedEpisode,
 } from "../application/completed-practice-episode";
+import { MATH_BATCH_A_PACKS } from "../application/math-batch-a-packs";
 import {
   learners,
   practiceCompletedEpisodes,
@@ -205,6 +206,73 @@ async function learner() {
 }
 
 describe.skipIf(!testUrl)("PostgreSQL learner Progress", () => {
+  it("persists rehearsal Pack prefixes only locally and replays prior receipts with admission closed", async () => {
+    const context = learnerContext(await learner());
+    await importLegacyProgress(context, null);
+    vi.stubEnv("NODE_ENV", "test");
+    vi.stubEnv("VERCEL", undefined);
+    vi.stubEnv("VERCEL_ENV", undefined);
+    vi.stubEnv("VERCEL_TARGET_ENV", undefined);
+    vi.stubEnv("MATH_BATCH_A_TEST_ENABLED", "true");
+    try {
+      const records = [];
+      for (const pack of MATH_BATCH_A_PACKS) {
+        const sessionId = randomUUID();
+        const facts = {
+          version: 1,
+          problems: [
+            {
+              ...noAnswer(pack.problemIds[0]),
+              outcome: "eventually-correct",
+              validSubmissionCount: 2,
+              hintLevelsExposed: ["focus"],
+            },
+          ],
+        };
+        const finish = (id = sessionId) =>
+          persistFinishContributions(
+            context,
+            id,
+            [],
+            undefined,
+            { mode: "pack", facts },
+            2,
+          );
+        records.push({ finish, award: await finish() });
+      }
+      const history = await readRecentPracticeEpisodes(context);
+      expect(history).toHaveLength(6);
+      expect(history[0]).toMatchObject({
+        mode: "pack",
+        problems: [{ validSubmissionCount: 2, hintLevelsExposed: ["focus"] }],
+      });
+      vi.stubEnv("VERCEL", "1");
+      vi.stubEnv("VERCEL_ENV", "production");
+      for (const { finish, award } of records) {
+        await expect(finish()).resolves.toEqual(award);
+        await expect(finish(randomUUID())).rejects.toThrow(
+          "Mathematics rehearsal is unavailable.",
+        );
+      }
+      expect(new Set(await readCompletedPackIds(context))).toEqual(
+        new Set(MATH_BATCH_A_PACKS.map(({ id }) => id)),
+      );
+      expect(await readRecentPracticeEpisodes(context)).toEqual(history);
+      const receipts = await getProgressDb()
+        .select()
+        .from(practiceFinishReceipts)
+        .where(eq(practiceFinishReceipts.learnerId, context.learnerId));
+      const awards = await getProgressDb()
+        .select()
+        .from(practiceJourneyAwards)
+        .where(eq(practiceJourneyAwards.learnerId, context.learnerId));
+      expect(receipts).toHaveLength(6);
+      expect(awards).toHaveLength(6);
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
   it("preserves historical progress and accepts core and U Finish in hosted environments", async () => {
     vi.stubEnv("VERCEL", "1");
     vi.stubEnv("ORIGINAL_ONLY_BETA", "true");

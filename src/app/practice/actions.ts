@@ -1,6 +1,8 @@
 "use server";
 
 import { validateCorePracticePlan } from "../../modules/practice/application/completed-practice-episode";
+import { isMathBatchAProblem } from "../../modules/practice/application/math-batch-a-packs";
+import { mathBatchARehearsalEnabled } from "../../modules/practice/server/math-batch-a-admission";
 import { requireSimulationAssistanceAllowed } from "../../modules/simulation/server/assistance-guard";
 
 import type {
@@ -36,7 +38,11 @@ async function requirePracticeContentAccess(
   sessionId: unknown,
 ) {
   const { subject } = getProblemDefinition(problemId);
-  if (subject === "mathematics") return;
+  if (subject === "mathematics") {
+    if (isMathBatchAProblem(problemId) && !mathBatchARehearsalEnabled())
+      throw new Error("Mathematics rehearsal is unavailable.");
+    return;
+  }
   const plan = await readBoundCoursePracticePlan(
     await resolveLearnerFromCookie(),
     sessionId,
