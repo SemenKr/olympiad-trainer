@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
-import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 import {
   createTestLearner,
@@ -34,6 +34,7 @@ import {
   RUSSIAN_BANK,
   RUSSIAN_REHEARSAL_BANK,
 } from "../domain/practice-course";
+import { RUSSIAN_BATCH_3 } from "../domain/russian-rehearsal-bank";
 
 const testUrl = process.env.DATABASE_TEST_URL;
 
@@ -51,11 +52,11 @@ function answered(problemId: string): CompletedPracticeProblemFact {
 
 describe.skipIf(!testUrl)("Grade 5 Russian PostgreSQL", () => {
   let learnerId: string;
-  beforeAll(async () => {
+  beforeEach(async () => {
     process.env.DATABASE_URL = testUrl;
     learnerId = await createTestLearner(randomUUID());
   });
-  afterAll(async () => {
+  afterEach(async () => {
     for (const table of [
       practiceRussianPlans,
       practiceReviewAssignments,
@@ -239,18 +240,25 @@ describe.skipIf(!testUrl)("Grade 5 Russian PostgreSQL", () => {
     ).toBe(true);
   });
 
-  it("resumes and replays a local rehearsal plan after its admission closes", async () => {
+  it("reaches all 60 local tasks and resumes a Batch 3 plan after closing admission", async () => {
     const owner = learnerContext(learnerId);
     await importLegacyProgress(owner, null);
     const rehearsalIds = new Set(
       RUSSIAN_REHEARSAL_BANK.slice(RUSSIAN_BANK.length).map(({ id }) => id),
     );
+    const batch3Ids = new Set<string>(RUSSIAN_BATCH_3.map(({ id }) => id));
+    const seen = new Set<string>();
+    let replayChecked = false;
     vi.stubEnv("VERCEL", undefined);
     vi.stubEnv("VERCEL_ENV", undefined);
     vi.stubEnv("VERCEL_TARGET_ENV", undefined);
     vi.stubEnv("RUSSIAN_PRACTICE_TEST_ENABLED", "true");
     try {
-      for (let finishCount = 0; finishCount < 30; finishCount++) {
+      for (
+        let finishCount = 0;
+        finishCount < 30 && seen.size < RUSSIAN_REHEARSAL_BANK.length;
+        finishCount++
+      ) {
         const sessionId = randomUUID();
         const plan = await reserveCoursePractice(
           owner,
@@ -258,6 +266,9 @@ describe.skipIf(!testUrl)("Grade 5 Russian PostgreSQL", () => {
           true,
           "russian",
         );
+        for (const id of plan.problemIds) seen.add(id);
+        if (finishCount === 0)
+          expect(plan.problemIds).toEqual(["ru5-01", "ru5-06", "ru5-11"]);
         const finish = {
           mode: "core",
           facts: { version: 2, plan, problems: plan.problemIds.map(answered) },
@@ -271,7 +282,7 @@ describe.skipIf(!testUrl)("Grade 5 Russian PostgreSQL", () => {
             finish,
             plan.version,
           );
-        if (!plan.problemIds.some((id) => rehearsalIds.has(id))) {
+        if (replayChecked || !plan.problemIds.some((id) => batch3Ids.has(id))) {
           await save();
           continue;
         }
@@ -296,9 +307,11 @@ describe.skipIf(!testUrl)("Grade 5 Russian PostgreSQL", () => {
         expect(normal.problemIds.some((id) => rehearsalIds.has(id))).toBe(
           false,
         );
-        return;
+        replayChecked = true;
+        vi.stubEnv("RUSSIAN_PRACTICE_TEST_ENABLED", "true");
       }
-      throw new Error("No rehearsal task became reachable in 30 sessions.");
+      expect(replayChecked).toBe(true);
+      expect(seen).toEqual(new Set(RUSSIAN_REHEARSAL_BANK.map(({ id }) => id)));
     } finally {
       vi.unstubAllEnvs();
     }

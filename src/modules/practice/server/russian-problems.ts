@@ -1,5 +1,7 @@
 import "server-only";
 
+import { russianBatch3Problems } from "./russian-batch-3-problems";
+
 import {
   originalPracticeBank,
   type AuthoredPracticeProblem,
@@ -1142,4 +1144,5 @@ const rehearsal = [
 export const RUSSIAN_PROBLEMS = [
   ...originalPracticeBank(authored, provenance),
   ...originalPracticeBank(rehearsal, rehearsalProvenance),
+  ...originalPracticeBank(russianBatch3Problems, rehearsalProvenance),
 ];
