@@ -14,9 +14,11 @@ import { PracticeSession } from "@/modules/practice/ui/practice-session";
 export function PracticePageContent({
   subject = "mathematics",
   workspaceCourse,
+  admissions,
 }: {
   subject?: PracticeSubject;
   workspaceCourse?: PracticeSubject;
+  admissions?: true;
 }) {
   const problems = [
     getLearnerSafePracticeProblem(PRACTICE_SESSION_PROBLEM_IDS[0]),
@@ -30,6 +32,7 @@ export function PracticePageContent({
       problems={problems}
       workspaceCourse={workspaceCourse}
       startCourse={subject === "mathematics" ? undefined : subject}
+      admissions={admissions}
       courseAdmission={
         subject !== "mathematics" && coursePracticeAdmissionEnabled(subject)
       }

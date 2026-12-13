@@ -21,6 +21,10 @@ import {
   expandedCoursePracticeEnabled,
   informaticsLearningQualityEnabled,
 } from "./russian-practice-admission";
+import {
+  supervisedCourseAdmissionEnabled,
+  supervisedCoursePlan,
+} from "./supervised-course-admission";
 import { isEligibleReviewSource } from "../application/review";
 import { randomUUID, createHash } from "node:crypto";
 import { and, count, desc, eq, inArray, isNull, sql } from "drizzle-orm";
@@ -1154,6 +1158,7 @@ export async function reserveCoursePractice(
   sessionId: string,
   allowNew: boolean,
   subject: CoursePracticeSubject,
+  admissions?: true,
 ) {
   if (typeof sessionId !== "string" || !SESSION_ID.test(sessionId))
     throw new Error("Invalid Practice session.");
@@ -1189,8 +1194,22 @@ export async function reserveCoursePractice(
         ),
       );
     if (finished) throw new Error("Practice already finished.");
+    if (admissions) {
+      if (!supervisedCourseAdmissionEnabled(subject))
+        throw new Error("Supervised Practice start is unavailable.");
+      const plan = supervisedCoursePlan(subject);
+      await tx
+        .insert(practiceRussianPlans)
+        .values({ learnerId, sessionId, plan });
+      return plan;
+    }
     const [total] = await tx
-      .select({ count: count() })
+      .select({
+        count: count(),
+        hasOrdinaryFinish: sql<boolean>`coalesce(bool_or(
+          ${practiceFinishReceipts.coursePlan} IS DISTINCT FROM ${JSON.stringify(supervisedCoursePlan(subject))}::jsonb
+        ), false)`,
+      })
       .from(practiceFinishReceipts)
       .where(
         and(
@@ -1198,15 +1217,20 @@ export async function reserveCoursePractice(
           eq(practiceFinishReceipts.subject, subject),
         ),
       );
-    const episodes = await readCourseEpisodeFacts(tx, learnerId, subject);
+    // Preserve the first ordinary plan after any number of supervised finishes.
+    const finishes = total.hasOrdinaryFinish ? total.count : 0;
+    const episodes = finishes
+      ? await readCourseEpisodeFacts(tx, learnerId, subject)
+      : [];
     const expandedBankEnabled = expandedCoursePracticeEnabled(subject);
     const informaticsTransfer =
       subject === "informatics" &&
+      finishes > 0 &&
       practiceCourseContent.informatics.bank.length > 30 &&
       (informaticsLearningQualityEnabled() || expandedBankEnabled)
         ? {
             possiblySeenTargetIds:
-              total.count > episodes.length
+              finishes > episodes.length
                 ? await readPrunedInformaticsTransferTargets(tx, learnerId)
                 : [],
           }
@@ -1214,7 +1238,7 @@ export async function reserveCoursePractice(
     const plan = composeCoursePracticePlan(
       subject,
       episodes.map(({ problems }) => problems),
-      total.count,
+      finishes,
       informaticsTransfer,
       expandedBankEnabled,
     );

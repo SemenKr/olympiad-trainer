@@ -6,6 +6,7 @@ import {
   type CoursePracticePlanVersion,
   type CoursePracticeSubject,
 } from "../domain/practice-course";
+import { isSupervisedCourseSubject } from "../domain/supervised-course-route";
 import { plannedCourse } from "./course-presentation";
 import {
   isCanonicalStorage,
@@ -866,18 +867,23 @@ function finishVersion(plan: CorePracticePlan | undefined) {
 type CourseStartIntent = Readonly<{
   sessionId: string;
   status: "starting";
+  admissions?: true;
   plan: Pick<CoursePracticePlan, "grade" | "policy" | "version" | "subject">;
 }>;
 
 function courseStartIntent(value: unknown): CourseStartIntent | null {
   if (
     !record(value) ||
-    !exactKeys(value, ["status", "sessionId", "plan"]) ||
+    !(value.admissions === true
+      ? exactKeys(value, ["status", "sessionId", "plan", "admissions"])
+      : exactKeys(value, ["status", "sessionId", "plan"])) ||
     value.status !== "starting" ||
     !validSessionId(value.sessionId) ||
     !record(value.plan) ||
     !exactKeys(value.plan, ["version", "grade", "subject", "policy"]) ||
     !isCoursePracticeSubject(value.plan.subject) ||
+    (value.admissions === true &&
+      !isSupervisedCourseSubject(value.plan.subject)) ||
     value.plan.version !== COURSE_PLAN_VERSIONS[value.plan.subject] ||
     value.plan.grade !== 5 ||
     value.plan.policy !== 1
@@ -913,7 +919,10 @@ export type PracticeTransition = ReturnType<typeof inspectPracticeTransition>;
 export async function claimCoursePracticeStart(
   subject: CoursePracticeSubject,
   storage?: Storage,
+  admissions?: true,
 ) {
+  if (admissions && !isSupervisedCourseSubject(subject))
+    throw new Error("Invalid supervised Practice course.");
   const store = storage ?? captureLearnerStorage();
   if (!isCanonicalStorage(store))
     throw new Error(
@@ -933,11 +942,16 @@ export async function claimCoursePracticeStart(
           throw new CanonicalPersistenceError("conflict");
         const raw = store.getItem(PRACTICE_SESSION_STORAGE_KEY);
         const existing = courseStartIntent(parsedRaw(raw));
-        if (existing?.plan.subject === subject) return existing.sessionId;
+        if (existing?.plan.subject === subject)
+          return {
+            sessionId: existing.sessionId,
+            admissions: existing.admissions,
+          };
         if (raw !== null) throw new CanonicalPersistenceError("conflict");
         const intent: CourseStartIntent = {
           status: "starting",
           sessionId: crypto.randomUUID(),
+          ...(admissions && { admissions }),
           plan: {
             version: COURSE_PLAN_VERSIONS[subject],
             grade: 5,
@@ -955,7 +969,7 @@ export async function claimCoursePracticeStart(
           record.sessionId = intent.sessionId;
           record.operations[intent.sessionId] = "restored";
         });
-        return intent.sessionId;
+        return { sessionId: intent.sessionId, admissions: intent.admissions };
       },
     ),
   );
