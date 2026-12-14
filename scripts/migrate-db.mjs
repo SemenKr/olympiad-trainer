@@ -3,10 +3,15 @@ import { resolve } from "node:path";
 import pg from "pg";
 import { migrationTarget } from "./migration-target.mjs";
 
+import { cleanTarget, grantRuntime, requireEmpty } from "./clean-database.mjs";
+
+const clean = process.argv.includes("--clean-init");
 const { connectionString } = migrationTarget(process.env, {
   requireReleaseGate: true,
 });
-const client = new pg.Client({ connectionString });
+const client = new pg.Client({
+  connectionString: clean ? cleanTarget(process.env) : connectionString,
+});
 const plan = JSON.parse(
   await readFile(resolve("db/migration-plan.json"), "utf8"),
 );
@@ -23,6 +28,7 @@ try {
   if (!timeouts.lock_ok || !timeouts.statement_ok)
     throw new Error("Migration transaction timeouts could not be verified.");
   await client.query("SELECT pg_advisory_xact_lock(24199601)");
+  if (clean) await requireEmpty(client);
   await client.query(
     "CREATE TABLE IF NOT EXISTS schema_migrations (name text PRIMARY KEY)",
   );
@@ -128,6 +134,7 @@ try {
   ) {
     throw new Error("MIGRATION_PHASE must be expand or contract.");
   }
+  if (clean) await grantRuntime(client);
   await client.query("COMMIT");
 } catch (error) {
   await client.query("ROLLBACK");

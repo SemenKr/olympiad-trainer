@@ -1,5 +1,7 @@
 # Документация Olympiad Trainer
 
+[Production • переход на чистую базу и регулярные релизы](05-development/production-release.md)
+
 - [00-project](00-project/) — [видение многопредметной платформы](00-project/project-vision.md), [утверждённая стратегия Product 1.0](00-project/product-strategy-v1.md) и [план Mathematics V2](00-project/grade5-curriculum-roadmap-v1.md).
 - [02-research](02-research/) — исследование задач ВсОШ, навыков, learning evidence, recommendation/review моделей и [Learner Validation v0](02-research/learner-validation-v0.md).
 - [03-ux](03-ux/) — пользовательские сценарии и актуальные UX-контракты, включая [Finish & Encouragement UX v0](03-ux/finish-encouragement-v0.md) и [сравнение интерфейса до и после UI polish v1](03-ux/ui-polish-v1.md).
