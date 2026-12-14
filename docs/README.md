@@ -44,6 +44,8 @@ Grade 5 Literature Practice V1. [approved design and research](04-architecture/g
 
 Grade 5 Russian Practice V1. [implementation walkthrough and release gates](05-development/grade5-russian-v1.md).
 
+[Сводка готовности четырёх курсов 5 класса](05-development/grade5-four-subject-release.md) содержит инвентарь, ограничения публикации и сценарий локальной проверки.
+
 Предметные тренировки имеют отдельные технические проверки, решения об учебной приёмке и допуски к выпуску. Статусы Informatics и Literature V2 описаны в [сценарии защищённой проверки](05-development/grade5-v2-beta-readiness.md). Будущие классы и симуляции вступительных испытаний указаны в [видении платформы](00-project/project-vision.md#направления-развития-платформы).
 
 Сопровождение документации при существенных изменениях описано в [навыке Implementer](../tools/codex/skills/maintain-documentation/SKILL.md).

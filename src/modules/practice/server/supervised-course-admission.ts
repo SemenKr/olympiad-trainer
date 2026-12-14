@@ -1,4 +1,5 @@
 import "server-only";
+import { practiceEnvironment } from "./practice-environment";
 
 import {
   isSupervisedCourseSubject,
@@ -10,6 +11,7 @@ import {
 } from "./russian-practice-admission";
 
 export function supervisedCourseAdmissionEnabled(subject: unknown) {
+  if (practiceEnvironment() === "production") return false;
   if (subject === "russian") return russianPracticeAdmissionEnabled();
   return (
     isSupervisedCourseSubject(subject) && expandedCoursePracticeEnabled(subject)

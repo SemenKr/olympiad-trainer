@@ -1,11 +1,15 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, expect, it, vi } from "vitest";
 import Home from "../../page";
+import CourseSectionPage from "./[section]/page";
 import CourseLayout from "./layout";
 import { CourseNavigation } from "./course-navigation";
 import { readCoursePath } from "../../../modules/practice/ui/course-routes";
 
 vi.mock("server-only", () => ({}));
+vi.mock("../../practice/practice-page-content", () => ({
+  PracticePageContent: () => null,
+}));
 
 afterEach(() => vi.unstubAllEnvs());
 
@@ -57,3 +61,20 @@ it("marks the course section and links to shared Journey", () => {
   });
   expect(readCoursePath("/5/russian/history/extra")).toBeNull();
 });
+
+it.each(["practice", "history", "progress"])(
+  "rejects closed %s before rendering the section",
+  async (section) => {
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("VERCEL", "1");
+    vi.stubEnv("VERCEL_ENV", "production");
+    vi.stubEnv("VERCEL_TARGET_ENV", "production");
+    for (const subject of ["russian", "informatics", "literature"]) {
+      await expect(
+        CourseSectionPage({
+          params: Promise.resolve({ grade: "5", subject, section }),
+        }),
+      ).rejects.toThrow("NEXT_HTTP_ERROR_FALLBACK;404");
+    }
+  },
+);

@@ -7,6 +7,18 @@ import { adaptiveCoreAdmissionEnabled } from "./adaptive-core-admission";
 describe("adaptive core admission", () => {
   it.each([
     {},
+    {
+      NODE_ENV: "test",
+      ADAPTIVE_CORE_V2_ENABLED: "true",
+      VERCEL_TARGET_ENV: "production",
+    },
+    {
+      NODE_ENV: "production",
+      VERCEL: "1",
+      VERCEL_ENV: "production",
+      VERCEL_TARGET_ENV: "preview",
+      ADAPTIVE_CORE_V2_PRODUCTION_ENABLED: "true",
+    },
     { NODE_ENV: "production" },
     { ADAPTIVE_CORE_V2_ENABLED: "true", NODE_ENV: "production" },
     { ADAPTIVE_CORE_V2_ENABLED: "true", VERCEL: "1", VERCEL_ENV: "production" },

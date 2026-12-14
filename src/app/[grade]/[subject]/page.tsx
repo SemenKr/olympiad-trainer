@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { readPracticeSubject } from "../../../modules/practice/domain/practice-course";
+import { readAdmittedCourse } from "../../../modules/practice/server/russian-practice-admission";
 import { HomePracticeEntry } from "../../home-practice-action";
 import { CoursePracticeEntry } from "../../subject-practice-entry";
 import styles from "../../page.module.scss";
@@ -11,7 +11,7 @@ export default async function CoursePage({
   params: Promise<{ grade: string; subject: string }>;
 }) {
   const { grade, subject } = await params;
-  const course = readPracticeSubject(grade, subject);
+  const course = readAdmittedCourse(grade, subject);
   if (!course) notFound();
 
   return (
