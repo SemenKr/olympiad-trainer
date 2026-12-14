@@ -60,6 +60,9 @@ jobs:
       - name: Typecheck
         run: pnpm typecheck
 
+      - name: Verify clean initialization and runtime privileges on disposable PostgreSQL
+        run: node scripts/rehearse-clean-database.mjs
+
       - name: Migrate disposable test database
         run: pnpm db:migrate
         env:
