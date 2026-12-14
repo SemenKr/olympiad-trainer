@@ -6,7 +6,7 @@ import { migrationTarget } from "./migration-target.mjs";
 import { cleanTarget, grantRuntime, requireEmpty } from "./clean-database.mjs";
 
 const clean = process.argv.includes("--clean-init");
-const { connectionString } = migrationTarget(process.env, {
+const { connectionString, target } = migrationTarget(process.env, {
   requireReleaseGate: true,
 });
 const client = new pg.Client({
@@ -28,7 +28,7 @@ try {
   if (!timeouts.lock_ok || !timeouts.statement_ok)
     throw new Error("Migration transaction timeouts could not be verified.");
   await client.query("SELECT pg_advisory_xact_lock(24199601)");
-  if (clean) await requireEmpty(client);
+  if (clean) await requireEmpty(client, { neon: target === "production" });
   await client.query(
     "CREATE TABLE IF NOT EXISTS schema_migrations (name text PRIMARY KEY)",
   );
