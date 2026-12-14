@@ -164,6 +164,7 @@ type PracticeSessionProps = Readonly<{
   adaptiveCoreEnabled?: boolean;
   checkpointFeedbackEnabled?: boolean;
   courseAdmission?: boolean;
+  admissions?: true;
   startCourse?: CoursePracticeSubject;
   workspaceCourse?: PracticeSubject;
 }>;
@@ -480,6 +481,7 @@ export function PracticeSession({
   adaptiveCoreEnabled = false,
   checkpointFeedbackEnabled = false,
   courseAdmission = false,
+  admissions,
   startCourse,
   workspaceCourse,
 }: PracticeSessionProps) {
@@ -598,15 +600,18 @@ export function PracticeSession({
             try {
               if (!transition?.startingCourse && !courseAdmission)
                 throw new Error("Course Practice start is unavailable.");
-              courseSessionId = await claimCoursePracticeStart(
+              const claimed = await claimCoursePracticeStart(
                 requestedCourse,
                 learnerStorage,
+                admissions,
               );
+              courseSessionId = claimed.sessionId;
               await ensureServerProgressImported(learnerStorage);
               courseStart = await prepareCoursePractice(
                 courseSessionId,
                 requestedCourse,
                 learnerStorage,
+                claimed.admissions,
               );
             } catch {
               if (!active) return;
@@ -819,6 +824,7 @@ export function PracticeSession({
     };
   }, [
     learnerStorage,
+    admissions,
     courseAdmission,
     startCourse,
     workspaceCourse,

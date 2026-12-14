@@ -1,5 +1,6 @@
 import { LITERATURE_BANK, LITERATURE_SKILLS } from "./literature-bank";
 import { INFORMATICS_V2_BANK } from "./informatics-v2-bank";
+import { RUSSIAN_BATCH_3 } from "./russian-rehearsal-bank";
 
 export const PRACTICE_COURSES = {
   mathematics: { grade: 5, label: "Математика" },
@@ -47,6 +48,7 @@ export const RUSSIAN_REHEARSAL_BANK = [
   { id: "ru5-34", skill: "ru.syntax", band: 2 },
   { id: "ru5-35", skill: "ru.text", band: 1 },
   { id: "ru5-36", skill: "ru.text", band: 2 },
+  ...RUSSIAN_BATCH_3,
 ] as const;
 
 const russianIds = new Set(RUSSIAN_REHEARSAL_BANK.map(({ id }) => id));

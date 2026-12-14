@@ -94,6 +94,28 @@ async function render() {
   );
 }
 describe("explicit fresh-browser initialization gate", () => {
+  it("guards only the admitted admissions workspace on an otherwise public URL", async () => {
+    navigation.pathname = "/admissions/informatics";
+    await render();
+    expect(container.textContent).toContain("learner content");
+    expect(readAuthenticatedLearnerContext).not.toHaveBeenCalled();
+
+    vi.mocked(readAuthenticatedLearnerContext).mockResolvedValue("invalid");
+    await act(async () =>
+      root.render(
+        <LearnerIdentityGate>
+          <LearnerIdentityGate required>
+            <p>learner content</p>
+          </LearnerIdentityGate>
+        </LearnerIdentityGate>,
+      ),
+    );
+    expect(readAuthenticatedLearnerContext).toHaveBeenCalledTimes(1);
+    expect(container.textContent).not.toContain("learner content");
+    expect(container.querySelector('[role="alert"]')).not.toBeNull();
+    expect(initializeFreshAnonymousLearner).not.toHaveBeenCalled();
+  });
+
   it.each(["missing", "invalid", "unavailable"] as const)(
     "opens Sources with %s identity and retained local work without identity calls",
     async (status) => {

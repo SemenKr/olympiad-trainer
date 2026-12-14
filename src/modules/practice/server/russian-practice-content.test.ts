@@ -51,6 +51,30 @@ const expectedKeys = [
   "d",
   "ad",
   "b",
+  "3",
+  "ac",
+  "bd",
+  "bcd",
+  "ac",
+  "c",
+  "b",
+  "ad",
+  "2",
+  "bde",
+  "ac",
+  "a",
+  "bd",
+  "ac",
+  "bd",
+  "c",
+  "bc",
+  "ad",
+  "bc",
+  "ad",
+  "bd",
+  "c",
+  "ad",
+  "be",
 ];
 
 describe("Grade 5 Russian training content", () => {
@@ -62,6 +86,7 @@ describe("Grade 5 Russian training content", () => {
         baseline,
       ),
     ).toEqual([]);
+    expect(RUSSIAN_PROBLEMS).toHaveLength(60);
     expect(RUSSIAN_PROBLEMS.map(({ id }) => id)).toEqual(
       RUSSIAN_REHEARSAL_BANK.map(({ id }) => id),
     );
@@ -81,6 +106,10 @@ describe("Grade 5 Russian training content", () => {
       });
       expect(section).toContain(problem.title);
       expect(section).toContain(problem.statement);
+      if (problem.assessment.kind === "multiple-choice-set") {
+        for (const option of problem.assessment.options)
+          expect(section).toContain(option.label);
+      }
       expect(section).toContain(problem.solution.text);
       for (const hint of problem.hints) expect(section).toContain(hint.text);
       const safe = getLearnerSafePracticeProblem(problem.id);
@@ -100,7 +129,14 @@ describe("Grade 5 Russian training content", () => {
     "checks the expected answer for %s and rejects malformed responses",
     (id, assessment, key) => {
       if (assessment.kind === "nonnegative-integer") {
-        expect(["ru5-01", "ru5-04", "ru5-20", "ru5-23"]).toContain(id);
+        expect([
+          "ru5-01",
+          "ru5-04",
+          "ru5-20",
+          "ru5-23",
+          "ru5-37",
+          "ru5-45",
+        ]).toContain(id);
         expect(
           checkNonnegativeIntegerAnswer(` 00${key} `, assessment.expectedAnswer)
             .status,
