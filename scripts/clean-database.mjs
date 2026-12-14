@@ -61,20 +61,32 @@ const onlyPublicSchema = `NOT EXISTS (
     AND nspname !~ '^pg_'
 )`;
 
-export async function requireEmpty(client) {
+export async function requireEmpty(client, { neon = false } = {}) {
   const {
     rows: [state],
-  } = await client.query(`
+  } = await client.query(
+    `
     SELECT current_database() = 'ot_learning' AND current_schema() = 'public'
       AND current_user = session_user
       AND EXISTS (SELECT FROM pg_database WHERE datname=current_database()
         AND datdba=current_user::regrole)
       AND ${onlyPublicSchema}
-      AND NOT EXISTS (SELECT FROM pg_depend WHERE refclassid='pg_namespace'::regclass
-        AND refobjid='public'::regnamespace)
+      AND NOT EXISTS (SELECT FROM pg_default_acl
+        WHERE defaclrole=current_user::regrole AND defaclnamespace=0)
+      AND NOT EXISTS (
+        SELECT FROM pg_depend d
+        LEFT JOIN pg_default_acl a ON d.classid='pg_default_acl'::regclass AND a.oid=d.objid
+        WHERE d.refclassid='pg_namespace'::regclass AND d.refobjid='public'::regnamespace
+          AND NOT COALESCE(
+            $1::boolean AND d.deptype='a' AND a.defaclnamespace='public'::regnamespace
+            AND a.defaclrole::regrole::text='cloud_admin'
+            AND ((a.defaclobjtype='S' AND a.defaclacl::text='{neon_superuser=r*w*U*/cloud_admin}')
+              OR (a.defaclobjtype='r' AND a.defaclacl::text='{neon_superuser=a*r*w*d*D*m*/cloud_admin}')), false))
       AND NOT EXISTS (SELECT FROM pg_extension WHERE extname <> 'plpgsql')
       AND NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'ot_learning_runtime')
-      AS empty`);
+      AS empty`,
+    [neon],
+  );
   if (!state.empty)
     throw new Error(
       "Clean initialization requires an empty target and unused role",

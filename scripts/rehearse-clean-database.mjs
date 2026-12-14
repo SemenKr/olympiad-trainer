@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import pg from "pg";
-import { verifyCleanDatabase } from "./clean-database.mjs";
+import { requireEmpty, verifyCleanDatabase } from "./clean-database.mjs";
 
 const host = "127.0.0.1";
 const port = Number(process.env.CI_POSTGRES_PORT ?? 5432);
@@ -43,6 +43,27 @@ try {
   await db.query("CREATE TYPE public.prior AS ENUM ('fixture')");
   assert.equal(initialize(), 1);
   await db.query("DROP TYPE public.prior");
+  await db.query("ALTER DEFAULT PRIVILEGES GRANT SELECT ON TABLES TO PUBLIC");
+  await assert.rejects(requireEmpty(db, { neon: true }), /empty target/);
+  await db.query(
+    "ALTER DEFAULT PRIVILEGES REVOKE SELECT ON TABLES FROM PUBLIC",
+  );
+  await db.query("CREATE ROLE cloud_admin; CREATE ROLE neon_superuser");
+  await db.query(`ALTER DEFAULT PRIVILEGES FOR ROLE cloud_admin IN SCHEMA public
+    GRANT SELECT, INSERT, UPDATE, DELETE, TRUNCATE, MAINTAIN ON TABLES TO neon_superuser WITH GRANT OPTION;
+    ALTER DEFAULT PRIVILEGES FOR ROLE cloud_admin IN SCHEMA public
+    GRANT SELECT, UPDATE, USAGE ON SEQUENCES TO neon_superuser WITH GRANT OPTION`);
+  await requireEmpty(db, { neon: true });
+  await assert.rejects(requireEmpty(db), /empty target/);
+  await db.query("CREATE TYPE public.prior AS ENUM ('fixture')");
+  await assert.rejects(requireEmpty(db, { neon: true }), /empty target/);
+  await db.query("DROP TYPE public.prior");
+  await db.query(`ALTER DEFAULT PRIVILEGES FOR ROLE cloud_admin IN SCHEMA public
+    GRANT TRIGGER ON TABLES TO neon_superuser`);
+  await assert.rejects(requireEmpty(db, { neon: true }), /empty target/);
+  await db.query(
+    "DROP OWNED BY cloud_admin; DROP ROLE cloud_admin, neon_superuser",
+  );
   assert.equal(initialize(), 0);
   assert.equal(initialize(), 1);
   await db.query("ALTER ROLE ot_learning_runtime LOGIN PASSWORD 'ci_fixture'");
