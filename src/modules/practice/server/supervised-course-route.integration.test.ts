@@ -1,4 +1,6 @@
 import { randomUUID } from "node:crypto";
+import { getProgressDb } from "./progress-db";
+import { practiceRussianPlans } from "./progress-schema";
 import { afterEach, expect, it, vi } from "vitest";
 import type { AuthenticatedLearner } from "./learner-auth";
 import type { CoursePracticePlan } from "../domain/practice-course";
@@ -131,8 +133,32 @@ it.skipIf(!testUrl).each(routes)(
       submitPracticeAnswer(second.problemId, answers[1], sessionId),
     ).resolves.toMatchObject({ status: "correct" });
 
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("VERCEL", "1");
+    vi.stubEnv("VERCEL_ENV", "preview");
+    vi.stubEnv("VERCEL_TARGET_ENV", "preview");
     vi.stubEnv(course, undefined);
     vi.stubEnv(bank, undefined);
+    const pilot = `${prefix}_SUPERVISED_HOSTED_ADMISSION`;
+    vi.stubEnv(pilot, "preview");
+    const pilotSession = randomUUID();
+    await expect(
+      prepareCoursePractice(pilotSession, expected, subject),
+    ).rejects.toThrow("Course Practice start is unavailable");
+    await expect(
+      prepareCoursePractice(pilotSession, expected, subject, true),
+    ).resolves.toMatchObject({ plan: { problemIds } });
+    vi.stubEnv(pilot, undefined);
+    await expect(
+      prepareCoursePractice(randomUUID(), expected, subject, true),
+    ).rejects.toThrow("Course Practice start is unavailable");
+    await expect(
+      prepareCoursePractice(pilotSession, expected, subject, true),
+    ).resolves.toMatchObject({ plan: { problemIds } });
+    vi.stubEnv("NODE_ENV", "test");
+    vi.stubEnv("VERCEL", undefined);
+    vi.stubEnv("VERCEL_ENV", undefined);
+    vi.stubEnv("VERCEL_TARGET_ENV", undefined);
     await expect(
       prepareCoursePractice(sessionId, expected, subject),
     ).resolves.toEqual({ plan, problems });
@@ -227,6 +253,70 @@ it.skipIf(!testUrl).each(routes)(
         subject === "informatics" ? { possiblySeenTargetIds: [] } : undefined,
         true,
       ),
+    );
+  },
+);
+
+it.skipIf(!testUrl)(
+  "reads and finishes an issued LT18 V5 plan after the pilot closes",
+  async () => {
+    vi.stubEnv("DATABASE_URL", testUrl);
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("VERCEL", "1");
+    vi.stubEnv("VERCEL_ENV", "preview");
+    vi.stubEnv("VERCEL_TARGET_ENV", "preview");
+    vi.stubEnv("LITERATURE_SUPERVISED_HOSTED_ADMISSION", undefined);
+    vi.stubEnv("LITERATURE_PRACTICE_HOSTED_ADMISSION", undefined);
+    const owner = learnerContext(await createTestLearner(randomUUID()));
+    identity.current = owner;
+    await importLegacyProgress(owner, null);
+    const sessionId = randomUUID();
+    const plan = {
+      version: 5,
+      grade: 5,
+      subject: "literature",
+      policy: 1,
+      problemIds: ["lit5-18", "lit5-06", "lit5-29"],
+    } as const;
+    await getProgressDb()
+      .insert(practiceRussianPlans)
+      .values({ learnerId: owner.learnerId, sessionId, plan });
+    expect(
+      (await readSavedCorePracticeProblems(plan, sessionId)).map(
+        ({ problemId }) => problemId,
+      ),
+    ).toEqual(plan.problemIds);
+    await expect(
+      submitPracticeAnswer("lit5-18", ["a", "c"], sessionId),
+    ).resolves.toMatchObject({ status: "correct" });
+    const episode = {
+      mode: "core",
+      facts: {
+        version: 2,
+        plan,
+        problems: [
+          {
+            problemId: "lit5-18",
+            outcome: "eventually-correct",
+            skipped: false,
+            validSubmissionCount: 1,
+            hintLevelsExposed: [],
+            solutionExposed: false,
+            checkpoint: null,
+          },
+        ],
+      },
+    };
+    const finish = () =>
+      persistFinishContributions(owner, sessionId, [], undefined, episode, 5);
+    const award = await finish();
+    if (!award) throw new Error("Expected the first Finish award.");
+
+    expect(award.earnedXp).toBeGreaterThan(0);
+    expect(await finish()).toEqual(award);
+    expect(await readPracticeJourneyTotal(owner)).toBe(award.earnedXp);
+    expect(await readRecentPracticeEpisodes(owner, "literature")).toHaveLength(
+      1,
     );
   },
 );

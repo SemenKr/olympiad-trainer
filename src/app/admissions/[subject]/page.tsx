@@ -4,6 +4,7 @@ import { isSupervisedCourseSubject } from "../../../modules/practice/domain/supe
 import { supervisedCourseAdmissionEnabled } from "../../../modules/practice/server/supervised-course-admission";
 import { PracticePageContent } from "../../practice/practice-page-content";
 import { PRACTICE_COURSES } from "../../../modules/practice/domain/practice-course";
+import { coursePracticeAdmissionEnabled } from "../../../modules/practice/server/russian-practice-admission";
 import { courseHref } from "../../../modules/practice/ui/course-routes";
 import LearnerIdentityGate from "../../identity/learner-identity-gate";
 import styles from "../../page.module.scss";
@@ -27,9 +28,11 @@ export default async function SupervisedPracticePage({
         aria-label="Маршрут"
       >
         <Link href="/admissions">Вступительная подготовка</Link>
-        <Link href={courseHref(subject)}>
-          Курс «{PRACTICE_COURSES[subject].label}»
-        </Link>
+        {coursePracticeAdmissionEnabled(subject) && (
+          <Link href={courseHref(subject)}>
+            Курс «{PRACTICE_COURSES[subject].label}»
+          </Link>
+        )}
       </nav>
       <PracticePageContent
         subject={subject}

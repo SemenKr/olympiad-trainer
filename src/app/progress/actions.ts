@@ -29,6 +29,7 @@ import {
   type CoursePracticePlanVersion,
 } from "../../modules/practice/domain/practice-course";
 import type { PracticeJourneyFinish } from "../../modules/practice/application/practice-journey";
+import { supervisedCourseAdmissionEnabled } from "../../modules/practice/server/supervised-course-admission";
 import { isSupervisedCourseSubject } from "../../modules/practice/domain/supervised-course-route";
 
 export async function importBrowserProgressEvidence(
@@ -167,7 +168,8 @@ export async function prepareCoursePractice(
   const plan = await reserveCoursePractice(
     owner,
     sessionId,
-    coursePracticeAdmissionEnabled(subject),
+    coursePracticeAdmissionEnabled(subject) ||
+      (admissions === true && supervisedCourseAdmissionEnabled(subject)),
     subject,
     admissions,
   );
@@ -197,7 +199,8 @@ export async function cancelServerCourseStart(
   await cancelCoursePracticeStart(
     await resolveExpectedLearnerFromCookie(expected),
     sessionId,
-    coursePracticeAdmissionEnabled(subject),
+    coursePracticeAdmissionEnabled(subject) ||
+      supervisedCourseAdmissionEnabled(subject),
     subject,
   );
 }
