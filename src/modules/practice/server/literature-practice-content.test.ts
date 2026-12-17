@@ -331,6 +331,30 @@ it("adds corrected fox evidence under a fresh reader ID while keeping the origin
     expectedOptionIds: ["a", "c"],
   });
   expect(corrected?.reading).toEqual(legacy?.reading);
+  expect(corrected?.assessment).toMatchObject({
+    options: [
+      {
+        id: "a",
+        label: "Лисица учуяла сыр ещё до того, как заговорила с Вороной.",
+      },
+      { id: "b", label: "Ворона держала сыр во рту." },
+      {
+        id: "c",
+        label:
+          "Лисица попросила Ворону спеть, а после падения сыра убежала с добычей.",
+      },
+      { id: "d", label: "Рассказчик предупредил читателя о вреде лести." },
+    ],
+  });
+  expect(corrected?.hints.map((hint) => hint.text)).toEqual([
+    "Раздели вопрос на две части. Где в тексте ещё не начался разговор, а где уже прозвучала похвала?",
+    "Для первой части найди действие самой Лисицы. Для второй проследи, что изменилось после её последней просьбы.",
+  ]);
+  expect(corrected?.solution.text).toContain("та раскрыла клюв, и сыр выпал");
+  const shell = getLearnerSafePracticeProblem("lit5-101");
+  expect(shell.response).not.toHaveProperty("expectedOptionIds");
+  expect(shell.hints.every((hint) => !("text" in hint))).toBe(true);
+  expect(shell.solution).not.toHaveProperty("text");
   expect(
     LITERATURE_V2_BANK.map<string>(({ id }) => id).includes(
       LEGACY_LITERATURE_PROBLEM_ID,

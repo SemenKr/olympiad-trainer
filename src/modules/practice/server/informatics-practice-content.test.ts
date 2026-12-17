@@ -104,6 +104,9 @@ describe("approved Informatics content", () => {
       expect(p.statement).toBe(prompt);
       expect(p.hints.map((h) => h.text)).toEqual(hints.split(" → "));
       expectStableHints(p);
+      const answer = solution.split(". ")[0];
+      const printedKey = answer.match(/\(([a-d])\)$/)?.[1] ?? answer;
+      expect(printedKey, p.id).toBe(baseKeys[index]);
       expect(p.solution.text).toBe(solution.slice(solution.indexOf(". ") + 2));
       const assessment = p.assessment;
       if (assessment.kind === "multiple-choice-set") {
