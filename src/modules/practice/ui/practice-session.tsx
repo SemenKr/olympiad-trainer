@@ -492,7 +492,8 @@ export function PracticeSession({
         ? (pagesProblem ?? problems[0])
         : (transferProblem ?? problems[0]);
   const router = useRouter();
-  const homeHref = workspaceCourse ? courseHref(workspaceCourse) : "/";
+  const homeHref =
+    workspaceCourse && !admissions ? courseHref(workspaceCourse) : "/";
   const [learnerStorage] = useState(() =>
     typeof window === "undefined" ? undefined : captureLearnerStorage(),
   );

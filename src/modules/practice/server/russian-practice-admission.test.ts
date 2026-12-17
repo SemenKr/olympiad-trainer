@@ -154,3 +154,29 @@ it.each(["informatics", "literature"] as const)(
     expect(expandedCoursePracticeEnabled(subject)).toBe(false);
   },
 );
+
+it.each(["russian", "informatics", "literature"] as const)(
+  "rejects mixed deployment markers and leaked flags for %s",
+  (subject) => {
+    const prefix = subject.toUpperCase();
+    vi.stubEnv(`${prefix}_PRACTICE_TEST_ENABLED`, "true");
+    vi.stubEnv(`${prefix}_BANK_V2_TEST_ENABLED`, "true");
+    vi.stubEnv(`${prefix}_PRACTICE_HOSTED_ADMISSION`, "preview");
+    vi.stubEnv(`${prefix}_BANK_V2_HOSTED_ADMISSION`, "preview");
+    vi.stubEnv("NODE_ENV", "development");
+    vi.stubEnv("VERCEL", undefined);
+    vi.stubEnv("VERCEL_ENV", undefined);
+    vi.stubEnv("VERCEL_TARGET_ENV", "production");
+    expect(coursePracticeAdmissionEnabled(subject)).toBe(false);
+    vi.stubEnv("VERCEL_TARGET_ENV", undefined);
+    vi.stubEnv("VERCEL_ENV", "preview");
+    expect(coursePracticeAdmissionEnabled(subject)).toBe(false);
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("VERCEL", "1");
+    vi.stubEnv("VERCEL_TARGET_ENV", "production");
+    expect(coursePracticeAdmissionEnabled(subject)).toBe(false);
+    vi.stubEnv("VERCEL_ENV", "production");
+    expect(coursePracticeAdmissionEnabled(subject)).toBe(false);
+    expect(expandedCoursePracticeEnabled(subject)).toBe(false);
+  },
+);

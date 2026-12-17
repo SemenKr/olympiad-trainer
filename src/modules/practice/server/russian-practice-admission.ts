@@ -1,22 +1,70 @@
 import "server-only";
 
-import type { CoursePracticeSubject } from "../domain/practice-course";
+import {
+  readPracticeSubject,
+  type CoursePracticeSubject,
+} from "../domain/practice-course";
+import { practiceEnvironment } from "./practice-environment";
 
-export function coursePracticeAdmissionEnabled(subject: CoursePracticeSubject) {
+// Only reviewed releases belong here. Preview flags never authorize publication.
+const productionBanks: {
+  russian: "closed" | "base";
+  informatics: "closed" | "base" | "v2";
+  literature: "closed" | "base" | "v2";
+} = {
+  russian: "closed",
+  informatics: "closed",
+  literature: "closed",
+};
+
+function courseBank(subject: CoursePracticeSubject) {
+  const environment = practiceEnvironment();
+  if (environment === "production")
+    return Object.hasOwn(productionBanks, subject)
+      ? productionBanks[subject]
+      : "closed";
+  if (environment === "closed") return "closed";
+
   const prefix = subject.toUpperCase();
-  if (process.env.VERCEL) {
-    return (
-      process.env.NODE_ENV === "production" &&
-      process.env.VERCEL === "1" &&
-      process.env.VERCEL_ENV === "preview" &&
-      process.env[`${prefix}_PRACTICE_HOSTED_ADMISSION`] === "preview"
-    );
+  if (environment === "local") {
+    if (process.env[`${prefix}_PRACTICE_TEST_ENABLED`] !== "true")
+      return "closed";
+    if (subject === "russian") return "rehearsal";
+    return process.env[`${prefix}_BANK_V2_TEST_ENABLED`] === "true"
+      ? "v2"
+      : "base";
   }
 
-  return (
-    process.env[`${prefix}_PRACTICE_TEST_ENABLED`] === "true" &&
-    process.env.NODE_ENV !== "production"
-  );
+  if (process.env[`${prefix}_PRACTICE_HOSTED_ADMISSION`] !== "preview")
+    return "closed";
+  return subject !== "russian" &&
+    process.env.VERCEL_TARGET_ENV === "preview" &&
+    process.env[`${prefix}_BANK_V2_HOSTED_ADMISSION`] === "preview"
+    ? "v2"
+    : "base";
+}
+
+export function coursePracticeAdmissionEnabled(subject: CoursePracticeSubject) {
+  return courseBank(subject) !== "closed";
+}
+
+export function expandedCoursePracticeEnabled(subject: CoursePracticeSubject) {
+  const bank = courseBank(subject);
+  return bank === "v2" || bank === "rehearsal";
+}
+
+export function informaticsLearningQualityEnabled() {
+  if (!informaticsPracticeAdmissionEnabled()) return false;
+  switch (practiceEnvironment()) {
+    case "local":
+      return process.env.INFORMATICS_LEARNING_QUALITY_TEST_ENABLED === "true";
+    case "preview":
+      return (
+        process.env.INFORMATICS_LEARNING_QUALITY_HOSTED_ADMISSION === "preview"
+      );
+    default:
+      return false;
+  }
 }
 
 export function russianPracticeAdmissionEnabled() {
@@ -27,38 +75,14 @@ export function informaticsPracticeAdmissionEnabled() {
   return coursePracticeAdmissionEnabled("informatics");
 }
 
-export function informaticsLearningQualityEnabled() {
-  if (!informaticsPracticeAdmissionEnabled()) return false;
-  return process.env.VERCEL
-    ? process.env.INFORMATICS_LEARNING_QUALITY_HOSTED_ADMISSION === "preview"
-    : process.env.INFORMATICS_LEARNING_QUALITY_TEST_ENABLED === "true";
-}
-
-export function expandedCoursePracticeEnabled(subject: CoursePracticeSubject) {
-  if (!coursePracticeAdmissionEnabled(subject)) return false;
-  if (subject === "russian") {
-    return (
-      !process.env.VERCEL &&
-      !process.env.VERCEL_ENV &&
-      !process.env.VERCEL_TARGET_ENV
-    );
-  }
-
-  const prefix = subject.toUpperCase();
-  if (process.env.VERCEL) {
-    return (
-      process.env.VERCEL_TARGET_ENV === "preview" &&
-      process.env[`${prefix}_BANK_V2_HOSTED_ADMISSION`] === "preview"
-    );
-  }
-
-  return (
-    !process.env.VERCEL_ENV &&
-    !process.env.VERCEL_TARGET_ENV &&
-    process.env[`${prefix}_BANK_V2_TEST_ENABLED`] === "true"
-  );
-}
-
 export function literaturePracticeAdmissionEnabled() {
   return coursePracticeAdmissionEnabled("literature");
+}
+
+export function readAdmittedCourse(grade: string, subject: string) {
+  const course = readPracticeSubject(grade, subject);
+  return course &&
+    (course === "mathematics" || coursePracticeAdmissionEnabled(course))
+    ? course
+    : null;
 }

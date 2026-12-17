@@ -1,4 +1,5 @@
 import "server-only";
+import { practiceEnvironment } from "./practice-environment";
 
 import {
   isSupervisedCourseSubject,
@@ -10,10 +11,18 @@ import {
 } from "./russian-practice-admission";
 
 export function supervisedCourseAdmissionEnabled(subject: unknown) {
+  if (!isSupervisedCourseSubject(subject)) return false;
+  const environment = practiceEnvironment();
+  if (environment === "production" || environment === "closed") return false;
+  if (
+    environment === "preview" &&
+    process.env.VERCEL_TARGET_ENV === "preview" &&
+    process.env[`${subject.toUpperCase()}_SUPERVISED_HOSTED_ADMISSION`] ===
+      "preview"
+  )
+    return true;
   if (subject === "russian") return russianPracticeAdmissionEnabled();
-  return (
-    isSupervisedCourseSubject(subject) && expandedCoursePracticeEnabled(subject)
-  );
+  return expandedCoursePracticeEnabled(subject);
 }
 
 export function visibleSupervisedCourseSubjects() {

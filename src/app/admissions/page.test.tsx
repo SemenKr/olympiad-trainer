@@ -109,3 +109,28 @@ it("requires the existing hosted admission contracts and stays closed in Product
   );
   await expect(open("russian")).rejects.toThrow("NEXT_HTTP_ERROR_FALLBACK;404");
 });
+
+it("opens only the selected supervised Preview route with ordinary banks closed", async () => {
+  localFlags();
+  vi.stubEnv("NODE_ENV", "production");
+  vi.stubEnv("VERCEL", "1");
+  vi.stubEnv("VERCEL_ENV", "preview");
+  vi.stubEnv("VERCEL_TARGET_ENV", "preview");
+  vi.stubEnv("INFORMATICS_PRACTICE_HOSTED_ADMISSION", undefined);
+  vi.stubEnv("INFORMATICS_SUPERVISED_HOSTED_ADMISSION", "preview");
+  const markup = renderToStaticMarkup(<Home />);
+  expect(markup).toContain('href="/admissions"');
+  expect(markup).not.toContain('href="/5/informatics"');
+  expect(renderToStaticMarkup(await open("informatics"))).not.toContain(
+    'href="/5/informatics"',
+  );
+  await expect(open("russian")).rejects.toThrow("NEXT_HTTP_ERROR_FALLBACK;404");
+  await expect(open("literature")).rejects.toThrow(
+    "NEXT_HTTP_ERROR_FALLBACK;404",
+  );
+  vi.stubEnv("VERCEL_ENV", "production");
+  vi.stubEnv("VERCEL_TARGET_ENV", "production");
+  await expect(open("informatics")).rejects.toThrow(
+    "NEXT_HTTP_ERROR_FALLBACK;404",
+  );
+});
