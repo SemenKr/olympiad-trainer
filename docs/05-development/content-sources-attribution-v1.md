@@ -21,7 +21,11 @@ Before publishing or extending use of a source, a human reviewer must:
 
 Minimal review record: source document + catalog IDs; reviewer/date; intended use/adaptations; rightsholder and terms/permission evidence; applicability/limitations; required credit; decision and unresolved action/owner. Missing evidence means **unresolved**, not approved by default. This procedure does not assert a legal conclusion.
 
-## Current open sourced-content rights gate (2026-10-19)
+## Reusing source decisions across batches
+
+The owner adopted archive-first selection on 2026-12-17 and reported prior correspondence with organizers. Preserve the scope of recorded permissions and specific restrictions. Reuse the [document register](../02-research/adaptive-practice-v2-human-acceptance.md#document-level-source-rights) and [ID mapping](../02-research/grade5-math-v2-eligibility.md) for the 93 archive adaptations. Attach new evidence to the affected documents once. Existing correspondence establishes permission only for uses explicitly covered by its recorded terms. A task written for the project retains its own authorship when a competition serves as a teaching benchmark.
+
+## Historical sourced-content rights gate (2026-10-19)
 
 No affirmative reuse/adaptation basis is established by this change for any current source. All 60 VSOSh-derived problems therefore retain **unresolved** rights status; this is a gate statement, not another inventory. Existing batch dossiers remain evidence for source correspondence and their separate human release gates.
 

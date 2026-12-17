@@ -94,7 +94,7 @@ describe("Grade 5 Russian training content", () => {
       "docs/02-research/grade5-russian-practice-bank.md",
       "utf8",
     )
-      .split(/^### \d\d\. /m)
+      .split(/^### (?=\d\d\. )/m)
       .slice(1);
     expect(sections).toHaveLength(RUSSIAN_REHEARSAL_BANK.length);
     RUSSIAN_PROBLEMS.forEach((problem, index) => {
@@ -104,7 +104,18 @@ describe("Grade 5 Russian training content", () => {
         subject: "russian",
         provenance: { kind: "original" },
       });
-      expect(section).toContain(problem.title);
+      expect(
+        section.startsWith(problem.id.slice(-2) + ". " + problem.title),
+      ).toBe(true);
+      const printed = section.match(
+        /^\*\*(?:Ответ\.\*\* )?([АБВГД0-9, ]+)(?: \(БАВ\))?\./m,
+      )?.[1];
+      expect(printed, problem.id).toBeDefined();
+      const key = printed
+        ?.replace(/[, ]/g, "")
+        .replace(/[АБВГД]/g, (letter) => "abcde"["АБВГД".indexOf(letter)]);
+      expect(key, problem.id).toBe(expectedKeys[index]);
+      expect(problem.hints).toHaveLength(3);
       expect(section).toContain(problem.statement);
       if (problem.assessment.kind === "multiple-choice-set") {
         for (const option of problem.assessment.options)

@@ -3014,7 +3014,7 @@ const maximumGridNeighborSumProblem = {
     officialSolution: {
       reference: "IS",
       url: "https://vos.olimpiada.ru/upload/files/Arhive_tasks/2024-25/prigl/math/sol-math-5-prigl-msk-24-25.pdf",
-      page: 8,
+      page: 7,
     },
   },
   assessment: {
