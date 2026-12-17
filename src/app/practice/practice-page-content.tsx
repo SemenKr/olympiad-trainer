@@ -1,6 +1,6 @@
 import { supervisedCourseAdmissionEnabled } from "../../modules/practice/server/supervised-course-admission";
 import type { PracticeSubject } from "@/modules/practice/domain/practice-course";
-import { coursePracticeAdmissionEnabled } from "../../modules/practice/server/russian-practice-admission";
+import { coursePracticeStartEnabled } from "../../modules/practice/server/russian-practice-admission";
 import { adaptiveCoreAdmissionEnabled } from "../../modules/practice/server/adaptive-core-admission";
 import {
   getLearnerSafePracticeProblem,
@@ -37,7 +37,7 @@ export function PracticePageContent({
       courseAdmission={
         admissions
           ? supervisedCourseAdmissionEnabled(subject)
-          : subject !== "mathematics" && coursePracticeAdmissionEnabled(subject)
+          : subject !== "mathematics" && coursePracticeStartEnabled(subject)
       }
       checkpointFeedbackEnabled={adaptive}
       adaptiveCoreEnabled={adaptive}

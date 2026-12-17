@@ -68,7 +68,7 @@ it.each(["practice", "history", "progress"])(
     vi.stubEnv("NODE_ENV", "production");
     vi.stubEnv("VERCEL", "1");
     vi.stubEnv("VERCEL_ENV", "production");
-    vi.stubEnv("VERCEL_TARGET_ENV", "production");
+    vi.stubEnv("VERCEL_TARGET_ENV", "preview");
     for (const subject of ["russian", "informatics", "literature"]) {
       await expect(
         CourseSectionPage({
@@ -78,3 +78,20 @@ it.each(["practice", "history", "progress"])(
     }
   },
 );
+
+it("lists all four Grade 5 courses in Production", async () => {
+  vi.stubEnv("NODE_ENV", "production");
+  vi.stubEnv("VERCEL", "1");
+  vi.stubEnv("VERCEL_ENV", "production");
+  vi.stubEnv("VERCEL_TARGET_ENV", "production");
+  const markup = renderToStaticMarkup(<Home />);
+  for (const subject of [
+    "mathematics",
+    "russian",
+    "informatics",
+    "literature",
+  ]) {
+    expect(markup).toContain(`href="/5/${subject}"`);
+    await expect(layout("5", subject)).resolves.toBe("workspace");
+  }
+});
