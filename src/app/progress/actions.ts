@@ -22,7 +22,10 @@ import {
 } from "../../modules/practice/server/learner-progress-persistence";
 import { adaptiveCoreAdmissionEnabled } from "../../modules/practice/server/adaptive-core-admission";
 import { getLearnerSafePracticeProblem } from "../../modules/practice/server/problem-catalog";
-import { coursePracticeAdmissionEnabled } from "../../modules/practice/server/russian-practice-admission";
+import {
+  coursePracticeAdmissionEnabled,
+  coursePracticeStartEnabled,
+} from "../../modules/practice/server/russian-practice-admission";
 import {
   isCoursePracticeSubject,
   type CoursePracticeSubject,
@@ -168,7 +171,7 @@ export async function prepareCoursePractice(
   const plan = await reserveCoursePractice(
     owner,
     sessionId,
-    coursePracticeAdmissionEnabled(subject) ||
+    coursePracticeStartEnabled(subject) ||
       (admissions === true && supervisedCourseAdmissionEnabled(subject)),
     subject,
     admissions,

@@ -2,6 +2,7 @@ import { afterEach, expect, it, vi } from "vitest";
 
 import {
   coursePracticeAdmissionEnabled,
+  coursePracticeStartEnabled,
   expandedCoursePracticeEnabled,
   informaticsLearningQualityEnabled,
   informaticsPracticeAdmissionEnabled,
@@ -17,8 +18,6 @@ it.each([
   ["production", "1", "preview", "preview", undefined, true],
   ["production", "1", "preview", undefined, undefined, false],
   ["production", "1", "preview", "true", "true", false],
-  ["production", "1", "production", "preview", "true", false],
-  ["production", "1", "production", "production", "true", false],
   ["production", "1", undefined, "preview", "true", false],
   ["production", "0", "preview", "preview", "true", false],
   ["development", "1", "preview", "preview", "true", false],
@@ -91,7 +90,7 @@ it.each(["informatics", "literature"] as const)(
   },
 );
 
-it("allows Russian rehearsal expansion only through the existing local test path", () => {
+it("allows Russian expansion in local rehearsal while keeping Preview at baseline", () => {
   vi.stubEnv("NODE_ENV", "test");
   vi.stubEnv("VERCEL", undefined);
   vi.stubEnv("VERCEL_ENV", undefined);
@@ -150,13 +149,11 @@ it.each(["informatics", "literature"] as const)(
     vi.stubEnv("VERCEL_TARGET_ENV", "preview");
     vi.stubEnv("VERCEL_ENV", "production");
     expect(expandedCoursePracticeEnabled(subject)).toBe(false);
-    vi.stubEnv("VERCEL_TARGET_ENV", "production");
-    expect(expandedCoursePracticeEnabled(subject)).toBe(false);
   },
 );
 
 it.each(["russian", "informatics", "literature"] as const)(
-  "rejects mixed deployment markers and leaked flags for %s",
+  "admits the reviewed %s bank in Production and rejects mixed deployment markers",
   (subject) => {
     const prefix = subject.toUpperCase();
     vi.stubEnv(`${prefix}_PRACTICE_TEST_ENABLED`, "true");
@@ -176,7 +173,20 @@ it.each(["russian", "informatics", "literature"] as const)(
     vi.stubEnv("VERCEL_TARGET_ENV", "production");
     expect(coursePracticeAdmissionEnabled(subject)).toBe(false);
     vi.stubEnv("VERCEL_ENV", "production");
-    expect(coursePracticeAdmissionEnabled(subject)).toBe(false);
-    expect(expandedCoursePracticeEnabled(subject)).toBe(false);
+    expect(coursePracticeAdmissionEnabled(subject)).toBe(true);
+    expect(expandedCoursePracticeEnabled(subject)).toBe(true);
+    expect(informaticsLearningQualityEnabled()).toBe(false);
   },
 );
+
+it("pauses new starts without closing the course or another subject", () => {
+  vi.stubEnv("NODE_ENV", "production");
+  vi.stubEnv("VERCEL", "1");
+  vi.stubEnv("VERCEL_ENV", "production");
+  vi.stubEnv("VERCEL_TARGET_ENV", "production");
+  vi.stubEnv("RUSSIAN_PRACTICE_PRODUCTION_PAUSED", "true");
+  expect(coursePracticeStartEnabled("russian")).toBe(false);
+  expect(coursePracticeAdmissionEnabled("russian")).toBe(true);
+  expect(coursePracticeStartEnabled("informatics")).toBe(true);
+  expect(coursePracticeStartEnabled("literature")).toBe(true);
+});

@@ -8,6 +8,7 @@ import {
   practiceCourseContent,
   type CoursePracticePlan,
 } from "../domain/practice-course";
+import { coursePracticeStartEnabled } from "./russian-practice-admission";
 import {
   importLegacyProgress,
   persistFinishContributions,
@@ -93,7 +94,11 @@ it
     const heldId = randomUUID();
     const heldPlan = await reserveCoursePractice(owner, heldId, true, subject);
     expect(heldPlan.problemIds.some((id) => expandedIds.has(id))).toBe(false);
-    vi.stubEnv(gate, "true");
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("VERCEL", "1");
+    vi.stubEnv("VERCEL_ENV", "production");
+    vi.stubEnv("VERCEL_TARGET_ENV", "production");
+    expect(coursePracticeStartEnabled(subject)).toBe(true);
     expect(await reserveCoursePractice(owner, heldId, true, subject)).toEqual(
       heldPlan,
     );
@@ -108,10 +113,23 @@ it
         continue;
       }
 
-      vi.stubEnv(gate, undefined);
-      expect(await reserveCoursePractice(owner, id, false, subject)).toEqual(
-        plan,
-      );
+      vi.stubEnv(`${prefix}_PRACTICE_PRODUCTION_PAUSED`, "true");
+      await expect(
+        reserveCoursePractice(
+          owner,
+          randomUUID(),
+          coursePracticeStartEnabled(subject),
+          subject,
+        ),
+      ).rejects.toThrow("Course Practice start is unavailable.");
+      expect(
+        await reserveCoursePractice(
+          owner,
+          id,
+          coursePracticeStartEnabled(subject),
+          subject,
+        ),
+      ).toEqual(plan);
       expect(await readBoundCoursePracticePlan(owner, id, subject)).toEqual(
         plan,
       );
@@ -134,6 +152,10 @@ it
         finishCount + 1,
       );
       expect(await readRecentPracticeEpisodes(owner, other)).toHaveLength(0);
+      vi.stubEnv("NODE_ENV", "test");
+      vi.stubEnv("VERCEL", undefined);
+      vi.stubEnv("VERCEL_ENV", undefined);
+      vi.stubEnv("VERCEL_TARGET_ENV", undefined);
       const next = await reserveCoursePractice(
         owner,
         randomUUID(),
