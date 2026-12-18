@@ -8,8 +8,10 @@ import { CourseNavigation } from "../course-navigation";
 
 export default async function CourseSectionPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ grade: string; subject: string; section: string }>;
+  searchParams?: Promise<{ resume?: string | string[] }>;
 }) {
   const { grade, subject, section } = await params;
   const course = readAdmittedCourse(grade, subject);
@@ -22,7 +24,11 @@ export default async function CourseSectionPage({
     <>
       <CourseNavigation subject={course} section={`/${section}`} />
       {section === "practice" ? (
-        <PracticePageContent subject={course} workspaceCourse={course} />
+        <PracticePageContent
+          subject={course}
+          workspaceCourse={course}
+          resumeOnly={(await searchParams)?.resume === "1"}
+        />
       ) : section === "history" ? (
         <CourseHistory subject={course} />
       ) : course === "mathematics" ? (

@@ -24,6 +24,7 @@ vi.mock("../modules/practice/ui/practice-session-storage", () => ({
 }));
 
 import {
+  HomeCurrentPracticeLink,
   HomePracticeAction,
   HomePracticeProgress,
 } from "./home-practice-action";
@@ -36,6 +37,7 @@ import {
   readVerifiedLatestCompletedResults,
   readVerifiedPracticeSessionSnapshot,
 } from "../modules/practice/ui/practice-session-storage";
+import { LearnerViewReady } from "./identity/learner-view-readiness";
 import { startPractice } from "../modules/practice/application/practice-state";
 
 const unfinished = {
@@ -90,6 +92,42 @@ it("clears the previous learner's Home Journey while the next learner's XP loads
     expect(container.textContent).not.toContain("70 XP");
     await act(async () => resolveNext(20));
     expect(container.textContent).toContain("20 XP");
+  } finally {
+    await act(async () => root.unmount());
+  }
+});
+
+it("shows only a verified current position and clears it on refresh or identity change", async () => {
+  const container = document.createElement("div");
+  const root = createRoot(container);
+  const render = (enabled: boolean) =>
+    root.render(
+      <LearnerViewReady value={enabled}>
+        <HomeCurrentPracticeLink />
+      </LearnerViewReady>,
+    );
+
+  try {
+    await act(async () => render(false));
+    expect(readVerifiedPracticeSessionSnapshot).not.toHaveBeenCalled();
+    expect(container.textContent).toBe("Открыть тренировку");
+
+    await act(async () => render(true));
+    expect(container.textContent).toContain("Математика · задача 1 из 3");
+    expect(container.querySelector("a")?.getAttribute("href")).toBe(
+      "/practice",
+    );
+
+    vi.mocked(readVerifiedPracticeSessionSnapshot).mockRejectedValueOnce(
+      new Error("Stale draft"),
+    );
+    await act(async () => window.dispatchEvent(new Event("focus")));
+    expect(container.textContent).toBe("Открыть тренировку");
+
+    await act(async () => window.dispatchEvent(new Event("pageshow")));
+    expect(container.textContent).toContain("Математика · задача 1 из 3");
+    await act(async () => render(false));
+    expect(container.textContent).toBe("Открыть тренировку");
   } finally {
     await act(async () => root.unmount());
   }

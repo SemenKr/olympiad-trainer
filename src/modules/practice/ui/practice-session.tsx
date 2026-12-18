@@ -99,6 +99,7 @@ import {
   isCurrentPracticeFinish,
   readVerifiedPracticeSessionSnapshot,
   type UnfinishedPracticeSessionSnapshot,
+  type PracticeTransition,
   readVerifiedLatestCompletedResults,
   restoreAnswerState,
   saveNoNextPracticeSessionSnapshot,
@@ -140,7 +141,11 @@ import {
   packById,
   type PackId,
 } from "../application/completed-practice-episode";
-import { getUnfinishedPracticeLabel } from "./unfinished-practice-label";
+import { PracticeTransitionEntry } from "./practice-transition-entry";
+import {
+  getUnfinishedPracticePosition,
+  getUnfinishedPracticeLabel,
+} from "./unfinished-practice-label";
 import navigationStyles from "../../../app/page.module.scss";
 import { ensureServerProgressImported } from "./server-progress-import";
 import { savePracticeSubjectPreference } from "./practice-subject-preference";
@@ -167,6 +172,7 @@ type PracticeSessionProps = Readonly<{
   admissions?: true;
   startCourse?: CoursePracticeSubject;
   workspaceCourse?: PracticeSubject;
+  resumeOnly?: boolean;
 }>;
 
 export function getActivePracticeProblem(
@@ -484,6 +490,7 @@ export function PracticeSession({
   admissions,
   startCourse,
   workspaceCourse,
+  resumeOnly = false,
 }: PracticeSessionProps) {
   const adaptiveProblem =
     startTransferProblemId === "parrots-guaranteed-colors"
@@ -506,10 +513,14 @@ export function PracticeSession({
     PracticeFinishOutcome,
     "completed"
   > | null>(null);
+  const [missingResume, setMissingResume] = useState(false);
   const [packConflict, setPackConflict] =
     useState<UnfinishedPracticeSessionSnapshot | null>(null);
   const conflictHeadingRef = useRef<HTMLHeadingElement>(null);
-  const [transitionConflict, setTransitionConflict] = useState(false);
+  const [transitionConflict, setTransitionConflict] = useState<{
+    snapshot: UnfinishedPracticeSessionSnapshot | null;
+    transition?: PracticeTransition;
+  } | null>(null);
   const [courseStartError, setCourseStartError] =
     useState<CoursePracticeSubject | null>(null);
   const [cancelSessionId, setCancelSessionId] = useState<string | null>(null);
@@ -553,12 +564,13 @@ export function PracticeSession({
             ? ("plan" in snapshot && plannedCourse(snapshot.plan)) ||
               "mathematics"
             : transition?.subject;
+          const requestedWorkspace = workspaceCourse ?? startCourse;
           if (
-            workspaceCourse &&
+            requestedWorkspace &&
             savedCourse &&
-            savedCourse !== workspaceCourse
+            savedCourse !== requestedWorkspace
           ) {
-            setTransitionConflict(true);
+            setTransitionConflict({ snapshot, transition });
             return;
           }
           if (snapshot && startMode === "pack") {
@@ -586,7 +598,12 @@ export function PracticeSession({
             startMode !== "core" &&
             (transition?.startingCourse || transition?.pending)
           ) {
-            setTransitionConflict(true);
+            setTransitionConflict({ snapshot, transition });
+            return;
+          }
+          if (!snapshot && resumeOnly) {
+            if (transition) setTransitionConflict({ snapshot, transition });
+            else setMissingResume(true);
             return;
           }
           let courseStart:
@@ -829,6 +846,7 @@ export function PracticeSession({
     courseAdmission,
     startCourse,
     workspaceCourse,
+    resumeOnly,
     restoreRetry,
     requestedStart,
     problems,
@@ -840,8 +858,11 @@ export function PracticeSession({
   ]);
 
   useEffect(() => {
+    if (packConflict || transitionConflict) conflictHeadingRef.current?.focus();
+  }, [packConflict, transitionConflict]);
+
+  useEffect(() => {
     if (!packConflict) return;
-    conflictHeadingRef.current?.focus();
     const recheck = () => {
       setPackConflict(null);
       setRestoreRetry((value) => value + 1);
@@ -860,7 +881,7 @@ export function PracticeSession({
     setChooseLength(false);
     setRequestedStart(null);
     setAdaptivePlanError(false);
-    setTransitionConflict(false);
+    setTransitionConflict(null);
     setCourseStartError(null);
     setCancelSessionId(null);
     setRestoreError(false);
@@ -870,16 +891,30 @@ export function PracticeSession({
   };
 
   useEffect(() => {
-    if (restoreError || unsupportedState) restoreHeadingRef.current?.focus();
+    if (restoreError || unsupportedState || missingResume)
+      restoreHeadingRef.current?.focus();
     if (reviewUnavailable || packUnavailable || adaptiveUnavailable)
       unavailableHeadingRef.current?.focus();
   }, [
     restoreError,
     unsupportedState,
+    missingResume,
     reviewUnavailable,
     packUnavailable,
     adaptiveUnavailable,
   ]);
+
+  if (missingResume)
+    return (
+      <main className={styles["state-page"]}>
+        <h1 ref={restoreHeadingRef} tabIndex={-1}>
+          Нет сохранённой тренировки
+        </h1>
+        <Link className={navigationStyles.primary} href={homeHref}>
+          К обзору курса
+        </Link>
+      </main>
+    );
 
   if (unsupportedState)
     return (
@@ -910,6 +945,7 @@ export function PracticeSession({
         <h1 ref={conflictHeadingRef} tabIndex={-1}>
           Сначала закончим текущую тренировку
         </h1>
+        <p>{getUnfinishedPracticePosition(packConflict)}</p>
         <p>Текущая тренировка: {getUnfinishedPracticeLabel(packConflict)}.</p>
         <p>Выбранный набор: {packById(startPackId)!.name}.</p>
         <p>
@@ -957,10 +993,19 @@ export function PracticeSession({
   if (transitionConflict)
     return (
       <main className={styles["state-page"]}>
-        <h1>Сначала открой текущую тренировку</h1>
-        <Link className={navigationStyles.primary} href="/practice">
-          Продолжить сохранённую тренировку
-        </Link>
+        <h1 ref={conflictHeadingRef} tabIndex={-1}>
+          Сначала открой текущую тренировку
+        </h1>
+        {transitionConflict.snapshot && (
+          <p>{getUnfinishedPracticePosition(transitionConflict.snapshot)}</p>
+        )}
+        {transitionConflict.transition ? (
+          <PracticeTransitionEntry {...transitionConflict.transition} />
+        ) : (
+          <Link className={navigationStyles.primary} href="/practice">
+            Продолжить сохранённую тренировку
+          </Link>
+        )}
       </main>
     );
 
@@ -2227,7 +2272,6 @@ function PracticeProblemEpisode({
       }
       answerRail={
         <div className={styles["answer-rail"]}>
-          {position ? <p className={styles.position}>{position}</p> : null}
           {problem.response.kind === "multiple-choice-set" &&
           isMultipleChoiceSetAnswerState(answerState) ? (
             <MultipleChoiceSetAnswer
@@ -2389,9 +2433,13 @@ function PracticeProblemEpisode({
           <h1 ref={problemHeadingRef} tabIndex={-1}>
             {problem.title}
           </h1>
+          {position ? <p className={styles.position}>{position}</p> : null}
         </header>
       }
     >
+      <TaskBlockText title={problem.reading ? "Задание" : "Условие задачи"}>
+        <p className="problem-statement">{problem.statement}</p>
+      </TaskBlockText>
       {problem.reading ? (
         <TaskBlockText title="Текст для чтения">
           <p>
@@ -2409,9 +2457,6 @@ function PracticeProblemEpisode({
           </details>
         </TaskBlockText>
       ) : null}
-      <TaskBlockText title={problem.reading ? "Задание" : "Условие задачи"}>
-        <p className="problem-statement">{problem.statement}</p>
-      </TaskBlockText>
       {problem.media ? <ProblemMedia media={problem.media} /> : null}
     </TaskShell>
   );

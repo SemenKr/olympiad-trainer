@@ -50,6 +50,7 @@ import { HomePracticeJourney } from "../modules/practice/ui/practice-journey";
 import { getLearningPathProjection } from "../modules/practice/application/learning-path";
 
 import styles from "./page.module.scss";
+import { getUnfinishedPracticePosition } from "../modules/practice/ui/unfinished-practice-label";
 import { PracticeTransitionEntry } from "../modules/practice/ui/practice-transition-entry";
 import { ReviewEntry } from "../modules/practice/ui/review-entry";
 import { AdaptiveRecommendationCard } from "../modules/practice/ui/adaptive-recommendation";
@@ -70,6 +71,52 @@ type StoredPractice = Readonly<{
   completedPackIds?: readonly PackId[] | null;
 }>;
 
+export function HomeCurrentPracticeLink() {
+  const enabled = useLearnerViewReady();
+  const [draft, setDraft] = useState<Awaited<
+    ReturnType<typeof readVerifiedPracticeSessionSnapshot>
+  > | null>(null);
+  const [retry, setRetry] = useState(0);
+  if (!enabled && draft) setDraft(null);
+
+  useEffect(() => {
+    if (!enabled) return;
+    let active = true;
+    void readVerifiedPracticeSessionSnapshot(
+      verifyPersistedReasoningCheckpointObservation,
+    ).then(
+      (value) => {
+        if (active) setDraft(value);
+      },
+      () => {
+        if (active) setDraft(null);
+      },
+    );
+    const refresh = () => setRetry((value) => value + 1);
+    window.addEventListener("focus", refresh);
+    window.addEventListener("pageshow", refresh);
+    return () => {
+      active = false;
+      window.removeEventListener("focus", refresh);
+      window.removeEventListener("pageshow", refresh);
+    };
+  }, [enabled, retry]);
+
+  const snapshot = enabled ? draft?.value : null;
+  const transition = enabled ? draft?.transition : null;
+  return (
+    <Link href="/practice" aria-live="polite">
+      {transition?.pending
+        ? "Повторить сохранение тренировки"
+        : snapshot
+          ? `${"status" in snapshot ? "Завершить" : "Продолжить"} тренировку · ${getUnfinishedPracticePosition(snapshot)}`
+          : transition
+            ? courseCopy[transition.subject].continue
+            : "Открыть тренировку"}
+    </Link>
+  );
+}
+
 export function HomePracticeEntry({
   practiceHref,
 }: { practiceHref?: string } = {}) {
@@ -89,6 +136,7 @@ function PublicPracticeAction({
   return (
     <section>
       <h2>Потренируйся решать задачи</h2>
+      <p>Выбери 3, 5 или 10 задач.</p>
       <p>Попробуй решить задачу сам. Если понадобится, открой подсказку.</p>
       <Link className={styles.primary} href={practiceHref}>
         Открыть тренировку
@@ -205,6 +253,7 @@ export function HomePracticeAction({
         })
         .catch((error: unknown) => {
           if (active) {
+            setStored(null);
             if (
               error instanceof Error &&
               error.name === "UnsupportedPracticeStateError"
@@ -218,6 +267,21 @@ export function HomePracticeAction({
       active = false;
     };
   }, [enabled, loadRetry]);
+
+  useEffect(() => {
+    if (!enabled) return;
+    const refresh = () => {
+      setLoadError(false);
+      setUnsupportedState(false);
+      setLoadRetry((value) => value + 1);
+    };
+    window.addEventListener("focus", refresh);
+    window.addEventListener("pageshow", refresh);
+    return () => {
+      window.removeEventListener("focus", refresh);
+      window.removeEventListener("pageshow", refresh);
+    };
+  }, [enabled]);
 
   async function retrySummary() {
     if (!stored || summaryRetryPending) return;
@@ -363,6 +427,7 @@ export function HomePracticeContent({
       {stored.unfinished ? (
         <section aria-label="Текущая тренировка">
           <h2>Тренировка не закончена</h2>
+          <p>{getUnfinishedPracticePosition(stored.unfinished)}</p>
           {"status" in stored.unfinished ? (
             <p>Можно завершить тренировку и посмотреть итоги.</p>
           ) : (
@@ -416,6 +481,7 @@ export function HomePracticeContent({
         <section>
           <p className={styles.eyebrow}>Что сейчас?</p>
           <h2>Начни с первой тренировки</h2>
+          <p>Выбери 3, 5 или 10 задач.</p>
           <p>
             Попробуй решить задачу самостоятельно. Если понадобится, помощь
             можно открыть по ходу решения.
@@ -445,8 +511,8 @@ export function HomePracticeContent({
           <p className={styles.eyebrow}>ПУТЬ ТРЕНИРОВОК</p>
           <h2>Продолжи с набора «{nextPathPack.name}»</h2>
           <p>
-            Это ориентир по существующим тренировкам, а не оценка знаний. Можно
-            выбрать и другой набор.
+            В наборе 3 задачи. Это следующий набор по порядку прохождения. Можно
+            выбрать другой.
           </p>
           <Link className={styles.primary} href={packHref(nextPathPack.id)}>
             Продолжить путь

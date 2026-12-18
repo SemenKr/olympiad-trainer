@@ -1,3 +1,4 @@
+import { HomeCurrentPracticeLink } from "./home-practice-action";
 import type { Metadata } from "next";
 import {
   productDescription,
@@ -72,7 +73,7 @@ export default function Home() {
       </section>
       <nav className={styles["course-utilities"]} aria-label="Тренажёр">
         <Link href="/journey">Моё путешествие</Link>
-        <Link href="/practice">Открыть текущую тренировку</Link>
+        <HomeCurrentPracticeLink />
         {visibleSupervisedCourseSubjects().length > 0 && (
           <Link href="/admissions">Вступительная подготовка</Link>
         )}

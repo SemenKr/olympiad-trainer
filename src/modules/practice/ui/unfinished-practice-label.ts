@@ -1,3 +1,5 @@
+import { PRACTICE_COURSES } from "../domain/practice-course";
+import { plannedCourse } from "./course-presentation";
 import {
   packById,
   packIdFromProblemIds,
@@ -20,4 +22,16 @@ export function getUnfinishedPracticeLabel(
   }
   if ("status" in snapshot) return "тренировка готова к завершению";
   return `«${getStoredProblemTitle(snapshot)}»`;
+}
+
+export function getUnfinishedPracticePosition(
+  snapshot: UnfinishedPracticeSessionSnapshot,
+): string {
+  const subject =
+    ("plan" in snapshot && plannedCourse(snapshot.plan)) || "mathematics";
+  const position =
+    "status" in snapshot
+      ? "тренировка готова к завершению"
+      : `задача ${snapshot.activeProblemIndex + 1} из ${snapshot.problemIds.length}`;
+  return `${PRACTICE_COURSES[subject].label} · ${position}`;
 }

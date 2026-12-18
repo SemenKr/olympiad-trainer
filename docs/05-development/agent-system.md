@@ -186,6 +186,8 @@ Lenses are optional focus areas, not new roles or blanket permission to audit un
 - data/security: validation, authorization, sensitive data and integrity of persistence.
 - [Educational review](../../tools/codex/skills/educational-review/SKILL.md) covers learner content, assessment, hints, explanations, learning UX, coverage, progression and educational claims within the existing Reviewer assignment.
 
+For changes involving educational metadata or learning claims, apply [documentation maintenance](../../tools/codex/skills/maintain-documentation/SKILL.md) in the root worker and the educational lens in the same independent review. Record the evidence for changed semantic tags, difficulty, hint steps, explanations and transfer claims. Reuse the reviewed coverage for unchanged tasks and record deferred bank work in the product roadmap.
+
 Select requested/relevant lenses and report uncovered areas as gaps. Reviewer supplies context, populated severity/questions/gaps categories and explicit verdict, collapsing empty categories into one line; the [review skill](../../tools/codex/skills/review-task/SKILL.md#output-contract) defines the output template. Critical means severe correctness, data-loss or security impact; Major blocks acceptance; Minor is localized improvement. Findings need evidence, location and practical impact. PASS requires no unresolved Critical/Major findings in the defined scope; Minor findings and gaps remain explicit.
 
 ## Parallel work
