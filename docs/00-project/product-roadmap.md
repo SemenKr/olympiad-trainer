@@ -4,7 +4,7 @@ The owner approved this priority order on December 18, 2026. Production Early Ac
 
 | Priority | Outcome | Status and next action |
 | --- | --- | --- |
-| P0 | Stable Production and simple, frequent releases | Early Access is live. Adopt the [delivery workflow](../05-development/production-release.md#adoption) after owner approval of the configuration changes. |
+| P0 | Stable Production and simple, frequent releases | Early Access is live. Use the approved [GitHub Flow delivery workflow](../05-development/production-release.md). Confirm branch protection and verify the first owner-approved automatic release. |
 | P1 | Unified experience across all four subjects | Next. Investigate course navigation, recommended practice, topic selection, Resume, and mobile usability. Plan the smallest complete improvement from observed learner friction. |
 | P2 | Task catalog and individual task selection | Planned. Make tasks discoverable through difficulty and progress filters while preserving existing course routes. |
 | P3 | Learning quality | Planned. Improve progressive hints, meaningful error feedback, reinforcement, and knowledge transfer. Continue pedagogical calibration during Early Access. |

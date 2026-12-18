@@ -21,7 +21,7 @@ Explicit review/coordinated-execution requests override direct eligibility; invo
 
 For relevant tasks, read the [canonical roadmap](../00-project/product-roadmap.md) before planning. Fit the work to the approved priority and the smallest complete vertical slice. At closure update affected roadmap status, verification evidence, blockers and the next action. Link to existing evidence and keep implementation and documentation aligned. The owner approves significant scope or strategy changes. Reviewers report documentation corrections in their findings, and the root worker applies them.
 
-Use the [Production runbook](production-release.md) for feature → dev → main delivery and its adoption status. Local development, disposable PostgreSQL and CI are the normal verification path. Escalate release verification for concrete persistence, migration, security, authentication or infrastructure risks. Explain significant frontend decisions in concise English and keep learner UI in Russian.
+Use the [Production runbook](production-release.md) for GitHub Flow: feature branch → PR → main → automatic Vercel Production delivery. Require green CI and explicit owner approval before merging. Local development, disposable PostgreSQL and CI are the normal verification path. Escalate release verification for concrete persistence, migration, security, authentication or infrastructure risks. Explain significant frontend decisions in concise English and keep learner UI in Russian.
 
 ## Roles and boundaries
 
