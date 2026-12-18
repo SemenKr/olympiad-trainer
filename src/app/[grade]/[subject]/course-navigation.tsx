@@ -11,6 +11,7 @@ import styles from "../../page.module.scss";
 const sections = [
   ["", "Обзор"],
   ["/practice", "Практика"],
+  ["/catalog", "Каталог задач"],
   ["/progress", "Прогресс"],
   ["/history", "История"],
 ] as const;

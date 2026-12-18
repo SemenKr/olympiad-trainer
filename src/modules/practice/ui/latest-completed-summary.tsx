@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import type { CoursePracticeSubject } from "../domain/practice-course";
 import { HomeNavigation } from "../../../app/home-navigation";
 import { useEffect, useRef, useState, type RefObject } from "react";
 
@@ -27,10 +28,12 @@ export function LatestCompletedSummary({
   russianPracticeAvailable = false,
   informaticsPracticeAvailable = false,
   literaturePracticeAvailable = false,
+  courseStartAvailability,
 }: {
   russianPracticeAvailable?: boolean;
   informaticsPracticeAvailable?: boolean;
   literaturePracticeAvailable?: boolean;
+  courseStartAvailability?: Readonly<Record<CoursePracticeSubject, boolean>>;
 } = {}) {
   const [completed, setCompleted] = useState<{
     results: readonly PracticeSessionResult[] | null;
@@ -156,6 +159,7 @@ export function LatestCompletedSummary({
       russianPracticeAvailable={russianPracticeAvailable}
       informaticsPracticeAvailable={informaticsPracticeAvailable}
       literaturePracticeAvailable={literaturePracticeAvailable}
+      courseStartAvailability={courseStartAvailability}
     />
   );
 }
@@ -172,6 +176,7 @@ export function LatestCompletedSummaryContent({
   russianPracticeAvailable,
   informaticsPracticeAvailable,
   literaturePracticeAvailable,
+  courseStartAvailability,
 }: {
   results: readonly PracticeSessionResult[] | null;
   plan?: CorePracticePlan;
@@ -184,6 +189,7 @@ export function LatestCompletedSummaryContent({
   russianPracticeAvailable?: boolean;
   informaticsPracticeAvailable?: boolean;
   literaturePracticeAvailable?: boolean;
+  courseStartAvailability?: Readonly<Record<CoursePracticeSubject, boolean>>;
 }) {
   if (!results) {
     return (
@@ -210,6 +216,7 @@ export function LatestCompletedSummaryContent({
       russianPracticeAvailable={russianPracticeAvailable}
       informaticsPracticeAvailable={informaticsPracticeAvailable}
       literaturePracticeAvailable={literaturePracticeAvailable}
+      courseStartAvailability={courseStartAvailability}
     />
   );
 }

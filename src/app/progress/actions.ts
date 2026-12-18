@@ -19,6 +19,7 @@ import {
   reserveCoursePractice,
   cancelCoursePracticeStart,
   readCourseProgress,
+  readCatalogCompletion,
 } from "../../modules/practice/server/learner-progress-persistence";
 import { adaptiveCoreAdmissionEnabled } from "../../modules/practice/server/adaptive-core-admission";
 import { getLearnerSafePracticeProblem } from "../../modules/practice/server/problem-catalog";
@@ -28,9 +29,13 @@ import {
 } from "../../modules/practice/server/russian-practice-admission";
 import {
   isCoursePracticeSubject,
+  readPracticeSubject,
+  type PracticeSubject,
   type CoursePracticeSubject,
   type CoursePracticePlanVersion,
 } from "../../modules/practice/domain/practice-course";
+import { SELECTED_PRACTICE_VERSION } from "../../modules/practice/application/completed-practice-episode";
+import { canStartCatalogTask } from "../../modules/practice/server/task-catalog";
 import type { PracticeJourneyFinish } from "../../modules/practice/application/practice-journey";
 import { supervisedCourseAdmissionEnabled } from "../../modules/practice/server/supervised-course-admission";
 import { isSupervisedCourseSubject } from "../../modules/practice/domain/supervised-course-route";
@@ -49,7 +54,8 @@ export async function persistPracticeFinishEvidence(
   adaptiveFacts?: unknown,
   episode?: unknown,
   expected?: LocalLearnerOwner,
-  requestVersion?: 2 | CoursePracticePlanVersion,
+  requestVersion?:
+    2 | CoursePracticePlanVersion | typeof SELECTED_PRACTICE_VERSION,
 ): Promise<PracticeJourneyFinish | null> {
   const learnerId = await resolveExpectedLearnerFromCookie(expected!);
   return persistFinishContributions(
@@ -179,6 +185,44 @@ export async function prepareCoursePractice(
   return { plan, problems: plan.problemIds.map(getLearnerSafePracticeProblem) };
 }
 
+export async function prepareSelectedPractice(
+  sessionId: string,
+  expected: LocalLearnerOwner,
+  subject: PracticeSubject,
+  problemId: string,
+) {
+  if (!readPracticeSubject("5", subject) || typeof problemId !== "string")
+    throw new Error("Invalid selected Practice.");
+  const owner = await resolveExpectedLearnerFromCookie(expected);
+  const plan = await reserveCoursePractice(
+    owner,
+    sessionId,
+    canStartCatalogTask(subject),
+    subject,
+    undefined,
+    problemId,
+  );
+  return {
+    plan,
+    problems: plan.problemIds.map((id) => ({
+      ...getLearnerSafePracticeProblem(id),
+      reasoningCheckpoint: undefined,
+    })),
+  };
+}
+
+export async function readServerCatalogCompletion(
+  expected: LocalLearnerOwner,
+  subject: PracticeSubject,
+) {
+  if (!readPracticeSubject("5", subject))
+    throw new Error("Invalid practice course.");
+  return readCatalogCompletion(
+    await resolveExpectedLearnerFromCookie(expected),
+    subject,
+  );
+}
+
 export async function readServerCourseProgress(
   expected: LocalLearnerOwner,
   subject: CoursePracticeSubject,
@@ -196,13 +240,15 @@ export async function readServerCourseProgress(
 export async function cancelServerCourseStart(
   sessionId: string,
   expected: LocalLearnerOwner,
-  subject: CoursePracticeSubject,
+  subject: PracticeSubject,
 ) {
-  requireCourseSubject(subject);
+  if (!readPracticeSubject("5", subject))
+    throw new Error("Invalid practice course.");
   await cancelCoursePracticeStart(
     await resolveExpectedLearnerFromCookie(expected),
     sessionId,
-    coursePracticeAdmissionEnabled(subject) ||
+    subject === "mathematics" ||
+      coursePracticeAdmissionEnabled(subject) ||
       supervisedCourseAdmissionEnabled(subject),
     subject,
   );

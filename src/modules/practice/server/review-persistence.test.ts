@@ -28,7 +28,11 @@ vi.mock("./progress-db", () => ({
                   })),
                 );
               }
-              return Promise.resolve(state.rows.shift() ?? []);
+              return Promise.resolve(
+                table === practiceSelectedReceipts
+                  ? []
+                  : (state.rows.shift() ?? []),
+              );
             };
             return {
               for: () => finish("lock"),
@@ -72,6 +76,7 @@ import {
 import {
   practiceCompletedEpisodes,
   practiceReviewAssignments,
+  practiceSelectedReceipts,
 } from "./progress-schema";
 import { emptyGuaranteeProgressEvidence } from "../application/guarantee-progress-evidence";
 import { emptyImpossibilityProgressEvidence } from "../application/impossibility-progress-evidence";

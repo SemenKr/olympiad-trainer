@@ -7,8 +7,10 @@ import {
 } from "../application/russian-practice-planner";
 import {
   isCoursePlanVersion,
+  isCoursePracticeSubject,
   practiceCourseContent,
   type CoursePracticeSubject,
+  type CoursePracticePlan,
   type PracticeSubject,
 } from "../domain/practice-course";
 
@@ -35,6 +37,8 @@ import {
   validatePackEpisodeStructure,
   validateCorePracticePlan,
   type CompletedPracticeEpisodeFacts,
+  SELECTED_PRACTICE_VERSION,
+  type SelectedPracticePlan,
   type CompletedPracticeEpisodeMode,
   type PackId,
 } from "../application/completed-practice-episode";
@@ -92,11 +96,14 @@ import {
   learners,
   practiceCompletedEpisodes,
   practiceFinishReceipts,
+  practiceSelectedReceipts,
   practiceJourneyAwards,
   practiceReviewAssignments,
   practiceAdaptiveTargetUsage,
   practiceRussianPlans,
 } from "./progress-schema";
+
+import { selectedPracticePlan } from "./task-catalog";
 
 const NO_LOCAL_EVIDENCE = "no-browser-progress-evidence-v1";
 const SESSION_ID =
@@ -443,13 +450,15 @@ export async function persistFinishContributions(
   requestVersion?: unknown,
 ): Promise<PracticeJourneyFinish | null> {
   const learnerId = context.learnerId;
+  const selectedFinish = requestVersion === SELECTED_PRACTICE_VERSION;
   if (
     requestVersion !== undefined &&
     requestVersion !== 2 &&
+    !selectedFinish &&
     !isCoursePlanVersion(requestVersion)
   )
     throw new Error("Invalid Finish version.");
-  const subject =
+  const ordinarySubject =
     requestVersion === 5
       ? "literature"
       : requestVersion === 4
@@ -457,8 +466,10 @@ export async function persistFinishContributions(
         : requestVersion === 3
           ? "russian"
           : "mathematics";
-  const courseFinish = subject !== "mathematics";
-  const modern = requestVersion === 2 || courseFinish;
+  const courseFinish = ordinarySubject !== "mathematics";
+  const boundFinish = courseFinish || selectedFinish;
+  const modern = requestVersion === 2 || boundFinish;
+  let subject: PracticeSubject = ordinarySubject;
   if (modern && (adaptiveFacts !== undefined || episode === undefined))
     throw new Error("Invalid versioned Finish.");
   if (
@@ -483,9 +494,14 @@ export async function persistFinishContributions(
     const checked =
       candidate && validateCompletedEpisode(candidate.mode, candidate.facts);
     if (!checked) throw new Error("Invalid completed Practice episode.");
+    const selected =
+      checked.version === 2 &&
+      checked.plan.version === SELECTED_PRACTICE_VERSION;
+    if (selected) subject = episodeCourse(checked);
     if (
+      selected !== selectedFinish ||
       subject !== episodeCourse(checked) ||
-      (courseFinish && input.length !== 0)
+      (boundFinish && input.length !== 0)
     )
       throw new Error("Invalid course Finish.");
     adaptiveCore = checked.version === 2 && checked.plan.version === 2;
@@ -558,7 +574,10 @@ export async function persistFinishContributions(
     const checked = validateCompletedEpisode(candidate.mode, candidate.facts);
     if (
       !checked ||
-      (!modern && episodeCourse(checked) !== "mathematics") ||
+      (!modern &&
+        (episodeCourse(checked) !== "mathematics" ||
+          (checked.version === 2 &&
+            checked.plan.version === SELECTED_PRACTICE_VERSION))) ||
       (candidate.mode === "transfer" || candidate.mode === "exploration") !==
         (adaptiveProblemId !== null) ||
       ((candidate.mode === "pack" || candidate.mode === "review") &&
@@ -675,10 +694,17 @@ export async function persistFinishContributions(
           eq(practiceFinishReceipts.sessionId, sessionId),
         ),
       );
-    if (receipt) {
+    const selectedReceipt = await findSelectedReceipt(tx, learnerId, sessionId);
+    if (receipt || selectedReceipt) {
       if (
-        receipt.contributionHash !== contributionHash ||
-        (receipt.subject ?? "mathematics") !== subject
+        selectedFinish
+          ? receipt ||
+            selectedReceipt?.contributionHash !== contributionHash ||
+            readSelectedEpisode(selectedReceipt.episodeFacts)?.plan.subject !==
+              subject
+          : selectedReceipt ||
+            receipt?.contributionHash !== contributionHash ||
+            (receipt.subject ?? "mathematics") !== subject
       )
         throw new Error("Session contribution changed after Finish.");
       const [award] = await tx
@@ -710,11 +736,10 @@ export async function persistFinishContributions(
       .select()
       .from(practiceRussianPlans)
       .where(reservationKey);
-    const issuedPlan =
-      courseFinish && reservation
-        ? validateCorePracticePlan(reservation.plan)
-        : null;
-    if (courseFinish) {
+    const selectedReservation =
+      selectedFinish && readSelectedReservation(reservation?.plan);
+    const issuedPlan = boundFinish ? readReservedPlan(reservation?.plan) : null;
+    if (boundFinish) {
       if (
         issuedPlan?.version !== requestVersion ||
         completedEpisode?.facts.version !== 2 ||
@@ -722,6 +747,17 @@ export async function persistFinishContributions(
           JSON.stringify(completedEpisode.facts.plan)
       )
         throw new Error("Issued Practice plan does not match Finish.");
+      if (
+        selectedFinish &&
+        (!selectedReservation ||
+          !selectedActivitySupportsFinish(
+            selectedReservation.activity,
+            completedEpisode.facts.problems[0],
+          ))
+      )
+        throw new Error(
+          "Selected Practice facts do not match server activity.",
+        );
     } else if (reservation) {
       throw new Error("Practice session is reserved for another course.");
     }
@@ -752,7 +788,7 @@ export async function persistFinishContributions(
       if (!source || !isEligibleReviewSource(source.mode, source.episodeFacts))
         throw new Error("Review source is unavailable.");
     }
-    if (!adaptiveCore && !courseFinish) {
+    if (!adaptiveCore && !boundFinish) {
       let current = {
         version: 3 as const,
         ...validatedBuckets(
@@ -777,7 +813,7 @@ export async function persistFinishContributions(
         })
         .where(eq(learners.id, learnerId));
     }
-    if (completedEpisode) {
+    if (completedEpisode && !selectedFinish) {
       await tx.insert(practiceCompletedEpisodes).values({
         learnerId,
         sessionId,
@@ -807,25 +843,44 @@ export async function persistFinishContributions(
         (total, award) => total + award.earnedXp,
         0,
       );
-      journeyFinish = calculatePracticeJourneyFinish(
-        completedEpisode.facts,
-        previousTotalXp,
-      );
+      const alreadyAwarded =
+        selectedFinish &&
+        (await hasSelectedTaskXp(
+          tx,
+          learnerId,
+          subject,
+          completedEpisode.facts.problems[0].problemId,
+        ));
+      journeyFinish = alreadyAwarded
+        ? { earnedXp: 0, totalXp: previousTotalXp, newlyReachedMilestone: null }
+        : calculatePracticeJourneyFinish(
+            completedEpisode.facts,
+            previousTotalXp,
+          );
       await tx.insert(practiceJourneyAwards).values({
         learnerId,
         sessionId,
         ...journeyFinish,
       });
     }
-    await tx.insert(practiceFinishReceipts).values({
-      learnerId,
-      sessionId,
-      contributionHash,
-      episodeMode: completedEpisode?.mode ?? null,
-      packId: completedPackId,
-      ...(courseFinish ? { subject, grade: 5, coursePlan: issuedPlan } : {}),
-    });
-    if (courseFinish)
+    if (selectedFinish) {
+      await tx.insert(practiceSelectedReceipts).values({
+        learnerId,
+        sessionId,
+        contributionHash,
+        episodeFacts: completedEpisode!.facts,
+      });
+    } else {
+      await tx.insert(practiceFinishReceipts).values({
+        learnerId,
+        sessionId,
+        contributionHash,
+        episodeMode: completedEpisode?.mode ?? null,
+        packId: completedPackId,
+        ...(courseFinish ? { subject, grade: 5, coursePlan: issuedPlan } : {}),
+      });
+    }
+    if (boundFinish)
       await tx.delete(practiceRussianPlans).where(reservationKey);
     if (adaptiveProblemId)
       await tx
@@ -915,6 +970,7 @@ export async function readPracticeJourneyFinish(
 
 export type RecentPracticeEpisode = Readonly<{
   mode: CompletedPracticeEpisodeMode;
+  selfSelected?: true;
   completedAt: string;
   problems: readonly Readonly<{
     problemTitle: string;
@@ -931,6 +987,26 @@ function episodeCourse(facts: CompletedPracticeEpisodeFacts): PracticeSubject {
   return facts.version === 2 && "subject" in facts.plan
     ? facts.plan.subject
     : "mathematics";
+}
+
+function toHistoryProblem(
+  fact: CompletedPracticeEpisodeFacts["problems"][number],
+): RecentPracticeEpisode["problems"][number] {
+  const definition = getProblemDefinition(fact.problemId);
+  if (
+    fact.checkpoint &&
+    definition.reasoningCheckpoint?.id !== fact.checkpoint.checkpointId
+  )
+    throw new Error("Completed Practice history could not be verified.");
+  return {
+    problemTitle: definition.title,
+    outcome: fact.outcome,
+    skipped: fact.skipped,
+    validSubmissionCount: fact.validSubmissionCount,
+    hintLevelsExposed: fact.hintLevelsExposed,
+    solutionExposed: fact.solutionExposed,
+    checkpoint: fact.checkpoint ? { outcome: fact.checkpoint.outcome } : null,
+  };
 }
 
 export async function readRecentPracticeEpisodes(
@@ -1019,32 +1095,25 @@ export async function readRecentPracticeEpisodes(
             JSON.stringify(validateCorePracticePlan(row.receiptPlan)))
       )
         throw new Error("Completed Practice history could not be verified.");
-      const problems = checked.problems.map((fact) => {
-        const definition = getProblemDefinition(fact.problemId);
-        if (
-          fact.checkpoint &&
-          definition.reasoningCheckpoint?.id !== fact.checkpoint.checkpointId
-        )
-          throw new Error("Completed Practice history could not be verified.");
-        return {
-          problemTitle: definition.title,
-          outcome: fact.outcome,
-          skipped: fact.skipped,
-          validSubmissionCount: fact.validSubmissionCount,
-          hintLevelsExposed: fact.hintLevelsExposed,
-          solutionExposed: fact.solutionExposed,
-          checkpoint: fact.checkpoint
-            ? { outcome: fact.checkpoint.outcome }
-            : null,
-        };
-      });
+      const problems = checked.problems.map(toHistoryProblem);
       result.push({
         mode: row.mode,
         completedAt: row.completedAt.toISOString(),
         problems,
       });
     }
-    return result;
+    const selected = await readSelectedEpisodes(tx, learnerId, subject, 10);
+    return [
+      ...result,
+      ...selected.map(({ completedAt, problems }) => ({
+        mode: "core" as const,
+        selfSelected: true as const,
+        completedAt: completedAt.toISOString(),
+        problems: problems.map(toHistoryProblem),
+      })),
+    ]
+      .sort((a, b) => b.completedAt.localeCompare(a.completedAt))
+      .slice(0, 10);
   });
 }
 
@@ -1052,6 +1121,264 @@ export async function readRecentPracticeEpisodes(
 type LearnerTransaction = Parameters<
   Parameters<typeof withAuthenticatedLearner>[1]
 >[0];
+
+const emptySelectedActivity = {
+  valid: 0,
+  incorrect: 0,
+  hints: 0,
+  solution: false,
+};
+
+type SelectedActivity = typeof emptySelectedActivity;
+type SelectedActivityEvent =
+  | {
+      kind: "submission";
+      outcome: "correct" | "incorrect";
+      restoredSolution: boolean;
+    }
+  | { kind: "hint"; position: number }
+  | { kind: "solution" | "explanation" };
+
+function readSelectedReservation(raw: unknown) {
+  if (
+    raw === null ||
+    typeof raw !== "object" ||
+    !("plan" in raw) ||
+    !("activity" in raw) ||
+    typeof raw.activity !== "object" ||
+    raw.activity === null
+  )
+    return null;
+  const plan = validateCorePracticePlan(raw.plan);
+  const { valid, incorrect, hints, solution } =
+    raw.activity as Partial<SelectedActivity>;
+  if (
+    plan?.version !== SELECTED_PRACTICE_VERSION ||
+    typeof valid !== "number" ||
+    !Number.isSafeInteger(valid) ||
+    valid < 0 ||
+    typeof incorrect !== "number" ||
+    !Number.isSafeInteger(incorrect) ||
+    incorrect < 0 ||
+    incorrect > valid ||
+    typeof hints !== "number" ||
+    !Number.isInteger(hints) ||
+    hints < 0 ||
+    hints > 3 ||
+    typeof solution !== "boolean"
+  )
+    return null;
+  return { plan, activity: { valid, incorrect, hints, solution } };
+}
+
+function readReservedPlan(raw: unknown) {
+  const plan = validateCorePracticePlan(raw);
+  return (
+    readSelectedReservation(raw)?.plan ??
+    (plan?.version === SELECTED_PRACTICE_VERSION ? null : plan)
+  );
+}
+
+function selectedActivitySupportsFinish(
+  activity: SelectedActivity,
+  fact: CompletedPracticeEpisodeFacts["problems"][number],
+) {
+  return (
+    fact.validSubmissionCount <= activity.valid &&
+    fact.hintLevelsExposed.length <= activity.hints &&
+    (!fact.solutionExposed || activity.solution) &&
+    (fact.outcome !== "incorrect-only" ||
+      fact.validSubmissionCount <= activity.incorrect) &&
+    (fact.outcome !== "eventually-correct" ||
+      (activity.valid > activity.incorrect &&
+        (!activity.solution || fact.solutionExposed)))
+  );
+}
+
+export async function recordSelectedPracticeActivity(
+  context: AuthenticatedLearner,
+  sessionId: unknown,
+  problemId: string,
+  event: SelectedActivityEvent,
+) {
+  if (typeof sessionId !== "string" || !SESSION_ID.test(sessionId))
+    throw new Error("Invalid Practice session.");
+  return withAuthenticatedLearner(context, async (tx) => {
+    const key = and(
+      eq(practiceRussianPlans.learnerId, context.learnerId),
+      eq(practiceRussianPlans.sessionId, sessionId),
+    );
+    const [row] = await tx
+      .select({ plan: practiceRussianPlans.plan })
+      .from(practiceRussianPlans)
+      .where(key);
+    const reservation = readSelectedReservation(row?.plan);
+    if (!reservation || reservation.plan.problemIds[0] !== problemId)
+      throw new Error("Selected Practice is unavailable.");
+    const { activity } = reservation;
+    if (event.kind === "explanation") {
+      if (activity.valid <= activity.incorrect)
+        throw new Error("A correct answer is required for this explanation.");
+      return;
+    }
+    if (event.kind === "submission") {
+      // The reveal response can be lost after a committed write. Keep the
+      // answer ungraded until the browser has restored the recorded solution.
+      if (activity.solution !== event.restoredSolution)
+        throw new Error(
+          "Restore the recorded solution before checking an answer.",
+        );
+      activity.valid++;
+      if (event.outcome === "incorrect") activity.incorrect++;
+    } else if (event.kind === "hint") {
+      if (event.position <= activity.hints) return;
+      if (
+        event.position !== activity.hints + 1 ||
+        activity.valid > activity.incorrect
+      )
+        throw new Error("Selected Practice hint is unavailable.");
+      activity.hints = event.position;
+    } else {
+      if (activity.solution) return;
+      if (
+        activity.valid === 0 ||
+        activity.valid > activity.incorrect ||
+        activity.hints !== getProblemDefinition(problemId).hints.length
+      )
+        throw new Error("Selected Practice solution is unavailable.");
+      activity.solution = true;
+    }
+    await tx.update(practiceRussianPlans).set({ plan: reservation }).where(key);
+  });
+}
+
+function readSelectedEpisode(value: unknown) {
+  const facts = validateCompletedEpisode("core", value);
+  if (facts?.version !== 2 || facts.plan.version !== SELECTED_PRACTICE_VERSION)
+    return null;
+  return { plan: facts.plan, problems: facts.problems };
+}
+
+async function findSelectedReceipt(
+  tx: LearnerTransaction,
+  learnerId: string,
+  sessionId: string,
+) {
+  const [receipt] = await tx
+    .select()
+    .from(practiceSelectedReceipts)
+    .where(
+      and(
+        eq(practiceSelectedReceipts.learnerId, learnerId),
+        eq(practiceSelectedReceipts.sessionId, sessionId),
+      ),
+    );
+  return receipt;
+}
+const selectedSubject = sql`${practiceSelectedReceipts.episodeFacts}->'plan'->>'subject'`;
+const selectedProblem = sql`${practiceSelectedReceipts.episodeFacts}->'plan'->'problemIds'->>0`;
+
+async function hasSelectedTaskXp(
+  tx: LearnerTransaction,
+  learnerId: string,
+  subject: PracticeSubject,
+  problemId: string,
+) {
+  const [award] = await tx
+    .select({ sessionId: practiceJourneyAwards.sessionId })
+    .from(practiceSelectedReceipts)
+    .innerJoin(
+      practiceJourneyAwards,
+      and(
+        eq(practiceJourneyAwards.learnerId, practiceSelectedReceipts.learnerId),
+        eq(practiceJourneyAwards.sessionId, practiceSelectedReceipts.sessionId),
+      ),
+    )
+    .where(
+      and(
+        eq(practiceSelectedReceipts.learnerId, learnerId),
+        sql`${selectedSubject} = ${subject}`,
+        sql`${selectedProblem} = ${problemId}`,
+        sql`${practiceJourneyAwards.earnedXp} > 0`,
+      ),
+    )
+    .limit(1);
+  return !!award;
+}
+
+async function readSelectedEpisodes(
+  tx: LearnerTransaction,
+  learnerId: string,
+  subject: PracticeSubject,
+  limit?: number,
+) {
+  const query = tx
+    .select({
+      facts: practiceSelectedReceipts.episodeFacts,
+      completedAt: practiceSelectedReceipts.completedAt,
+      sessionId: practiceSelectedReceipts.sessionId,
+    })
+    .from(practiceSelectedReceipts)
+    .where(
+      and(
+        eq(practiceSelectedReceipts.learnerId, learnerId),
+        sql`${selectedSubject} = ${subject}`,
+      ),
+    )
+    .orderBy(
+      desc(practiceSelectedReceipts.completedAt),
+      desc(practiceSelectedReceipts.sessionId),
+    );
+  return (await (limit === undefined ? query : query.limit(limit))).map(
+    (row) => {
+      const facts = readSelectedEpisode(row.facts);
+      if (!facts || facts.plan.subject !== subject)
+        throw new Error("Selected Practice history could not be verified.");
+      return { ...row, problems: facts.problems };
+    },
+  );
+}
+
+export async function readCatalogCompletion(
+  context: AuthenticatedLearner,
+  subject: PracticeSubject,
+) {
+  return withAuthenticatedLearner(context, async (tx) => {
+    const learnerId = context.learnerId;
+    const retained = await tx
+      .select({
+        facts: practiceCompletedEpisodes.episodeFacts,
+        mode: practiceCompletedEpisodes.mode,
+      })
+      .from(practiceCompletedEpisodes)
+      .where(
+        and(
+          eq(practiceCompletedEpisodes.learnerId, learnerId),
+          sql`${episodeSubject} = ${subject}`,
+        ),
+      );
+    const selected = await readSelectedEpisodes(tx, learnerId, subject);
+    const solvedIds = new Set<string>();
+    const isSolved = (
+      fact: CompletedPracticeEpisodeFacts["problems"][number],
+    ) =>
+      !fact.skipped &&
+      !fact.solutionExposed &&
+      fact.outcome === "eventually-correct";
+    for (const episode of retained) {
+      const facts = validateCompletedEpisode(episode.mode, episode.facts);
+      if (facts && episodeCourse(facts) === subject)
+        for (const fact of facts.problems.filter(isSolved))
+          solvedIds.add(fact.problemId);
+    }
+    for (const { problems } of selected) {
+      for (const fact of problems.filter(isSolved)) {
+        solvedIds.add(fact.problemId);
+      }
+    }
+    return { solvedIds: [...solvedIds] };
+  });
+}
 
 async function readCourseEpisodeFacts(
   tx: LearnerTransaction,
@@ -1114,7 +1441,7 @@ async function readCourseEpisodeFacts(
 export async function readBoundCoursePracticePlan(
   context: AuthenticatedLearner,
   sessionId: unknown,
-  subject: CoursePracticeSubject,
+  subject: PracticeSubject,
 ) {
   if (typeof sessionId !== "string" || !SESSION_ID.test(sessionId))
     throw new Error("Invalid Practice session.");
@@ -1133,6 +1460,13 @@ export async function readBoundCoursePracticePlan(
           eq(practiceFinishReceipts.sessionId, sessionId),
         ),
       );
+    const selectedReceipt = await findSelectedReceipt(tx, learnerId, sessionId);
+    if (selectedReceipt) {
+      const selected = readSelectedEpisode(selectedReceipt.episodeFacts);
+      if (!selected || selected.plan.subject !== subject)
+        throw new Error("Course Practice is unavailable.");
+      return selected.plan;
+    }
     if (receipt && (receipt.subject !== subject || receipt.grade !== 5))
       throw new Error("Course Practice is unavailable.");
     const [reservation] = receipt
@@ -1146,19 +1480,35 @@ export async function readBoundCoursePracticePlan(
               eq(practiceRussianPlans.sessionId, sessionId),
             ),
           );
-    const plan = validateCorePracticePlan((receipt ?? reservation)?.plan);
+    const plan = readReservedPlan((receipt ?? reservation)?.plan);
     if (!plan || !("subject" in plan) || plan.subject !== subject)
       throw new Error("Course Practice is unavailable.");
     return plan;
   });
 }
 
-export async function reserveCoursePractice(
+export function reserveCoursePractice(
   context: AuthenticatedLearner,
   sessionId: string,
   allowNew: boolean,
   subject: CoursePracticeSubject,
   admissions?: true,
+): Promise<CoursePracticePlan>;
+export function reserveCoursePractice(
+  context: AuthenticatedLearner,
+  sessionId: string,
+  allowNew: boolean,
+  subject: PracticeSubject,
+  admissions: undefined,
+  selectedProblemId: string,
+): Promise<SelectedPracticePlan>;
+export async function reserveCoursePractice(
+  context: AuthenticatedLearner,
+  sessionId: string,
+  allowNew: boolean,
+  subject: PracticeSubject,
+  admissions?: true,
+  selectedProblemId?: string,
 ) {
   if (typeof sessionId !== "string" || !SESSION_ID.test(sessionId))
     throw new Error("Invalid Practice session.");
@@ -1178,8 +1528,16 @@ export async function reserveCoursePractice(
     if (saved) {
       if (saved.plan === null)
         throw new Error("Course Practice start was cancelled.");
-      const plan = validateCorePracticePlan(saved.plan);
-      if (!plan || !("subject" in plan) || plan.subject !== subject)
+      const plan = readReservedPlan(saved.plan);
+      if (
+        !plan ||
+        !("subject" in plan) ||
+        plan.subject !== subject ||
+        (selectedProblemId === undefined
+          ? plan.version === SELECTED_PRACTICE_VERSION
+          : plan.version !== SELECTED_PRACTICE_VERSION ||
+            plan.problemIds[0] !== selectedProblemId)
+      )
         throw new Error("Invalid course Practice plan.");
       return plan;
     }
@@ -1193,7 +1551,21 @@ export async function reserveCoursePractice(
           eq(practiceFinishReceipts.sessionId, sessionId),
         ),
       );
-    if (finished) throw new Error("Practice already finished.");
+    if (finished || (await findSelectedReceipt(tx, learnerId, sessionId)))
+      throw new Error("Practice already finished.");
+    if (selectedProblemId !== undefined) {
+      const plan = selectedPracticePlan(subject, selectedProblemId);
+      if (admissions || !plan)
+        throw new Error("Selected Practice is unavailable.");
+      await tx.insert(practiceRussianPlans).values({
+        learnerId,
+        sessionId,
+        plan: { plan, activity: emptySelectedActivity },
+      });
+      return plan;
+    }
+    if (!isCoursePracticeSubject(subject))
+      throw new Error("Invalid ordinary Practice course.");
     if (admissions) {
       if (!supervisedCourseAdmissionEnabled(subject))
         throw new Error("Supervised Practice start is unavailable.");
@@ -1292,7 +1664,7 @@ export async function cancelCoursePracticeStart(
   context: AuthenticatedLearner,
   sessionId: string,
   allowNew: boolean,
-  subject: CoursePracticeSubject,
+  subject: PracticeSubject,
 ) {
   if (typeof sessionId !== "string" || !SESSION_ID.test(sessionId))
     throw new Error("Invalid Practice session.");
@@ -1308,7 +1680,7 @@ export async function cancelCoursePracticeStart(
       .where(key);
     if (saved) {
       if (saved.plan === null) return;
-      const plan = validateCorePracticePlan(saved.plan);
+      const plan = readReservedPlan(saved.plan);
       if (!plan || !("subject" in plan) || plan.subject !== subject)
         throw new Error("Practice session belongs to another course.");
       await tx.update(practiceRussianPlans).set({ plan: null }).where(key);
