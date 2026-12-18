@@ -81,7 +81,11 @@ describe("Summary and Progress hierarchy", () => {
     expect(title.textContent).toBe("Носки в пакете");
     expect(title.nextElementSibling?.textContent).toBe("Решено самостоятельно");
     expect(container.textContent).toContain("не оценка твоих способностей");
-    expect(sidebar.querySelector("a")?.getAttribute("href")).toBe("/");
+    expect(
+      [...sidebar.querySelectorAll("a")].map((link) =>
+        link.getAttribute("href"),
+      ),
+    ).toEqual(["/5/mathematics", "/5/mathematics/progress", "/"]);
   });
 
   it.each(
