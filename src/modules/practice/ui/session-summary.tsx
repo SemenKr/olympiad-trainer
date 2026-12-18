@@ -1,4 +1,5 @@
 import { plannedCourse, courseCopy } from "./course-presentation";
+import { courseHref } from "./course-routes";
 import { PRACTICE_COURSES } from "../domain/practice-course";
 import Link from "next/link";
 import type { RefObject } from "react";
@@ -120,13 +121,15 @@ export function SessionSummary({
   informaticsPracticeAvailable,
   literaturePracticeAvailable,
 }: SessionSummaryProps) {
-  const course = plannedCourse(plan);
+  const course = plannedCourse(plan) ?? "mathematics";
+  const overviewHref = courseHref(course);
   const courseAvailable =
-    course === "russian"
+    course === "mathematics" ||
+    (course === "russian"
       ? russianPracticeAvailable
       : course === "literature"
         ? literaturePracticeAvailable
-        : informaticsPracticeAvailable;
+        : informaticsPracticeAvailable);
   const presentedResults = results.flatMap((result) => {
     const label = getPracticeResultLabel(result.summary, result.taskOutcome);
 
@@ -226,7 +229,7 @@ export function SessionSummary({
         <div className={styles.learning}>
           <header className={styles.header}>
             <p className={styles.eyebrow}>
-              {PRACTICE_COURSES[course ?? "mathematics"].label} · 5 класс
+              {PRACTICE_COURSES[course].label} · 5 класс
             </p>
             <h1 ref={headingRef} tabIndex={-1}>
               {mode === "review"
@@ -368,6 +371,25 @@ export function SessionSummary({
             className={styles.actions}
           >
             <h2>Что дальше</h2>
+            {courseAvailable ? (
+              <Link className={styles.primary} href={overviewHref}>
+                К обзору курса
+              </Link>
+            ) : (
+              <Link className={styles.primary} href="/">
+                Все курсы
+              </Link>
+            )}
+            <Link
+              className={styles.secondary}
+              href={
+                courseAvailable
+                  ? overviewHref + "/progress"
+                  : `/progress?grade=5&subject=${course}`
+              }
+            >
+              Прогресс {courseCopy[course].topic}
+            </Link>
             {completedPackId && nextPathPack ? (
               <>
                 <p>
@@ -375,7 +397,7 @@ export function SessionSummary({
                   сложности или знаний.
                 </p>
                 <Link
-                  className={styles.primary}
+                  className={styles.secondary}
                   href={packHref(nextPathPack.id)}
                 >
                   Продолжить путь
@@ -387,33 +409,16 @@ export function SessionSummary({
                   Во всех наборах пути есть сохранённое завершение. Можно
                   выбрать любой набор и пройти его ещё раз.
                 </p>
-                <Link className={styles.primary} href="/practice/choose">
+                <Link className={styles.secondary} href="/practice/choose">
                   Выбрать тренировку
                 </Link>
               </>
-            ) : course && courseAvailable ? (
-              <Link
-                className={styles.primary}
-                href={`/practice?grade=5&subject=${course}`}
-              >
-                {courseCopy[course].continue}
-              </Link>
-            ) : (
-              <Link className={styles.primary} href="/">
-                На главную
-              </Link>
-            )}
-            {learningPath || (course && courseAvailable) ? (
+            ) : null}
+            {courseAvailable ? (
               <Link className={styles.secondary} href="/">
-                На главную
+                Все курсы
               </Link>
             ) : null}
-            <Link
-              className={styles.secondary}
-              href={`/progress?grade=5&subject=${course ?? "mathematics"}`}
-            >
-              Мой прогресс
-            </Link>
           </div>
         </aside>
       </div>

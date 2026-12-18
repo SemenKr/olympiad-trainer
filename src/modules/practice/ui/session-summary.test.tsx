@@ -114,7 +114,8 @@ describe("SessionSummary", () => {
       />,
     );
     expect(markup).not.toContain("Продолжить путь");
-    expect(markup.match(/>На главную</g)).toHaveLength(2);
+    expect(markup).toContain('href="/5/mathematics">К обзору курса</a>');
+    expect(markup).toContain('href="/">Все курсы</a>');
   });
 
   it("encourages completion without presenting it as an ability claim", () => {
@@ -233,7 +234,7 @@ describe("SessionSummary", () => {
       markup.indexOf("Что осталось"),
     );
     expect(markup.indexOf("Награда за путь")).toBeLessThan(
-      markup.lastIndexOf(">На главную<"),
+      markup.indexOf(">К обзору курса<"),
     );
     const noReward = renderToStaticMarkup(
       <SessionSummary
@@ -250,55 +251,60 @@ describe("SessionSummary", () => {
     expect(noReward).not.toContain("Награда за путь");
   });
 
-  it.each([true, false])(
-    "offers a direct Russian continuation only with admission %s",
-    (russianPracticeAvailable) => {
-      const markup = renderToStaticMarkup(
-        <SessionSummary
-          results={[]}
-          plan={{
-            version: 3,
-            grade: 5,
-            subject: "russian",
-            policy: 1,
-            problemIds: ["ru5-01", "ru5-06", "ru5-11"],
-          }}
-          russianPracticeAvailable={russianPracticeAvailable}
-        />,
-      );
-      expect(markup).toContain('href="/progress?grade=5&amp;subject=russian"');
-      expect(
-        markup.includes('href="/practice?grade=5&amp;subject=russian"'),
-      ).toBe(russianPracticeAvailable);
+  describe.each([
+    {
+      plan: {
+        version: 3,
+        subject: "russian",
+        problemIds: ["ru5-01", "ru5-06", "ru5-11"],
+      },
+      flag: "russianPracticeAvailable",
+      progressLabel: "Прогресс по русскому языку",
     },
-  );
-
-  it.each([true, false])(
-    "keeps Informatics progress accessible with new-start admission %s",
-    (available) => {
-      const markup = renderToStaticMarkup(
-        <SessionSummary
-          results={[]}
-          plan={{
-            version: 4,
-            grade: 5,
-            subject: "informatics",
-            policy: 1,
-            problemIds: ["inf5-01", "inf5-07", "inf5-13"],
-          }}
-          russianPracticeAvailable={!available}
-          informaticsPracticeAvailable={available}
-        />,
-      );
-      expect(markup).toContain("Информатика");
-      expect(markup).toContain(
-        'href="/progress?grade=5&amp;subject=informatics"',
-      );
-      expect(
-        markup.includes('href="/practice?grade=5&amp;subject=informatics"'),
-      ).toBe(available);
-      expect(markup).not.toContain(
-        'href="/practice?grade=5&amp;subject=russian"',
+    {
+      plan: {
+        version: 4,
+        subject: "informatics",
+        problemIds: ["inf5-01", "inf5-07", "inf5-13"],
+      },
+      flag: "informaticsPracticeAvailable",
+      progressLabel: "Прогресс по информатике",
+    },
+    {
+      plan: {
+        version: 5,
+        subject: "literature",
+        problemIds: ["lit5-01", "lit5-06", "lit5-29"],
+      },
+      flag: "literaturePracticeAvailable",
+      progressLabel: "Прогресс по литературе",
+    },
+  ] as const)(
+    "$plan.subject Summary navigation",
+    ({ plan, flag, progressLabel }) => {
+      it.each([true, false])(
+        "routes progress and overview with admission %s",
+        (available) => {
+          const markup = renderToStaticMarkup(
+            <SessionSummary
+              results={[]}
+              plan={{ ...plan, grade: 5, policy: 1 }}
+              {...{ [flag]: available }}
+            />,
+          );
+          const overviewHref = `/5/${plan.subject}`;
+          const progressHref = available
+            ? `${overviewHref}/progress`
+            : `/progress?grade=5&amp;subject=${plan.subject}`;
+          expect(markup).toContain(
+            `href="${progressHref}">${progressLabel}</a>`,
+          );
+          expect(
+            markup.includes(`href="${overviewHref}">К обзору курса</a>`),
+          ).toBe(available);
+          expect(markup).toContain('href="/">Все курсы</a>');
+          expect(markup).not.toContain('href="/practice?');
+        },
       );
     },
   );
@@ -473,15 +479,14 @@ describe("SessionSummary", () => {
     expect(renderSummary(outcome)).not.toContain("Задача пропущена");
   });
 
-  it("links to Home and Progress after Finish", () => {
+  it("links to mathematics overview, mathematics Progress and All courses after Finish", () => {
     const markup = renderSummary("eventually-correct");
 
-    expect(markup).toContain('href="/"');
-    expect(markup).toContain("На главную");
+    expect(markup).toContain('href="/5/mathematics">К обзору курса</a>');
     expect(markup).toContain(
-      'href="/progress?grade=5&amp;subject=mathematics"',
+      'href="/5/mathematics/progress">Прогресс по математике</a>',
     );
-    expect(markup).toContain("Мой прогресс");
+    expect(markup).toContain('href="/">Все курсы</a>');
     expect(markup).not.toContain('disabled=""');
   });
 

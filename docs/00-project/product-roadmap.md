@@ -4,8 +4,8 @@ The owner approved this priority order on December 18, 2026. Production Early Ac
 
 | Priority | Outcome | Status and next action |
 | --- | --- | --- |
-| P0 | Stable Production and simple, frequent releases | Early Access is live. Use the approved [GitHub Flow delivery workflow](../05-development/production-release.md). Confirm branch protection and verify the first owner-approved automatic release. |
-| P1 | Unified experience across all four subjects | Next. Investigate course navigation, recommended practice, topic selection, Resume, and mobile usability. Plan the smallest complete improvement from observed learner friction. |
+| P0 | Stable Production and simple, frequent releases | Automatic delivery verified. [PR #164](https://github.com/SemenKr/olympiad-trainer/pull/164) passed [CI](https://github.com/SemenKr/olympiad-trainer/actions/runs/50301500341) and merged to `main` at `0a60eb2`. The matching [automatic Production deployment](https://vercel.com/semenkrs-projects/olympiad-trainer-v1/dpl_6kKgB3RVmuH4r2MsQyFzQEe9MCu3) reached READY with the canonical domain assigned on December 18, 2026. Follow the [GitHub Flow delivery workflow](../05-development/production-release.md). Current enforcement of `main` branch protection could not be independently confirmed. |
+| P1 | Unified experience across all four subjects | Discovery complete. P1.1 closes the Finish loop and awaits PR CI and owner approval. [Findings and remaining slices](#p1-learner-experience). |
 | P2 | Task catalog and individual task selection | Planned. Make tasks discoverable through difficulty and progress filters while preserving existing course routes. |
 | P3 | Learning quality | Planned. Improve progressive hints, meaningful error feedback, reinforcement, and knowledge transfer. Continue pedagogical calibration during Early Access. |
 | P4 | Adaptive practice and personalized trajectories | Planned. Adaptive Mathematics V2 remains pending. Production uses fixed Mathematics V1. V2 does not block routine releases. |
@@ -14,8 +14,20 @@ The owner approved this priority order on December 18, 2026. Production Early Ac
 
 Prioritize educational value, learner engagement, and observed use. Use consented, anonymized observations such as where learners get stuck, whether they can resume, and what they do after a hint. Keep subject-specific assessment and feedback where the learning goals differ. Follow [Archive First](product-strategy-v1.md) and retain the [Grade 5 mathematics curriculum roadmap](grade5-curriculum-roadmap-v1.md) for topic coverage and sequencing. Its remaining 18 Mathematics V2 tasks (MA01–18) are pending and do not block routine releases. Their public admission still requires compatible Resume and first Finish when issuance is paused.
 
-## Next implementation task
+## P1 learner experience
 
-`OT-LEARNER-EXPERIENCE-V2` starts after delivery adoption. Walk the actual desktop and mobile experience in all four courses, including choosing a course, starting recommended practice, finding available topic choices, resuming, completing a session, and reading progress. Record what learners can do today and the most consequential gaps. Propose a minimal vertical slice grounded in those observations before implementation.
+The `OT-LEARNER-EXPERIENCE-V2` discovery walked all four courses in local Chromium at 1440 × 960 and 360 × 800. Home made the courses easy to find. The shared solver supported retries, on-demand hints, explanations, and saving and resuming. The walkthrough identified four gaps:
 
-Update the affected roadmap row after meaningful work. Record its actual status, link to relevant verification evidence, and state any blocker and the next action. The existing curriculum and research documents keep their detailed evidence.
+- Summary sent ordinary mathematics learners back to the course picker and offered the other subjects an immediate start outside the course tabs.
+- A saved Russian session appeared by name on the literature overview, while the literature Practice tab showed a generic conflict message. Home's current-session link also opened mathematics setup in a fresh profile.
+- Mathematics offered 3, 5, or 10 tasks and a separate topic-pack chooser. The other subjects issued three-task plans with no topic chooser and gave little indication of how tasks were selected.
+- On mobile, the sampled literature passage pushed the question and answer controls below the first viewport.
+
+### Prioritized slices
+
+1. **P1.1 Finish loop.** Return from Summary to the same course overview or Progress tab. Keep All courses, mathematics pack actions, and saved Summary URLs. Returning to the overview leaves the next start to the learner. [Summary navigation checks](../../src/modules/practice/ui/session-summary.test.tsx).
+2. **Resume across courses.** Show the saved subject and task position consistently across overview and Practice. Reflect the presence of a draft on Home.
+3. **Course starts.** Present Resume, the recommended start, and available alternatives in a consistent order. Show session length before starting and keep the mathematics pack chooser. Individual task browsing remains P2.
+4. **Mobile tasks.** Surface the task position and literature question earlier while preserving the passage and learner-controlled help.
+
+The next action after P1.1 approval is the Resume slice. Keep the existing curriculum and Archive First strategy throughout P1.
