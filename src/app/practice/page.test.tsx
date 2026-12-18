@@ -816,6 +816,24 @@ describe("Practice selection safety", () => {
     expect(localStorage.getItem(PRACTICE_SESSION_STORAGE_KEY)).toBe(saved);
   });
 
+  it("returns to the course when a Resume link outlives the saved draft", async () => {
+    await mountPractice({
+      ...pageProblems(),
+      startCourse: "russian",
+      workspaceCourse: "russian",
+      courseAdmission: true,
+      resumeOnly: true,
+    });
+
+    expect(container.querySelector("h1")?.textContent).toBe(
+      "Нет сохранённой тренировки",
+    );
+    expect(container.querySelector('a[href="/5/russian"]')?.textContent).toBe(
+      "К обзору курса",
+    );
+    expect(localStorage.getItem(PRACTICE_SESSION_STORAGE_KEY)).toBeNull();
+  });
+
   it.each(PRACTICE_PACKS.map((_, index) => index))(
     "resumes matching pack %s with its saved draft",
     async (index) => {

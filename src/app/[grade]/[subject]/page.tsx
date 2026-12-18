@@ -1,5 +1,8 @@
 import { notFound } from "next/navigation";
-import { readAdmittedCourse } from "../../../modules/practice/server/russian-practice-admission";
+import {
+  coursePracticeStartEnabled,
+  readAdmittedCourse,
+} from "../../../modules/practice/server/russian-practice-admission";
 import { HomePracticeEntry } from "../../home-practice-action";
 import { CoursePracticeEntry } from "../../subject-practice-entry";
 import styles from "../../page.module.scss";
@@ -21,7 +24,10 @@ export default async function CoursePage({
         {course === "mathematics" ? (
           <HomePracticeEntry practiceHref="/5/mathematics/practice" />
         ) : (
-          <CoursePracticeEntry subject={course} />
+          <CoursePracticeEntry
+            subject={course}
+            canStart={coursePracticeStartEnabled(course)}
+          />
         )}
       </main>
     </>

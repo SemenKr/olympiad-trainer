@@ -20,6 +20,12 @@ Start with the narrow packet plus the relevant subject, grade, mode, bank, chang
 7. **Adaptive progression.** Trace relevant histories through the actual selector or matching tests. Compare cold start, first valid unaided success, error then retry, help or reveal, skip, mixed history, exhausted pool and resume. Check support, rotation, eligibility, challenge jumps, fallback, repeats and stable reservations across versions. Apply course rules only. For Grade 5 V2 check the fixed first plan, protected support slot, one qualifying skill success for middle and two distinct unaided first successes at middle for advanced, across different works in Literature. Check Informatics V1 transfer priority and mixed Literature delays. Synthetic exposure shows reachability only.
 8. **Knowledge transfer.** Name the invariant and changed context, representation or constraint in a source and unseen target. Explain why copying fails and test a plausible wrong strategy. Verify eligibility separately from learning. Seek an unaided first attempt and learner explanation on the new target. Record assistance and prior exposure. A repeated answer, XP, planner trace or isolated correct selection cannot establish mastery or retention.
 
+## Metadata and support evidence
+
+- For each changed semantic tag, point to the reasoning in the task that supports it. Distinguish the primary skill from secondary methods and prerequisites. Check a plausible alternative solution before claiming the tag is required. Record provisional and missing tags explicitly and trace any effect on selection or progress.
+- For each changed difficulty band, cite its rubric and compare a nearby task with a similar response format. Explain the difference in reasoning steps, prerequisites and likely errors. Treat reading length, interface friction and observed help separately. Mark calibration unverified when there is no learner evidence.
+- Record the action enabled by each hint and the reasoning still left to the learner. Check the explanation for a justified decisive step, relevant wrong answers, and use on a comparable problem. For a claimed transfer pair, record the shared reasoning, changed demand, eligibility evidence and any unaided learner evidence separately.
+
 ## Subject rubrics
 
 Subject checks supplement these criteria.

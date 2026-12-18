@@ -15,10 +15,12 @@ import { PracticeSession } from "@/modules/practice/ui/practice-session";
 export function PracticePageContent({
   subject = "mathematics",
   workspaceCourse,
+  resumeOnly,
   admissions,
 }: {
   subject?: PracticeSubject;
   workspaceCourse?: PracticeSubject;
+  resumeOnly?: boolean;
   admissions?: true;
 }) {
   const problems = [
@@ -30,8 +32,10 @@ export function PracticePageContent({
   const adaptive = adaptiveCoreAdmissionEnabled();
   return (
     <PracticeSession
+      key={resumeOnly ? "resume" : "practice"}
       problems={problems}
       workspaceCourse={workspaceCourse}
+      resumeOnly={resumeOnly}
       startCourse={subject === "mathematics" ? undefined : subject}
       admissions={admissions}
       courseAdmission={
