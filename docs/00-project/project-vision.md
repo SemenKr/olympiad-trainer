@@ -2,7 +2,7 @@
 
 ## Что это
 
-Многопредметная образовательная платформа для подготовки к олимпиадам и вступительным испытаниям в школы с конкурсным отбором. Первый полный учебный маршрут запланирован по математике 5 класса с опорой на ВсОШ и примеры вступительных испытаний. Ученик решает самостоятельно и открывает помощь по запросу.
+A multi-subject platform for olympiad and selective school entrance preparation. Mathematics was the first Grade 5 route, based on VSOSh and selective school entrance tasks. Learners work independently and open help when needed.
 
 ## Основной пользовательский цикл
 
@@ -25,24 +25,11 @@
 
 Подробные принятые границы описаны в [архитектурных контрактах](../04-architecture/), а актуальные интерфейсные решения — в [UX-документации](../03-ux/).
 
-### Проверено, принято и выпущено
+### Early Access and product priorities
 
-- **Технически проверено.** Записи проверок фиксируют сохранение, повтор завершения, историю и откат на изолированных сборках. [Проверки Mathematics](../05-development/grade5-adaptive-release.md)
-- **Учебная приёмка.** Для Product 1.0 предстоит подтвердить права, решение педагога и доступ через обычный маршрут выпускаемой сборки минимум для 100 задач. [Карта допуска](../02-research/grade5-math-v2-eligibility.md)
-- **Выпущено.** Последняя проверенная публичная сборка `f3c7027` обслуживает математическую практику. Для Recovery и адаптивного старта действуют условия релизной конфигурации. [Recovery](../05-development/recovery-production-runbook.md#current-production-release-record) · [Адаптивная практика](../05-development/grade5-adaptive-release.md)
-- **Другие предметы.** В репозитории реализована практика по информатике, русскому языку и литературе для 5 класса. Предметные проверки и допуск к выдаче ведутся по каждому банку и сборке. [Проверка V2](../05-development/grade5-v2-beta-readiness.md)
+Grade 5 Early Access is live across mathematics, Russian, informatics, and literature. See the [canonical product roadmap](product-roadmap.md) for current priorities and the [release scope and evidence](../05-development/grade5-four-subject-release.md) for task admission. Compatibility checks cover saved progress, Finish, history, and rollback. Subject-specific assessment and learning behavior remain in their individual contracts.
 
-### Product 1.0 и этапы выпуска
-
-[Утверждённая стратегия Product 1.0](product-strategy-v1.md) описывает критерии выпуска, параллельные пакеты оригинальных задач и наблюдения за работой ученика.
-
-12 декабря 2026 года владелец утвердил объём Product 1.0 и план расширения Mathematics V2. Приоритет для 5 класса — самостоятельная тренировка по математике. Критерий выпуска — минимум **100 различных задач**, для которых подтверждены права на выбранное использование, приёмка педагогом и доступность через обычный путь ученика в выпускаемой версии. Для каждой задачи нужны все три подтверждения. [Карта источников и замен](../02-research/grade5-math-v2-eligibility.md) показывает открытые решения.
-
-1. **Приёмка содержания.** Сверить разрешения и исключения, проверить математические решения и подсказки. На согласованной пробе с начинающим и уверенным пятиклассниками проверить первый шаг, повторную попытку и объяснение. Зафиксировать помощь и трудности чтения.
-2. **Приёмка продукта.** На точной сборке проверить ручной выбор набора и обычный старт, подсказки, отдельный разбор, продолжение черновика, завершение с единственным начислением XP, историю и восстановление доступа. Проверить узкий экран и клавиатуру. Сохранить прежние планы и правила подбора. Подтвердить число доступных задач после исключений.
-3. **Выпуск.** Для защищённого кандидата подтвердить привязку базы, восстановление и совместимость отката. Миграции, проверка записи на синтетическом профиле, продвижение сборки и открытие доступа требуют отдельных решений владельца. Расширение выдачи по другим предметам и адаптивной V2 проходит отдельно.
-
-Следующие цели [плана Mathematics V2](grade5-curriculum-roadmap-v1.md) — 120, 156, 198 и 240 задач. Первая партия подготовлена для редакционной проверки. Переход к каждой следующей цели зависит от покрытия и результатов наблюдений.
+The original Product 1.0 mathematics launch and its 100-task admission criterion are recorded in the [historical strategy](product-strategy-v1.md#historical-product-10-record). The [Mathematics V2 curriculum roadmap](grade5-curriculum-roadmap-v1.md) retains its 120, 156, 198, and 240 task milestones as coverage targets. Use the [Production runbook](../05-development/production-release.md) for the current delivery policy.
 
 ### Направления развития платформы
 

@@ -17,6 +17,12 @@ Invoking [orchestrate-task](../../tools/codex/skills/orchestrate-task/SKILL.md),
 
 Explicit review/coordinated-execution requests override direct eligibility; invoking the skill only to select a mode does not. Resume existing coordinated work with its capsule/counter. If direct work exposes higher risk or scope uncertainty, move to normal mode and checkpoint existing work/authority before dependent work; seek human adoption when required. Never downgrade to direct to bypass findings or missing review access.
 
+## Roadmap and delivery
+
+For relevant tasks, read the [canonical roadmap](../00-project/product-roadmap.md) before planning. Fit the work to the approved priority and the smallest complete vertical slice. At closure update affected roadmap status, verification evidence, blockers and the next action. Link to existing evidence and keep implementation and documentation aligned. The owner approves significant scope or strategy changes. Reviewers report documentation corrections in their findings, and the root worker applies them.
+
+Use the [Production runbook](production-release.md) for feature → dev → main delivery and its adoption status. Local development, disposable PostgreSQL and CI are the normal verification path. Escalate release verification for concrete persistence, migration, security, authentication or infrastructure risks. Explain significant frontend decisions in concise English and keep learner UI in Russian.
+
 ## Roles and boundaries
 
 | Role | Skill | Default permissions | Boundary |

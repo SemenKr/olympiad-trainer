@@ -3,7 +3,7 @@
 ## Mission
 
 Olympiad Trainer is a portfolio-quality web application for systematic olympiad preparation.
-Focus: mathematics, grade 5 first, VSOSh first; the learner solves independently.
+Start with the four Grade 5 courses, preserve the mathematics curriculum and Archive First strategy, and help learners solve independently.
 The project must be useful to students and demonstrate strong frontend/fullstack engineering.
 The primary user is a school student; calm, accessible mobile UX is a product requirement.
 
@@ -13,6 +13,8 @@ This file is global guidance and navigation, not complete project documentation.
 
 - [README.md](README.md): repository overview.
 - [docs/README.md](docs/README.md): documentation index.
+- [Product roadmap](docs/00-project/product-roadmap.md): canonical product priorities and next implementation task.
+- [Production delivery](docs/05-development/production-release.md): approved Git and release workflow, including its adoption status.
 - [Project vision](docs/00-project/project-vision.md): product goals and scope.
 - Relevant docs/: research, product, architecture and decisions.
 - [Agent System v2](docs/05-development/agent-system.md): roles, orchestrated workflow, handoffs and preserved project conventions.
@@ -28,7 +30,7 @@ Skills do not approve scope, product requirements, architecture or Git actions.
 ## Working style
 
 Check repository state, relevant evidence and task scope before changes.
-Prefer the largest coherent vertical slice that delivers one complete user value and still remains independently reviewable.
+Read the product roadmap before relevant product or delivery work. Follow its approved priorities and deliver the smallest complete, independently reviewable slice of learner value. Obtain owner approval for significant scope or strategic changes.
 Within that slice, keep the diff focused: use existing conventions and avoid unrelated changes.
 Prefer simple production-like solutions and explicit trade-offs over artificial task fragmentation.
 Do not expand scope, invent requirements, add unrelated refactors or speculative abstractions.
@@ -76,14 +78,16 @@ Run checks appropriate to the change and report tested, inferred and untested ar
 Do not invent APIs, tool capabilities, facts, completed work or test results.
 Follow the [implementation conventions](docs/05-development/agent-system.md#implementation-quality) for types, components, forms and test selection.
 
+Use English for developer-facing code and documentation and Russian for learner-facing UI. Explain significant frontend decisions and trade-offs concisely so the owner can learn from them.
+
 ## Hosted Preview operations
 
-Before deploying, check the linked Vercel project and team IDs against the intended existing project and confirm the Preview target. For database checks, pass credentials through a child process environment, capture both output streams and emit only allowlisted status fields. Use a scoped runtime role and keep database owner and migration credentials outside deployments.
+Routine delivery uses local verification and CI. For an authorized hosted Preview, check the linked Vercel project and team IDs against the intended existing project and confirm the Preview target. For database checks, pass credentials through a child process environment, capture both output streams and emit only allowlisted status fields. Use a scoped runtime role and keep database owner and migration credentials outside deployments.
 
 ## Git safety
 
 Work in the existing repository directory opened in WebStorm by default. Make all edits there so changes are immediately visible in the IDE.
-Before each new implementation task, check Git status and create or switch to a dedicated task branch from the correct baseline. Never implement directly on main.
+Before each new implementation task, check Git status and create or switch to a dedicated task branch from the correct baseline. Never implement directly on main. After delivery adoption, base feature branches on `dev` and use an owner-approved `dev` → `main` PR for Production delivery.
 Do not create separate Git worktrees unless explicitly requested.
 Never discard, reset, stash or overwrite uncommitted changes without owner approval. If the working tree is dirty and switching branches is unsafe, stop and report the conflict.
 Do not commit, push, merge or create PRs without authorization in the current task. Do not delete branches or rewrite/amend history without explicit authorization.
@@ -98,9 +102,9 @@ Do not send messages or publish externally without explicit authorization.
 Keep durable product and architecture decisions in docs/, not skills or code comments.
 Use research documents for evidence, product documents for behavior, architecture docs for design.
 Use ADRs for consequential durable choices, not trivial details.
-Update relevant assumptions under authorized scope; explain trade-offs and preserve consistency.
+At completion, update affected roadmap status, evidence links, blockers, and next action. Reuse applicable evidence and keep documentation consistent with the shipped behavior.
 Choose [execution mode](docs/05-development/agent-system.md#execution-mode): small low-risk work is direct, without orchestration/capsule/Reviewer; normal implementation uses root worker + one narrow independent Reviewer. Explicit review/resume requirements take precedence. Direct work follows this guide without loading workflow docs unless needed.
-Planner and Reviewer are strictly read-only; Reviewer never fixes its findings.
+Planner and Reviewer are strictly read-only. Reviewers report required documentation corrections for the root worker to make.
 Researcher, Architect and QA are read-only by default with only their documented scoped exceptions.
 Implementer changes only approved files and cannot change product requirements. When independent review is required, author validation cannot replace it.
 Multi-agent work requires explicit authorization and safe task/file ownership. Invoking [orchestrate-task](tools/codex/skills/orchestrate-task/SKILL.md) authorizes Coordinator delegation and routine handoffs only inside the original task's scope and permissions; role permissions remain unchanged.
