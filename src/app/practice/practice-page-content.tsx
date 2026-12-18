@@ -10,17 +10,20 @@ import {
   ENUMERATION_EXPLORATION_PROBLEM_ID,
   PRACTICE_SESSION_PROBLEM_IDS,
 } from "@/modules/practice/server/problem-catalog";
+import { canStartCatalogTask } from "../../modules/practice/server/task-catalog";
 import { PracticeSession } from "@/modules/practice/ui/practice-session";
 
 export function PracticePageContent({
   subject = "mathematics",
   workspaceCourse,
   resumeOnly,
+  selectedProblemId,
   admissions,
 }: {
   subject?: PracticeSubject;
   workspaceCourse?: PracticeSubject;
   resumeOnly?: boolean;
+  selectedProblemId?: string;
   admissions?: true;
 }) {
   const problems = [
@@ -32,20 +35,23 @@ export function PracticePageContent({
   const adaptive = adaptiveCoreAdmissionEnabled();
   return (
     <PracticeSession
-      key={resumeOnly ? "resume" : "practice"}
+      key={resumeOnly ? "resume" : (selectedProblemId ?? "practice")}
+      selectedProblemId={selectedProblemId}
       problems={problems}
       workspaceCourse={workspaceCourse}
       resumeOnly={resumeOnly}
       startCourse={subject === "mathematics" ? undefined : subject}
       admissions={admissions}
       courseAdmission={
-        admissions
-          ? supervisedCourseAdmissionEnabled(subject)
-          : subject !== "mathematics" && coursePracticeStartEnabled(subject)
+        selectedProblemId !== undefined
+          ? canStartCatalogTask(subject)
+          : admissions
+            ? supervisedCourseAdmissionEnabled(subject)
+            : subject !== "mathematics" && coursePracticeStartEnabled(subject)
       }
       checkpointFeedbackEnabled={adaptive}
       adaptiveCoreEnabled={adaptive}
-      packs={getLearnerSafePackProblems()}
+      packs={selectedProblemId ? undefined : getLearnerSafePackProblems()}
       transferProblem={getLearnerSafePracticeProblem(
         ADAPTIVE_TRANSFER_PROBLEM_ID,
       )}

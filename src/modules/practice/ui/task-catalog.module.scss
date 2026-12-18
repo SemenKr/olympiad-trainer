@@ -1,0 +1,81 @@
+.catalog {
+  width: min(100% - 2rem, 64rem);
+  margin: 0 auto;
+  padding-block: 1.5rem 3rem;
+
+  a,
+  button,
+  select {
+    min-height: 2.75rem;
+  }
+
+  a {
+    display: inline-flex;
+    align-items: center;
+    text-underline-offset: 0.2em;
+  }
+
+  button,
+  select {
+    border: 1px solid currentcolor;
+    border-radius: 0.5rem;
+    padding: 0.4rem 0.65rem;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+  }
+
+  :focus-visible {
+    outline: 2px solid currentcolor;
+    outline-offset: 3px;
+  }
+}
+
+.filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  gap: 0.75rem;
+
+  > div {
+    display: grid;
+    min-width: 0;
+    gap: 0.25rem;
+  }
+
+  select {
+    width: 100%;
+  }
+}
+
+.result-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-block: 1rem;
+}
+
+.tasks {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+  gap: 0.75rem;
+  padding: 0;
+  margin-block: 1rem;
+  list-style: none;
+
+  li {
+    min-width: 0;
+    border: 1px solid color-mix(in srgb, currentcolor 22%, transparent);
+    border-radius: 0.75rem;
+    padding: 0.9rem 1rem;
+    overflow-wrap: anywhere;
+  }
+
+  h2 {
+    font-size: 1.12rem;
+  }
+
+  p {
+    margin-block: 0.35rem;
+  }
+}

@@ -3,9 +3,11 @@
 import {
   PRACTICE_COURSES,
   type CoursePracticeSubject,
+  type PracticeSubject,
+  isCoursePracticeSubject,
 } from "../domain/practice-course";
+import { SELECTED_PRACTICE_VERSION } from "../application/completed-practice-episode";
 import { courseHref } from "./course-routes";
-import type { PracticeSubject } from "../domain/practice-course";
 import { plannedCourse } from "./course-presentation";
 
 import {
@@ -25,6 +27,7 @@ import {
   revealReasoningCheckpoint,
   revealPracticeHint,
   revealPracticeSolution,
+  revealPracticeSolutionAfterSuccess,
   submitReasoningCheckpointOption,
   submitPracticeAnswer,
   readSavedCorePracticeProblems,
@@ -34,6 +37,7 @@ import {
   persistPracticeFinishEvidence,
   prepareServerAdaptiveCore,
   prepareCoursePractice,
+  prepareSelectedPractice,
   cancelServerCourseStart,
   readServerAdaptiveRecommendation,
   readServerNextUsefulProblem,
@@ -95,6 +99,9 @@ import {
   type ServerPracticeFinishPayload,
   claimCoursePracticeStart,
   cancelLocalCourseStart,
+  practiceExplanationClosesCheckpoint,
+  recordPracticeExplanationBeforeCheckpoint,
+  PRACTICE_EXPLANATION_CHECKPOINT_KEY,
   promoteCoursePracticeStart,
   isCurrentPracticeFinish,
   readVerifiedPracticeSessionSnapshot,
@@ -173,6 +180,7 @@ type PracticeSessionProps = Readonly<{
   startCourse?: CoursePracticeSubject;
   workspaceCourse?: PracticeSubject;
   resumeOnly?: boolean;
+  selectedProblemId?: string;
 }>;
 
 export function getActivePracticeProblem(
@@ -221,7 +229,8 @@ export function getActivePracticeProblem(
 
 type PracticeProblemEpisodeProps = Readonly<{
   position?: string;
-  course?: CoursePracticeSubject;
+  course?: PracticeSubject;
+  selfSelected?: boolean;
   review?: boolean;
   checkpointFeedbackEnabled?: boolean;
   sessionId: string;
@@ -248,6 +257,7 @@ type PracticeProblemEpisodeProps = Readonly<{
     answer: PracticeAnswerState,
     observation: ReasoningCheckpointObservation | null,
   ) => Promise<boolean>;
+  onExplanationOpened: () => Promise<boolean>;
   onCheckpointAssessed: (
     answer: PracticeAnswerState,
     observation: ReasoningCheckpointObservation,
@@ -491,6 +501,7 @@ export function PracticeSession({
   startCourse,
   workspaceCourse,
   resumeOnly = false,
+  selectedProblemId,
 }: PracticeSessionProps) {
   const adaptiveProblem =
     startTransferProblemId === "parrots-guaranteed-colors"
@@ -522,7 +533,7 @@ export function PracticeSession({
     transition?: PracticeTransition;
   } | null>(null);
   const [courseStartError, setCourseStartError] =
-    useState<CoursePracticeSubject | null>(null);
+    useState<PracticeSubject | null>(null);
   const [cancelSessionId, setCancelSessionId] = useState<string | null>(null);
   const [cancelPending, setCancelPending] = useState(false);
   const [restoreError, setRestoreError] = useState(false);
@@ -566,9 +577,14 @@ export function PracticeSession({
             : transition?.subject;
           const requestedWorkspace = workspaceCourse ?? startCourse;
           if (
-            requestedWorkspace &&
             savedCourse &&
-            savedCourse !== requestedWorkspace
+            ((requestedWorkspace && savedCourse !== requestedWorkspace) ||
+              (selectedProblemId !== undefined &&
+                (snapshot
+                  ? !("plan" in snapshot) ||
+                    snapshot.plan?.version !== SELECTED_PRACTICE_VERSION ||
+                    snapshot.plan.problemIds[0] !== selectedProblemId
+                  : transition?.selectedProblemId !== selectedProblemId)))
           ) {
             setTransitionConflict({ snapshot, transition });
             return;
@@ -607,11 +623,18 @@ export function PracticeSession({
             return;
           }
           let courseStart:
-            Awaited<ReturnType<typeof prepareCoursePractice>> | undefined;
+            | Awaited<
+                | ReturnType<typeof prepareCoursePractice>
+                | ReturnType<typeof prepareSelectedPractice>
+              >
+            | undefined;
           let courseSessionId: string | undefined;
-          const requestedCourse =
-            transition?.startingCourse && transition.subject !== "mathematics"
-              ? transition.subject
+          const selectedStart =
+            transition?.selectedProblemId ?? selectedProblemId;
+          const requestedCourse = transition?.startingCourse
+            ? transition.subject
+            : selectedStart !== undefined
+              ? workspaceCourse
               : startCourse;
           if (!snapshot && startMode === "core" && requestedCourse) {
             if (transition?.pending) throw new Error("Finish is unresolved.");
@@ -622,15 +645,27 @@ export function PracticeSession({
                 requestedCourse,
                 learnerStorage,
                 admissions,
+                selectedStart,
               );
               courseSessionId = claimed.sessionId;
               await ensureServerProgressImported(learnerStorage);
-              courseStart = await prepareCoursePractice(
-                courseSessionId,
-                requestedCourse,
-                learnerStorage,
-                claimed.admissions,
-              );
+              if (selectedStart !== undefined) {
+                courseStart = await prepareSelectedPractice(
+                  courseSessionId,
+                  requestedCourse,
+                  selectedStart,
+                  learnerStorage,
+                );
+              } else if (isCoursePracticeSubject(requestedCourse)) {
+                courseStart = await prepareCoursePractice(
+                  courseSessionId,
+                  requestedCourse,
+                  learnerStorage,
+                  claimed.admissions,
+                );
+              } else {
+                throw new Error("Invalid Practice start.");
+              }
             } catch {
               if (!active) return;
               const concurrent = await readVerifiedPracticeSessionSnapshot(
@@ -641,7 +676,9 @@ export function PracticeSession({
                 active &&
                 (concurrent?.value ||
                   (concurrent?.transition?.startingCourse &&
-                    concurrent.transition.subject !== requestedCourse))
+                    (concurrent.transition.subject !== requestedCourse ||
+                      concurrent.transition.selectedProblemId !==
+                        selectedStart)))
               ) {
                 setRestoreRetry((value) => value + 1);
                 return;
@@ -811,7 +848,7 @@ export function PracticeSession({
             return;
           }
           if (!active) return;
-          if (courseStart && startCourse)
+          if (courseStart && (startCourse || selectedProblemId))
             savePracticeSubjectPreference(courseStart.plan.subject);
           setLoaded({
             session,
@@ -821,6 +858,7 @@ export function PracticeSession({
             interpretation,
           });
           if (
+            selectedStart !== undefined ||
             requestedStart !== null ||
             (snapshot && snapshot.activeProblemIndex > 0)
           )
@@ -847,6 +885,7 @@ export function PracticeSession({
     startCourse,
     workspaceCourse,
     resumeOnly,
+    selectedProblemId,
     restoreRetry,
     requestedStart,
     problems,
@@ -1002,7 +1041,19 @@ export function PracticeSession({
         {transitionConflict.transition ? (
           <PracticeTransitionEntry {...transitionConflict.transition} />
         ) : (
-          <Link className={navigationStyles.primary} href="/practice">
+          <Link
+            className={navigationStyles.primary}
+            href={
+              selectedProblemId &&
+              workspaceCourse &&
+              transitionConflict.snapshot &&
+              (("plan" in transitionConflict.snapshot &&
+                plannedCourse(transitionConflict.snapshot.plan)) ||
+                "mathematics") === workspaceCourse
+                ? `${courseHref(workspaceCourse)}/practice?resume=1`
+                : "/practice"
+            }
+          >
             Продолжить сохранённую тренировку
           </Link>
         )}
@@ -1398,6 +1449,13 @@ export function PracticeSession({
       initialAnswerState={loaded.answer}
       initialCheckpointObservation={loaded.observation}
       initialCheckpointInterpretation={loaded.interpretation}
+      onExplanationOpened={() =>
+        recordPracticeExplanationBeforeCheckpoint(
+          sessionState.sessionId,
+          activeProblem.problemId,
+          learnerStorage,
+        )
+      }
       onCheckpointAssessed={(answer, observation) =>
         savePracticeSessionWhileActive(
           completionLatch,
@@ -1426,6 +1484,10 @@ export function PracticeSession({
           ? plannedCourse(sessionState.plan)
           : undefined
       }
+      selfSelected={
+        isFixedPracticeSession(sessionState) &&
+        sessionState.plan?.version === SELECTED_PRACTICE_VERSION
+      }
       review={sessionState.mode === "review"}
       checkpointFeedbackEnabled={checkpointFeedbackEnabled}
     />
@@ -1435,6 +1497,7 @@ export function PracticeSession({
 function PracticeProblemEpisode({
   position,
   course,
+  selfSelected,
   review,
   checkpointFeedbackEnabled,
   sessionId,
@@ -1448,6 +1511,7 @@ function PracticeProblemEpisode({
   onPause,
   onStableChange,
   onCheckpointAssessed,
+  onExplanationOpened,
   initialAnswerState,
   initialCheckpointObservation,
   initialCheckpointInterpretation,
@@ -1462,6 +1526,12 @@ function PracticeProblemEpisode({
     useState<RevealedPracticeSolution | null>(null);
   const [pendingHintId, setPendingHintId] = useState<string | null>(null);
   const [isSolutionRevealPending, setIsSolutionRevealPending] = useState(false);
+  const [isExplanationPending, setIsExplanationPending] = useState(false);
+  const [explainedBeforeCheckpoint, setExplainedBeforeCheckpoint] = useState(
+    () =>
+      problem.reasoningCheckpoint !== undefined &&
+      practiceExplanationClosesCheckpoint(sessionId, problem.problemId),
+  );
   const [hintRevealFailed, setHintRevealFailed] = useState(false);
   const [solutionRevealFailed, setSolutionRevealFailed] = useState(false);
   const [storageError, setStorageError] = useState<
@@ -1548,6 +1618,12 @@ function PracticeProblemEpisode({
     nextStepHintId !== undefined &&
     isNextStepHintAvailable(answerState, strategyHint.hintId, nextStepHintId);
   const canOpenSolution = isSolutionAvailable(answerState, problem.hints);
+  const canOpenExplanation =
+    !revealedSolution &&
+    !restorePending &&
+    answerState.practice.submissions.some(
+      ({ outcome }) => outcome === "correct",
+    );
   const navigationComplete = isPracticeProblemNavigationComplete(answerState);
   const supportRevealPending =
     pendingHintId !== null || isSolutionRevealPending;
@@ -1567,12 +1643,26 @@ function PracticeProblemEpisode({
   );
   const canOpenCheckpoint =
     problem.reasoningCheckpoint !== undefined &&
+    !explainedBeforeCheckpoint &&
     canAttemptReasoningCheckpoint(
       answerState.practice,
       checkpointObservation,
     ) &&
     !isPending &&
     !restorePending;
+
+  useEffect(() => {
+    if (!problem.reasoningCheckpoint) return;
+    const onStorage = (event: StorageEvent) => {
+      if (
+        event.key === PRACTICE_EXPLANATION_CHECKPOINT_KEY &&
+        practiceExplanationClosesCheckpoint(sessionId, problem.problemId)
+      )
+        setExplainedBeforeCheckpoint(true);
+    };
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
+  }, [problem.problemId, problem.reasoningCheckpoint, sessionId]);
 
   useEffect(() => {
     episodeActiveRef.current = true;
@@ -1663,8 +1753,7 @@ function PracticeProblemEpisode({
   useEffect(() => {
     if (
       revealedSolution &&
-      answerState.practice.solutionExposure &&
-      !restoredSolutionRef.current
+      (!answerState.practice.solutionExposure || !restoredSolutionRef.current)
     ) {
       solutionHeadingRef.current?.focus();
     }
@@ -1780,37 +1869,37 @@ function PracticeProblemEpisode({
     if (
       completionLatch.current ||
       checkpointAssessmentGate.current ||
-      transitionGate.current
+      transitionGate.current ||
+      (selfSelected && solutionRevealGate.current)
     )
       return;
     const current = answerStateRef.current;
+    const submit = (answer: string | readonly string[]) =>
+      selfSelected
+        ? submitPracticeAnswer(
+            problem.problemId,
+            answer,
+            sessionId,
+            current.practice.solutionExposure !== null,
+          )
+        : course
+          ? submitPracticeAnswer(problem.problemId, answer, sessionId)
+          : submitPracticeAnswer(problem.problemId, answer);
     const submitted = isMultipleChoiceSetAnswerState(current)
       ? runMultipleChoiceSetSubmission({
           state: current,
           gate: submissionGate,
-          submit: (selectedOptionIds) =>
-            course
-              ? submitPracticeAnswer(
-                  problem.problemId,
-                  selectedOptionIds,
-                  sessionId,
-                )
-              : submitPracticeAnswer(problem.problemId, selectedOptionIds),
+          submit,
           onPending: updateAnswerState,
         })
       : runShortNumericAnswerSubmission({
           state: current,
           gate: submissionGate,
-          submit: (rawAnswer) =>
-            course
-              ? submitPracticeAnswer(problem.problemId, rawAnswer, sessionId)
-              : submitPracticeAnswer(problem.problemId, rawAnswer),
+          submit,
           onPending: updateAnswerState,
         });
     void submitted.then((nextState) => {
-      if (nextState) {
-        updateAnswerState(nextState);
-      }
+      if (nextState) updateAnswerState(nextState);
     });
   }
 
@@ -2011,11 +2100,50 @@ function PracticeProblemEpisode({
     });
   }
 
+  async function handleExplanationOpen() {
+    const accepted = answerStateRef.current.practice.submissions.find(
+      ({ outcome }) => outcome === "correct",
+    );
+    if (
+      !accepted ||
+      isExplanationPending ||
+      transitionGate.current ||
+      checkpointAssessmentGate.current ||
+      completionLatch.current
+    )
+      return;
+    setSolutionRevealFailed(false);
+    setIsExplanationPending(true);
+    try {
+      const explanation = await revealPracticeSolutionAfterSuccess(
+        problem.problemId,
+        problem.solution.solutionId,
+        accepted.answer,
+        course ? sessionId : undefined,
+      );
+      if (!episodeActiveRef.current || completionLatch.current) return;
+      if (problem.reasoningCheckpoint) {
+        await stableWriteTail.current;
+        if (!(await onExplanationOpened()))
+          throw new Error("Could not save explanation state.");
+        if (!episodeActiveRef.current || completionLatch.current) return;
+        setExplainedBeforeCheckpoint(true);
+      }
+      setRevealedSolution(explanation);
+    } catch {
+      if (episodeActiveRef.current) setSolutionRevealFailed(true);
+    } finally {
+      if (episodeActiveRef.current) setIsExplanationPending(false);
+    }
+  }
+
   async function handleCheckpointReveal() {
     const descriptor = problem.reasoningCheckpoint;
     if (
       !descriptor ||
       !isKnownReasoningCheckpointId(descriptor.checkpointId) ||
+      isExplanationPending ||
+      practiceExplanationClosesCheckpoint(sessionId, problem.problemId) ||
       !episodeActiveRef.current ||
       completionLatch.current ||
       transitionGate.current ||
@@ -2059,6 +2187,8 @@ function PracticeProblemEpisode({
     if (
       !descriptor ||
       !isKnownReasoningCheckpointId(descriptor.checkpointId) ||
+      isExplanationPending ||
+      practiceExplanationClosesCheckpoint(sessionId, problem.problemId) ||
       !revealedCheckpoint ||
       !selectedOptionId ||
       !episodeActiveRef.current ||
@@ -2188,7 +2318,9 @@ function PracticeProblemEpisode({
           {revealedSolution ? (
             <section className={styles.solution}>
               <h2 ref={solutionHeadingRef} tabIndex={-1}>
-                Решение открыто
+                {answerState.practice.solutionExposure
+                  ? "Решение открыто"
+                  : "Разбор решения"}
               </h2>
               <p>{revealedSolution.text}</p>
               {revealedSolution.learning ? (
@@ -2276,7 +2408,11 @@ function PracticeProblemEpisode({
           isMultipleChoiceSetAnswerState(answerState) ? (
             <MultipleChoiceSetAnswer
               instruction={problem.response.instruction}
-              locked={checkpointAssessmentPending || transitionPending}
+              locked={
+                checkpointAssessmentPending ||
+                transitionPending ||
+                (selfSelected && isSolutionRevealPending)
+              }
               onOptionToggle={handleOptionToggle}
               onSubmit={handleAnswerSubmit}
               options={problem.response.options}
@@ -2287,7 +2423,11 @@ function PracticeProblemEpisode({
               onAnswerChange={handleAnswerChange}
               onSubmit={handleAnswerSubmit}
               state={answerState}
-              locked={checkpointAssessmentPending || transitionPending}
+              locked={
+                checkpointAssessmentPending ||
+                transitionPending ||
+                (selfSelected && isSolutionRevealPending)
+              }
             />
           ) : null}
 
@@ -2351,6 +2491,18 @@ function PracticeProblemEpisode({
               Показать решение
             </button>
           ) : null}
+
+          {canOpenExplanation && (
+            <button
+              aria-busy={isExplanationPending}
+              className={styles["hint-action"]}
+              disabled={isExplanationPending || checkpointAssessmentPending}
+              onClick={() => void handleExplanationOpen()}
+              type="button"
+            >
+              Разобрать решение
+            </button>
+          )}
 
           {canOpenCheckpoint && !revealedCheckpoint ? (
             <button
@@ -2429,6 +2581,7 @@ function PracticeProblemEpisode({
           <p className={styles.eyebrow}>
             5 КЛАСС ·{" "}
             {PRACTICE_COURSES[course ?? "mathematics"].label.toUpperCase()}
+            {selfSelected && " · Самостоятельный выбор"}
           </p>
           <h1 ref={problemHeadingRef} tabIndex={-1}>
             {problem.title}

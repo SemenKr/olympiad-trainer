@@ -113,6 +113,13 @@ export function ProgressOverview({
           Мой прогресс
         </h1>
         {subjectNavigation}
+        {workspace && (
+          <p>
+            <Link href="/5/mathematics/catalog?status=solved">
+              Решённые задачи в каталоге
+            </Link>
+          </p>
+        )}
         <p>
           Здесь видно, какие идеи ты уже пробовал в задачах. Картина будет
           меняться по мере новой работы.
@@ -263,13 +270,15 @@ export function RecentPracticeHistory({
         {episodes.map((episode, index) => (
           <li key={`${episode.completedAt}-${index}`}>
             <h3>
-              {episode.mode === "review"
-                ? "Повторная попытка"
-                : episode.mode === "core"
-                  ? "Тренировка"
-                  : episode.mode === "pack"
-                    ? "Дополнительная практика"
-                    : "Дополнительная задача"}
+              {episode.selfSelected
+                ? "Самостоятельный выбор"
+                : episode.mode === "review"
+                  ? "Повторная попытка"
+                  : episode.mode === "core"
+                    ? "Тренировка"
+                    : episode.mode === "pack"
+                      ? "Дополнительная практика"
+                      : "Дополнительная задача"}
             </h3>
             <p>{subject} · 5 класс</p>
             <time dateTime={episode.completedAt}>

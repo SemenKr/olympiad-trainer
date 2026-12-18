@@ -10,6 +10,7 @@ import {
   revealReasoningCheckpoint,
   revealPracticeHint,
   revealPracticeSolution,
+  revealPracticeSolutionAfterSuccess,
   submitReasoningCheckpointOption,
   verifyPersistedReasoningCheckpointObservation,
   submitPracticeAnswer,
@@ -542,4 +543,16 @@ describe("saved adaptive core content", () => {
       );
     },
   );
+});
+
+describe("optional explanation after success", () => {
+  it("verifies the answer before returning the existing explanation", async () => {
+    const solutionId = "guaranteed-sock-pair-full-solution";
+    await expect(
+      revealPracticeSolutionAfterSuccess(sockProblemId, solutionId, "6"),
+    ).rejects.toThrow("correct answer");
+    await expect(
+      revealPracticeSolutionAfterSuccess(sockProblemId, solutionId, "7"),
+    ).resolves.toEqual({ solutionId, text: sockSolutionText });
+  });
 });

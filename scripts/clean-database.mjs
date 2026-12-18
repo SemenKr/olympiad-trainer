@@ -7,6 +7,7 @@ const database = "ot_learning";
 const grants = {
   learners: "SELECT INSERT UPDATE",
   practice_finish_receipts: "SELECT INSERT",
+  practice_selected_receipts: "SELECT INSERT",
   practice_completed_episodes: "SELECT INSERT DELETE",
   practice_adaptive_target_usage: "SELECT INSERT",
   practice_journey_awards: "SELECT INSERT",

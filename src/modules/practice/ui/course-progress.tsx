@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+import { courseHref } from "./course-routes";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   PRACTICE_COURSES,
@@ -67,6 +69,13 @@ export function CourseProgress({
           Мой прогресс
         </h1>
         {subjectNavigation}
+        {workspace && (
+          <p>
+            <Link href={`${courseHref(subject)}/catalog?status=solved`}>
+              Решённые задачи в каталоге
+            </Link>
+          </p>
+        )}
       </header>
       {!data ? (
         <p role="status">Загружаем прогресс…</p>
@@ -89,7 +98,7 @@ export function CourseProgress({
           <ProgressPracticeJourney totalXp={data.totalXp} />
           {data.progress.since ? (
             <section className={styles.history}>
-              <h2>Что ты пробовал</h2>
+              <h2>Рекомендованные тренировки</h2>
               <p>
                 До 50 последних тренировок с{" "}
                 <time dateTime={data.progress.since}>
@@ -114,7 +123,10 @@ export function CourseProgress({
               </ul>
             </section>
           ) : (
-            <p>Пока нет завершённых тренировок {courseCopy[subject].topic}.</p>
+            <p>
+              Пока нет завершённых рекомендованных тренировок{" "}
+              {courseCopy[subject].topic}.
+            </p>
           )}
           {!workspace && data.history.length > 0 && (
             <RecentPracticeHistory

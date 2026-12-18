@@ -1,6 +1,6 @@
 import {
   PRACTICE_COURSES,
-  type CoursePracticeSubject,
+  type PracticeSubject,
 } from "../domain/practice-course";
 import { useEffect, useId, useRef } from "react";
 
@@ -21,7 +21,7 @@ export function NoNextPracticeSurface({
   onFinish: () => void;
   onPause: () => void;
   pending?: boolean;
-  course?: CoursePracticeSubject;
+  course?: PracticeSubject;
   storageError: boolean;
   finishOutcome?: Exclude<PracticeFinishOutcome, "completed"> | null;
 }) {

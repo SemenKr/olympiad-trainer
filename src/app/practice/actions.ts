@@ -1,6 +1,9 @@
 "use server";
 
-import { validateCorePracticePlan } from "../../modules/practice/application/completed-practice-episode";
+import {
+  SELECTED_PRACTICE_VERSION,
+  validateCorePracticePlan,
+} from "../../modules/practice/application/completed-practice-episode";
 import { isMathBatchAProblem } from "../../modules/practice/application/math-batch-a-packs";
 import { mathBatchARehearsalEnabled } from "../../modules/practice/server/math-batch-a-admission";
 import { requireSimulationAssistanceAllowed } from "../../modules/simulation/server/assistance-guard";
@@ -27,10 +30,14 @@ import {
   getRevealedPracticeHint,
   getRevealedPracticeSolution,
   assessReasoningCheckpointOption,
+  type ProblemDefinition,
 } from "../../modules/practice/server/problem-catalog";
 import { getReasoningCheckpointInterpretation } from "../../modules/practice/server/reasoning-checkpoint-interpretation";
 
-import { readBoundCoursePracticePlan } from "../../modules/practice/server/learner-progress-persistence";
+import {
+  readBoundCoursePracticePlan,
+  recordSelectedPracticeActivity,
+} from "../../modules/practice/server/learner-progress-persistence";
 import { resolveLearnerFromCookie } from "../../modules/practice/server/learner-identity";
 
 async function requirePracticeContentAccess(
@@ -41,15 +48,13 @@ async function requirePracticeContentAccess(
   if (subject === "mathematics") {
     if (isMathBatchAProblem(problemId) && !mathBatchARehearsalEnabled())
       throw new Error("Mathematics rehearsal is unavailable.");
-    return;
+    if (sessionId === undefined) return;
   }
-  const plan = await readBoundCoursePracticePlan(
-    await resolveLearnerFromCookie(),
-    sessionId,
-    subject,
-  );
+  const learner = await resolveLearnerFromCookie();
+  const plan = await readBoundCoursePracticePlan(learner, sessionId, subject);
   if (!plan.problemIds.includes(problemId))
     throw new Error("Problem is outside this Practice session.");
+  return plan.version === SELECTED_PRACTICE_VERSION ? learner : undefined;
 }
 
 function requireIdentifier(value: unknown, fieldName: string): string {
@@ -96,20 +101,40 @@ export async function readSavedCorePracticeProblems(
     if (JSON.stringify(plan) !== JSON.stringify(bound))
       throw new Error("Invalid saved Practice plan.");
   }
-  return plan.problemIds.map(getLearnerSafePracticeProblem);
+  return plan.problemIds.map((id) => {
+    const problem = getLearnerSafePracticeProblem(id);
+    return plan.version === SELECTED_PRACTICE_VERSION
+      ? { ...problem, reasoningCheckpoint: undefined }
+      : problem;
+  });
 }
 
 export async function submitPracticeAnswer(
   problemId: unknown,
   rawAnswer: unknown,
   sessionId?: unknown,
+  restoredSolution?: unknown,
 ): Promise<NumericAnswerResult> {
   await requireSimulationAssistanceAllowed(problemId);
   const problem = getProblemDefinition(
     requireIdentifier(problemId, "practice problem ID"),
   );
 
-  await requirePracticeContentAccess(problem.id, sessionId);
+  const selected = await requirePracticeContentAccess(problem.id, sessionId);
+  const result = assessPracticeAnswer(problem, rawAnswer);
+  if (selected && result.status !== "invalid")
+    await recordSelectedPracticeActivity(selected, sessionId, problem.id, {
+      kind: "submission",
+      outcome: result.status,
+      restoredSolution: restoredSolution === true,
+    });
+  return result;
+}
+
+function assessPracticeAnswer(
+  problem: ProblemDefinition,
+  rawAnswer: unknown,
+): NumericAnswerResult {
   if (problem.assessment.kind === "multiple-choice-set")
     return checkMultipleChoiceSetAnswer(
       rawAnswer,
@@ -131,8 +156,20 @@ export async function revealPracticeHint(
 ): Promise<RevealedPracticeHint> {
   await requireSimulationAssistanceAllowed(problemId);
   const id = requireIdentifier(problemId, "practice problem ID");
-  await requirePracticeContentAccess(id, sessionId);
-  return getRevealedPracticeHint(id, requireIdentifier(hintId, "hint ID"));
+  const selected = await requirePracticeContentAccess(id, sessionId);
+  const hint = getRevealedPracticeHint(
+    id,
+    requireIdentifier(hintId, "hint ID"),
+  );
+  if (selected)
+    await recordSelectedPracticeActivity(selected, sessionId, id, {
+      kind: "hint",
+      position:
+        getProblemDefinition(id).hints.findIndex(
+          (item) => item.id === hint.hintId,
+        ) + 1,
+    });
+  return hint;
 }
 
 export async function revealPracticeSolution(
@@ -142,7 +179,40 @@ export async function revealPracticeSolution(
 ): Promise<RevealedPracticeSolution> {
   await requireSimulationAssistanceAllowed(problemId);
   const id = requireIdentifier(problemId, "practice problem ID");
-  await requirePracticeContentAccess(id, sessionId);
+  const selected = await requirePracticeContentAccess(id, sessionId);
+  const solution = getRevealedPracticeSolution(
+    id,
+    requireIdentifier(solutionId, "solution ID"),
+  );
+  if (selected)
+    await recordSelectedPracticeActivity(selected, sessionId, id, {
+      kind: "solution",
+    });
+  return solution;
+}
+
+export async function revealPracticeSolutionAfterSuccess(
+  problemId: unknown,
+  solutionId: unknown,
+  acceptedAnswer: unknown,
+  sessionId?: unknown,
+): Promise<RevealedPracticeSolution> {
+  await requireSimulationAssistanceAllowed(problemId);
+  const id = requireIdentifier(problemId, "practice problem ID");
+  const problem = getProblemDefinition(id);
+  const selected = await requirePracticeContentAccess(id, sessionId);
+  if (typeof acceptedAnswer !== "string")
+    throw new Error("A correct answer is required for this explanation.");
+  const answer: unknown =
+    problem.assessment.kind === "multiple-choice-set"
+      ? JSON.parse(acceptedAnswer)
+      : acceptedAnswer;
+  if (assessPracticeAnswer(problem, answer).status !== "correct")
+    throw new Error("A correct answer is required for this explanation.");
+  if (selected)
+    await recordSelectedPracticeActivity(selected, sessionId, id, {
+      kind: "explanation",
+    });
   return getRevealedPracticeSolution(
     id,
     requireIdentifier(solutionId, "solution ID"),
