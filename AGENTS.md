@@ -87,7 +87,7 @@ Routine delivery uses local verification and CI. For an authorized hosted Previe
 ## Git safety
 
 Work in the existing repository directory opened in WebStorm by default. Make all edits there so changes are immediately visible in the IDE.
-Before each new implementation task, check Git status and create or switch to a dedicated task branch from the correct baseline. Never implement directly on main. After delivery adoption, base feature branches on `dev` and use an owner-approved `dev` → `main` PR for Production delivery.
+Before each new implementation task, check Git status and create or switch to a dedicated task branch from the correct baseline. Never implement directly on main. Base feature branches on `main` and open PRs back to `main`. Require green GitHub CI and explicit owner approval before merging. The merge triggers automatic Vercel Production delivery.
 Do not create separate Git worktrees unless explicitly requested.
 Never discard, reset, stash or overwrite uncommitted changes without owner approval. If the working tree is dirty and switching branches is unsafe, stop and report the conflict.
 Do not commit, push, merge or create PRs without authorization in the current task. Do not delete branches or rewrite/amend history without explicit authorization.

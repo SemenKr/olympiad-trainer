@@ -1,11 +1,11 @@
 # Production delivery
 
-The owner approved feature branch → `dev` → `main` → automatic Vercel Production delivery on December 18, 2026. The current live release is Grade 5 Early Access. The target workflow takes effect after the [adoption steps](#adoption) are confirmed.
+The owner approved GitHub Flow on December 18, 2026: feature branch → PR → `main` → automatic Vercel Production delivery. The current live release is Grade 5 Early Access.
 
 ## Routine delivery
 
-1. Branch from `dev` for a scoped change. Use local development with synthetic data and test affected behavior. Open a PR to `dev` and verify the integrated branch locally. Keep `dev` aligned with fixes that reach `main`.
-2. Open a `dev` → `main` release PR. Record the affected learner path, applicable evidence, and a compatible rollback target. Require green GitHub CI and owner approval before merging. Keep `main` stable and use PRs for changes.
+1. Branch from `main` for a scoped change. Verify locally with synthetic data and open a PR to `main`.
+2. Record the affected learner path, applicable evidence, and a compatible rollback target. Before merging, require a successful `quality` check on the current PR revision and explicit owner approval. Keep `main` stable and use PRs for changes.
 3. Let the existing Vercel Git integration build the merged commit and assign the Production domains. Local verification and GitHub CI are the routine gates. Routine changes need no cloud Preview, staged artifact upload, or manual promotion.
 4. Check that the canonical domain maps to the successful deployment of the merged SHA. Smoke the changed learner path and check recent runtime errors. For a change to practice, use a synthetic browser profile to check the affected course, Finish, and saved progress as applicable. Record the deployment ID, tested behavior, and result in existing task evidence.
 
@@ -13,15 +13,11 @@ Apply [content gates](content-sources-attribution-v1.md) and preserve local-only
 
 ## Adoption
 
-The December 18 readback found remote `main` at `678e50c8966943130f0cf394fb1431b4264f41ae` with no remote `dev`. [GitHub CI](../../.github/workflows/ci.yml) runs on PRs into `main` and uses disposable PostgreSQL. The existing Git-linked Vercel project `olympiad-trainer-v1` (`prj_QTpMXQXHEPz5a5fLlJ9stBqSRTbb`) uses `main` as its Production branch. Automatic Production domain assignment is off. Its current Ignored Build Step, `test "$VERCEL_ENV" != preview`, skips Production and builds Preview. The other project, `olympiad-trainer`, uses `exit 0` to skip builds and is outside this adoption.
+The [GitHub CI workflow](../../.github/workflows/ci.yml) runs `quality` on PRs into `main` with disposable PostgreSQL. The December 18 GitHub readback found `main` unprotected and no required checks. Before the first routine release, enable protection on `main` that requires a PR and the GitHub Actions `quality` check. Use zero required GitHub approving reviews so a sole owner can merge their own PR. Record explicit owner approval separately and keep it as a release gate. These controls are available on the existing public repository.
 
-In a separately authorized configuration task:
+Vercel project `olympiad-trainer-v1` (`prj_QTpMXQXHEPz5a5fLlJ9stBqSRTbb`, team `team_7Ch25B92YNT32llUPhWRM6KQ`) is linked to `SemenKr/olympiad-trainer` on Production branch `main`. Its canonical domain is [olympiad-trainer-v1.vercel.app](https://olympiad-trainer-v1.vercel.app). The December 18 Vercel readback confirmed Ignored Build Step `test "$VERCEL_ENV" != production` (exit 0 skips the build) and automatic Production domain assignment enabled. The other project, `olympiad-trainer`, stays on its existing build hold. See [Vercel project settings](https://vercel.com/docs/project-configuration/project-settings#ignored-build-step).
 
-1. On `olympiad-trainer-v1`, keep `main` as the Production branch and change Ignored Build Step to **Only build production**, or its equivalent `test "$VERCEL_ENV" != production`. Exit 0 skips the build. Confirm that non-Production branches skip builds and the merged commit on `main` builds. See [Vercel project settings](https://vercel.com/docs/project-configuration/project-settings#ignored-build-step).
-2. Create `dev` from verified `main`. Add `dev` to the existing CI PR target list. Use the same `quality` job for both branches. Confirm or configure the GitHub protections needed to keep `main` on an owner-approved PR path with `quality` required. Confirm the check works for a feature PR into `dev`.
-3. Enable automatic Production domain assignment on that project. Read back both settings and verify the next approved `dev` → `main` release reaches the existing domain through Git integration. Record the merged SHA, deployment ID and smoke result. Keep the current Production database, access settings and Recovery schedules. Leave the other Vercel project on its current build hold.
-
-Until these steps are authorized and complete, Vercel still uses the existing controlled Production path. Any necessary release during the transition needs owner approval and the exact compatible artifact, verified before promotion.
+For the first owner-approved merge, verify the exact merged SHA in the successful Git-triggered Production deployment, the canonical domain assignment, and the smoke checks above. Record the deployment ID and result. Keep the existing database, environment variables, access protection, and Recovery schedules.
 
 ## Rollback and higher-risk changes
 
