@@ -5,13 +5,9 @@
 Practice Journey records participation in explicitly finished Practice
 sessions. It is separate from capability evidence, `adaptiveFacts`, adaptive
 precedence and Durable Practice History. XP never describes mastery or skill.
-No XP appears in an active problem. [Review / Reconfirmation v0](review-reconfirmation-v0.md) uses these same engagement-only rules; its mode and provenance do not change the award.
+No XP appears in an active problem. The same rules apply in recommended, self-selected, Pack, Review, Transfer and Exploration Practice. Simulation remains outside the XP ledger.
 
-Each problem in a successfully finished session earns at most 10 XP when it has
-at least one valid submission or the learner opened its full solution. Hints,
-checkpoint answers and Knowledge Support do not change that amount. Skipping
-does not subtract XP. A skipped problem with no valid submission and no opened
-solution earns zero. There are no correctness bonuses or penalties.
+A correct answer earns 10 XP without pre-answer assistance, including after incorrect retries, or 5 XP with hints. Unsolved, skipped and pre-answer solution-assisted tasks earn zero. Optional explanations viewed after a correct answer leave the reward intact. Checkpoints and Knowledge Support do not add XP. A repeat earns the positive difference from the best reward already recorded for that learner, course and task.
 
 Milestones are derived from cumulative XP at 10 (`Первый шаг`), 50 (`50 XP
 практики`) and 100 (`100 XP практики`). XP continues after 100; v0 has no later
@@ -42,3 +38,11 @@ readable without attaching a Journey reward, including during pending Finish
 recovery.
 
 Migration: `db/migrations/0008_practice_journey.sql`.
+
+## Outcome-sensitive XP transition
+
+Migration [0029](../../db/migrations/0029_practice_task_xp.sql) adds nullable task details to the existing award row. Every newly accepted Finish with an episode uses the new policy, including Practice opened before the release. Selected Practice also checks recorded server activity and uses its hint count when the reported facts omit an exposure. Other modes retain their existing validated Finish facts, including the assistance state carried by open drafts. Each row lists the task-level increments actually paid and any newly recognized historical caps for its course. The existing authenticated learner row lock serializes Finish across sessions and modes. The award and receipt commit in the same transaction. The receipt hash and replay contract stay unchanged.
+
+A null detail identifies a pre-policy award. Its original award, total and receipt are preserved. Before pruning history, the first qualifying new Finish for that course recognizes a historical task cap of 10 only when the retained episode or selected receipt identifies the eligible tasks and the old aggregate exactly matches the expected participation awards. A positive old aggregate without matching facts remains in total XP and contributes no task cap. The recognized caps are persisted in the new award row, so later history pruning cannot restore reward eligibility. A task with no attributable earlier reward can earn its first outcome-based XP under the new rule.
+
+On application rollback, leave the additive column in place. The P2 reader keeps reading existing History and XP totals and replaying original awards. The old writer implements the participation policy. Before activating the new reward policy, confirm that only a compatible writer can accept new Finishes. If rolling back to P2, pause Finish writes until a compatible writer is restored. Existing awards remain readable during rollback.

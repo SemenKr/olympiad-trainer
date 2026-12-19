@@ -295,7 +295,7 @@ it.skipIf(!url)(
           solutionExposed: true,
         }),
       ),
-    ).resolves.toMatchObject({ earnedXp: 10 });
+    ).resolves.toMatchObject({ earnedXp: 0 });
     expect(await readCatalogCompletion(owner, "mathematics")).toEqual({
       solvedIds: [],
     });
@@ -318,6 +318,111 @@ it.skipIf(!url)(
           outcome: "no-valid-submissions",
         }),
       ),
-    ).resolves.toMatchObject({ earnedXp: 0, totalXp: 10 });
+    ).resolves.toMatchObject({ earnedXp: 0, totalXp: 0 });
+
+    const hintedId = randomUUID();
+    await reserveCoursePractice(
+      owner,
+      hintedId,
+      true,
+      "mathematics",
+      undefined,
+      task.id,
+    );
+    await revealPracticeHint(task.id, task.hints[0].id, hintedId);
+    await expect(
+      submitPracticeAnswer(task.id, "17", hintedId),
+    ).resolves.toMatchObject({
+      status: "correct",
+    });
+    await revealPracticeSolutionAfterSuccess(
+      task.id,
+      task.solution.id,
+      "17",
+      hintedId,
+    );
+    // A stale client snapshot can omit a server-observed hint. It still pays 5.
+    await expect(finish(hintedId, finishEpisode(plan))).resolves.toMatchObject({
+      earnedXp: 5,
+      totalXp: 5,
+    });
+  },
+);
+
+it.skipIf(!url)(
+  "awards one upgrade across concurrent selected Finishes after an assisted core solve",
+  async () => {
+    vi.stubEnv("DATABASE_URL", url);
+    const owner = learnerContext(await createTestLearner(randomUUID()));
+    vi.mocked(resolveLearnerFromCookie).mockResolvedValue(owner);
+    await importLegacyProgress(owner, null);
+    const task = getProblemDefinition("coinciding-seats");
+    const first = await persistFinishContributions(
+      owner,
+      randomUUID(),
+      [],
+      undefined,
+      {
+        mode: "core",
+        facts: {
+          version: 2,
+          plan: {
+            version: 1,
+            problemIds: [
+              "coinciding-seats",
+              "guaranteed-sock-pair",
+              "table-impossible-sums",
+            ],
+          },
+          problems: [
+            {
+              problemId: task.id,
+              outcome: "eventually-correct",
+              validSubmissionCount: 1,
+              skipped: false,
+              hintLevelsExposed: ["focus"],
+              solutionExposed: false,
+              checkpoint: null,
+            },
+          ],
+        },
+      },
+      2,
+    );
+    expect(first).toMatchObject({ earnedXp: 5, totalXp: 5 });
+
+    const selected = await Promise.all(
+      [randomUUID(), randomUUID()].map(async (id) => {
+        const plan = await reserveCoursePractice(
+          owner,
+          id,
+          true,
+          "mathematics",
+          undefined,
+          task.id,
+        );
+        expect(await submitPracticeAnswer(task.id, "0", id)).toMatchObject({
+          status: "incorrect",
+        });
+        expect(await submitPracticeAnswer(task.id, "17", id)).toMatchObject({
+          status: "correct",
+        });
+        return () =>
+          persistFinishContributions(
+            owner,
+            id,
+            [],
+            undefined,
+            finishEpisode(plan, { validSubmissionCount: 2 }),
+            6,
+          );
+      }),
+    );
+    const awards = await Promise.all(selected.map((finish) => finish()));
+    expect(awards.map((award) => award?.earnedXp).sort()).toEqual([0, 5]);
+    expect(awards.map((award) => award?.totalXp)).toEqual([10, 10]);
+    expect(await Promise.all(selected.map((finish) => finish()))).toEqual(
+      awards,
+    );
   },
 );

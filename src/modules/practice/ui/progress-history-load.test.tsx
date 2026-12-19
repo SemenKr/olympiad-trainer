@@ -88,9 +88,7 @@ describe("durable history on Progress reload", () => {
       expect(container.textContent).toContain("Дополнительная задача");
       expect(container.textContent).toContain("Возраст братьев");
       expect(container.textContent).toContain("Путь практики");
-      expect(container.textContent).toContain(
-        "XP отмечает практику, а не уровень знаний.",
-      );
+      expect(container.textContent).toContain("XP — награда за решения.");
       expect(
         container.textContent!.indexOf("Как гарантировать результат"),
       ).toBeLessThan(container.textContent!.indexOf("Путь практики"));

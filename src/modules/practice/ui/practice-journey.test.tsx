@@ -40,8 +40,8 @@ describe("Practice Journey v1 surfaces", () => {
     expect(markup).toContain("В движении");
     expect(markup).toContain("До уровня пути 3");
     expect(markup).toContain("30 XP");
-    expect(markup).toContain("XP отмечает практику, а не уровень знаний.");
-    expect(markup).toContain("Уровни пути и медали тоже показывают участие.");
+    expect(markup).toContain("XP — награда за решения.");
+    expect(markup).toContain("Уровень пути и медали отражают накопленные XP.");
     for (const label of [
       "Первый шаг",
       "Начал разгон",

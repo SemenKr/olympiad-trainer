@@ -1,4 +1,5 @@
 import type { CompletedPracticeEpisodeFacts } from "./completed-practice-episode";
+import type { PracticeSubject } from "../domain/practice-course";
 
 export const PRACTICE_XP_PER_PROBLEM = 10;
 
@@ -42,18 +43,43 @@ function normalizedXp(totalXp: number) {
   return Math.max(0, Math.floor(totalXp));
 }
 
-export function calculatePracticeJourneyFinish(
+export type PracticeTaskXp = Readonly<{
+  problemId: string;
+  xp: number;
+}>;
+
+export type PracticeTaskXpDetails = Readonly<{
+  subject: PracticeSubject;
+  awards: readonly PracticeTaskXp[];
+  legacyCaps: readonly string[];
+}>;
+
+export function calculatePracticeTaskAwards(
   facts: CompletedPracticeEpisodeFacts,
+  priorXp: ReadonlyMap<string, number>,
+  serverHintedProblemId?: string,
+): PracticeTaskXp[] {
+  return facts.problems.flatMap((problem) => {
+    if (
+      problem.outcome !== "eventually-correct" ||
+      problem.skipped ||
+      problem.solutionExposed
+    )
+      return [];
+    const reward =
+      problem.hintLevelsExposed.length > 0 ||
+      problem.problemId === serverHintedProblemId
+        ? 5
+        : PRACTICE_XP_PER_PROBLEM;
+    const xp = reward - (priorXp.get(problem.problemId) ?? 0);
+    return xp > 0 ? [{ problemId: problem.problemId, xp }] : [];
+  });
+}
+
+export function calculatePracticeJourneyFinish(
+  earnedXp: number,
   previousTotalXp: number,
 ): PracticeJourneyFinish {
-  const earnedXp = facts.problems.reduce(
-    (total, problem) =>
-      total +
-      (problem.validSubmissionCount > 0 || problem.solutionExposed
-        ? PRACTICE_XP_PER_PROBLEM
-        : 0),
-    0,
-  );
   const totalXp = previousTotalXp + earnedXp;
   const newlyReachedMilestone =
     PRACTICE_JOURNEY_MILESTONES.find(

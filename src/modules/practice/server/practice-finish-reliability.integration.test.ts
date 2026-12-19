@@ -108,7 +108,7 @@ describe.skipIf(!testUrl)(
             early,
             2,
           ),
-        ).toMatchObject({ earnedXp: 10, totalXp: length * 10 + 10 });
+        ).toMatchObject({ earnedXp: 0, totalXp: length * 10 });
         const differentPlan = {
           ...early,
           facts: {

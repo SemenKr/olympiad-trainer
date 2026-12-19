@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   calculatePracticeJourneyFinish,
+  calculatePracticeTaskAwards,
   getNextPracticeJourneyBadge,
   getNextPracticeJourneyLevel,
   getNextPracticeJourneyMilestone,
@@ -32,11 +33,23 @@ function episode(
   };
 }
 
+function finish(
+  facts: CompletedPracticeEpisodeFactsV1,
+  previousTotalXp: number,
+) {
+  const awards = calculatePracticeTaskAwards(facts, new Map());
+  return calculatePracticeJourneyFinish(
+    awards.reduce((total, award) => total + award.xp, 0),
+    previousTotalXp,
+  );
+}
+
 describe("Practice Journey XP", () => {
   it.each([
     [
-      "correct, no hints",
+      "correct without hints",
       { outcome: "eventually-correct", validSubmissionCount: 1 },
+      10,
     ],
     [
       "correct with hints",
@@ -45,58 +58,70 @@ describe("Practice Journey XP", () => {
         validSubmissionCount: 2,
         hintLevelsExposed: ["focus", "strategy"],
       },
+      5,
     ],
     [
       "incorrect attempts",
       { outcome: "incorrect-only", validSubmissionCount: 3 },
+      0,
     ],
     [
-      "incorrect then correct",
+      "correct on a retry",
       { outcome: "eventually-correct", validSubmissionCount: 4 },
+      10,
     ],
     [
       "valid attempt then Skip",
       { outcome: "incorrect-only", validSubmissionCount: 1, skipped: true },
+      0,
     ],
-    ["full solution", { solutionExposed: true }],
+    ["revealed full solution", { solutionExposed: true }, 0],
     [
-      "checkpoint",
+      "correct after revealing the full solution",
       {
         outcome: "eventually-correct",
         validSubmissionCount: 1,
-        checkpoint: { checkpointId: "checkpoint", outcome: "correct" },
+        solutionExposed: true,
       },
-    ],
-  ] as const)("awards exactly one problem reward for %s", (_label, problem) => {
-    expect(calculatePracticeJourneyFinish(episode(problem), 0).earnedXp).toBe(
-      10,
-    );
-  });
-
-  it.each([
-    ["Skip only", { skipped: true }],
-    ["invalid-only answer", {}],
-  ] as const)("awards no XP for %s", (_label, problem) => {
-    expect(calculatePracticeJourneyFinish(episode(problem), 0).earnedXp).toBe(
       0,
-    );
-  });
+    ],
+    ["no valid submission", {}, 0],
+  ] as const)(
+    "awards XP for %s according to the final outcome",
+    (_label, problem, reward) => {
+      expect(finish(episode(problem), 0).earnedXp).toBe(reward);
+    },
+  );
 
-  it("caps multiple submissions in one episode at one award per problem", () => {
+  it("limits repeat XP to an improvement over the previous reward", () => {
     const facts = episode(
-      { validSubmissionCount: 20 },
+      { outcome: "eventually-correct", validSubmissionCount: 20 },
       {
-        validSubmissionCount: 1,
-        hintLevelsExposed: ["focus", "strategy", "next-step"],
+        outcome: "eventually-correct",
+        validSubmissionCount: 2,
+        hintLevelsExposed: ["focus"],
       },
-      { solutionExposed: true },
+      { outcome: "eventually-correct", validSubmissionCount: 1 },
     );
-    expect(calculatePracticeJourneyFinish(facts, 0).earnedXp).toBe(30);
+    expect(
+      calculatePracticeTaskAwards(
+        facts,
+        new Map([
+          ["problem-0", 5],
+          ["problem-1", 5],
+          ["problem-2", 10],
+        ]),
+      ),
+    ).toEqual([{ problemId: "problem-0", xp: 5 }]);
   });
 
   it("treats support facts as unrelated and checkpoint as non-bonus", () => {
-    const before = episode({ validSubmissionCount: 1 });
+    const before = episode({
+      outcome: "eventually-correct",
+      validSubmissionCount: 1,
+    });
     const withCheckpointAndSupport = episode({
+      outcome: "eventually-correct",
       validSubmissionCount: 1,
       checkpoint: { checkpointId: "checkpoint", outcome: "incorrect" },
     }) as CompletedPracticeEpisodeFactsV1 & {
@@ -106,10 +131,8 @@ describe("Practice Journey XP", () => {
       diagnosticOutcome: "incorrect",
       lessonOpened: true,
     };
-    expect(calculatePracticeJourneyFinish(before, 0).earnedXp).toBe(10);
-    expect(
-      calculatePracticeJourneyFinish(withCheckpointAndSupport, 0).earnedXp,
-    ).toBe(10);
+    expect(finish(before, 0).earnedXp).toBe(10);
+    expect(finish(withCheckpointAndSupport, 0).earnedXp).toBe(10);
   });
 
   it.each([
@@ -119,8 +142,8 @@ describe("Practice Journey XP", () => {
   ] as const)(
     "detects the %s → %s milestone crossing once",
     (prior, total, label) => {
-      const result = calculatePracticeJourneyFinish(
-        episode({ validSubmissionCount: 1 }),
+      const result = finish(
+        episode({ outcome: "eventually-correct", validSubmissionCount: 1 }),
         prior,
       );
       expect(result).toEqual({
@@ -129,8 +152,8 @@ describe("Practice Journey XP", () => {
         newlyReachedMilestone: label,
       });
       expect(
-        calculatePracticeJourneyFinish(
-          episode({ validSubmissionCount: 1 }),
+        finish(
+          episode({ outcome: "eventually-correct", validSubmissionCount: 1 }),
           total,
         ).newlyReachedMilestone,
       ).toBeNull();
@@ -139,7 +162,10 @@ describe("Practice Journey XP", () => {
 
   it("keeps cumulative XP growing without inventing a legacy milestone after 100", () => {
     expect(
-      calculatePracticeJourneyFinish(episode({ validSubmissionCount: 1 }), 100),
+      finish(
+        episode({ outcome: "eventually-correct", validSubmissionCount: 1 }),
+        100,
+      ),
     ).toEqual({
       earnedXp: 10,
       totalXp: 110,
@@ -212,17 +238,17 @@ describe("Practice Journey v1 projections", () => {
   });
 
   it("treats v1 rewards as projections instead of changing XP rules", () => {
-    const finish = calculatePracticeJourneyFinish(
+    const result = finish(
       episode(
-        { validSubmissionCount: 3 },
+        { outcome: "eventually-correct", validSubmissionCount: 3 },
         { solutionExposed: true },
         { skipped: true },
       ),
       70,
     );
-    expect(finish.earnedXp).toBe(20);
-    expect(finish.totalXp).toBe(90);
-    expect(getPracticeJourneyRewardDelta(70, finish.totalXp).newLevel).toEqual({
+    expect(result.earnedXp).toBe(10);
+    expect(result.totalXp).toBe(80);
+    expect(getPracticeJourneyRewardDelta(70, result.totalXp).newLevel).toEqual({
       level: 3,
       threshold: 80,
       label: "В ритме",

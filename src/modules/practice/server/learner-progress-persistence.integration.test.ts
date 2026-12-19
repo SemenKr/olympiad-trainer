@@ -166,7 +166,7 @@ const positiveXpEpisode = {
     problems: [
       {
         ...noAnswer("coinciding-seats"),
-        outcome: "incorrect-only" as const,
+        outcome: "eventually-correct" as const,
         validSubmissionCount: 3,
       },
       {
@@ -508,6 +508,84 @@ describe.skipIf(!testUrl)("PostgreSQL learner Progress", () => {
     ).toEqual(result);
   });
 
+  it("preserves old receipts and snapshots only attributable legacy XP before history disappears", async () => {
+    const id = await learner();
+    const context = learnerContext(id);
+    await importLegacyProgress(context, null);
+    const db = getProgressDb();
+    const legacyId = randomUUID();
+    const replay = () =>
+      persistFinishContributions(
+        context,
+        legacyId,
+        [],
+        undefined,
+        positiveXpEpisode,
+      );
+    await replay();
+    const legacy = {
+      earnedXp: 20,
+      totalXp: 20,
+      newlyReachedMilestone: "Первый шаг",
+    } as const;
+    await db
+      .update(practiceJourneyAwards)
+      .set({ ...legacy, taskDetails: null })
+      .where(eq(practiceJourneyAwards.sessionId, legacyId));
+    // An old session whose detailed episode was lost still contributes to total XP.
+    await db.insert(practiceJourneyAwards).values({
+      learnerId: id,
+      sessionId: randomUUID(),
+      earnedXp: 10,
+      totalXp: 30,
+    });
+    expect(await replay()).toEqual(legacy);
+    const firstId = randomUUID();
+    expect(
+      await persistFinishContributions(
+        context,
+        firstId,
+        [],
+        undefined,
+        coreEpisode,
+      ),
+    ).toMatchObject({ earnedXp: 0, totalXp: 30 });
+    const [snapshot] = await db
+      .select({ details: practiceJourneyAwards.taskDetails })
+      .from(practiceJourneyAwards)
+      .where(eq(practiceJourneyAwards.sessionId, firstId));
+    expect(snapshot.details).toEqual({
+      subject: "mathematics",
+      awards: [],
+      legacyCaps: ["coinciding-seats", "guaranteed-sock-pair"],
+    });
+
+    await db
+      .delete(practiceCompletedEpisodes)
+      .where(eq(practiceCompletedEpisodes.sessionId, legacyId));
+    const solved = {
+      ...coreEpisode,
+      facts: {
+        ...coreEpisode.facts,
+        problems: coreEpisode.facts.problems.map((fact) => ({
+          ...fact,
+          validSubmissionCount: 1,
+          outcome: "eventually-correct",
+        })),
+      },
+    };
+    expect(
+      await persistFinishContributions(
+        context,
+        randomUUID(),
+        [],
+        undefined,
+        solved,
+      ),
+    ).toMatchObject({ earnedXp: 10, totalXp: 40 });
+    expect(await replay()).toEqual(legacy);
+  });
+
   it("awards Journey XP once in the Finish receipt transaction without changing learning state", async () => {
     const id = await learner();
     await importLegacyProgress(learnerContext(id), null);
@@ -537,15 +615,15 @@ describe.skipIf(!testUrl)("PostgreSQL learner Progress", () => {
       facts,
     );
     expect(first).toEqual({
-      earnedXp: 20,
-      totalXp: 20,
+      earnedXp: 10,
+      totalXp: 10,
       newlyReachedMilestone: "Первый шаг",
     });
     expect(retry).toEqual(first);
     expect(
       await readPracticeJourneyFinish(learnerContext(id), sessionId),
     ).toEqual(first);
-    expect(await readPracticeJourneyTotal(learnerContext(id))).toBe(20);
+    expect(await readPracticeJourneyTotal(learnerContext(id))).toBe(10);
     expect(await readLearnerProgress(learnerContext(id))).toEqual(
       beforeProgress,
     );

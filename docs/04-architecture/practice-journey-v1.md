@@ -6,7 +6,7 @@ Status: Adopted — 2026-10-06
 
 Make continued Practice feel visibly rewarding for a Grade 5 learner without turning engagement into an assessment of mathematical ability.
 
-Practice Journey v1 extends the existing participation-only XP model with:
+Practice Journey v1 extends the existing XP model with:
 
 - journey levels;
 - progress to the next level;
@@ -17,12 +17,11 @@ The feature is intentionally deterministic. It does not introduce a second curre
 
 ## Invariants
 
-All Practice Journey v0 invariants remain in force.
+Journey projections use the [current Practice XP policy](practice-journey-v0.md).
 
-- XP describes participation only.
+- XP rewards Practice outcomes and remains independent from evidence of learning.
 - A journey level is not a knowledge level.
 - A badge is not evidence of mastery, transfer, retention or olympiad ability.
-- Correctness, number of mistakes, hints, solution exposure and checkpoint outcome do not create bonuses or penalties beyond the existing v0 XP eligibility rule.
 - Skip never removes XP.
 - Journey never participates in adaptive selection, capability evidence or Review eligibility.
 - Simulation remains outside Practice Journey and awards no XP or Journey rewards.
