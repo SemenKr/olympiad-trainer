@@ -7,6 +7,7 @@ vi.mock("./progress-db", () => ({
   getProgressDb: () => ({
     select: () => ({
       from: () => ({
+        where: () => ({ orderBy: () => ({ limit: async () => [] }) }),
         leftJoin: () => ({
           where: () => ({ orderBy: () => ({ limit: readRows }) }),
         }),

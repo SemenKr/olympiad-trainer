@@ -3,6 +3,9 @@ import { MATH_BATCH_A_PACKS } from "./math-batch-a-packs";
 import {
   isCoursePlanVersion,
   readCoursePracticePlan,
+  practiceCourseContent,
+  readPracticeSubject,
+  type PracticeSubject,
   type CoursePracticePlan,
 } from "../domain/practice-course";
 import type { PracticeSummary } from "./practice-state";
@@ -27,18 +30,48 @@ export const CORE_PLAN_V1_PROBLEM_IDS = [
   "school-lesson-teacher-count",
 ] as const;
 
+export const SELECTED_PRACTICE_VERSION = 6;
+
+export type SelectedPracticePlan = Readonly<{
+  version: typeof SELECTED_PRACTICE_VERSION;
+  grade: 5;
+  subject: PracticeSubject;
+  problemIds: readonly [string];
+}>;
+
 export type CorePracticePlan =
   | Readonly<{
       version: 1 | 2;
       problemIds: readonly string[];
     }>
-  | CoursePracticePlan;
+  | CoursePracticePlan
+  | SelectedPracticePlan;
 
 export function validateCorePracticePlan(
   value: unknown,
 ): CorePracticePlan | null {
   if (record(value) && isCoursePlanVersion(value.version))
     return readCoursePracticePlan(value);
+  if (record(value) && value.version === SELECTED_PRACTICE_VERSION) {
+    const subject = readPracticeSubject("5", value.subject);
+    const ids = value.problemIds;
+    if (
+      !exactKeys(value, ["version", "grade", "subject", "problemIds"]) ||
+      value.grade !== 5 ||
+      !subject ||
+      !denseArray(ids) ||
+      ids.length !== 1 ||
+      typeof ids[0] !== "string" ||
+      !selectedPlanProblemIds[subject].has(ids[0])
+    )
+      return null;
+    return {
+      version: SELECTED_PRACTICE_VERSION,
+      grade: 5,
+      subject,
+      problemIds: [ids[0]],
+    };
+  }
   if (
     !record(value) ||
     !exactKeys(value, ["version", "problemIds"]) ||
@@ -366,6 +399,19 @@ const coreV2ProblemIds: ReadonlySet<string> = new Set([
   EXPLORATION_EPISODE_PROBLEM_ID,
   ...PRACTICE_PACKS.flatMap((pack) => pack.problemIds),
 ]);
+
+export const PUBLIC_MATHEMATICS_PROBLEM_IDS = coreV2ProblemIds;
+
+const selectedPlanProblemIds: Record<PracticeSubject, ReadonlySet<string>> = {
+  mathematics: PUBLIC_MATHEMATICS_PROBLEM_IDS,
+  russian: new Set(practiceCourseContent.russian.bank.map(({ id }) => id)),
+  informatics: new Set(
+    practiceCourseContent.informatics.bank.map(({ id }) => id),
+  ),
+  literature: new Set(
+    practiceCourseContent.literature.bank.map(({ id }) => id),
+  ),
+};
 
 export type PackId = PracticePack["id"];
 export type PublicPackId = (typeof PRACTICE_PACKS)[number]["id"];

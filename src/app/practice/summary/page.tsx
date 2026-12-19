@@ -1,5 +1,6 @@
 import { LatestCompletedSummary } from "@/modules/practice/ui/latest-completed-summary";
 import {
+  coursePracticeStartEnabled,
   informaticsPracticeAdmissionEnabled,
   literaturePracticeAdmissionEnabled,
   russianPracticeAdmissionEnabled,
@@ -11,6 +12,11 @@ export default function PracticeSummaryPage() {
       russianPracticeAvailable={russianPracticeAdmissionEnabled()}
       informaticsPracticeAvailable={informaticsPracticeAdmissionEnabled()}
       literaturePracticeAvailable={literaturePracticeAdmissionEnabled()}
+      courseStartAvailability={{
+        russian: coursePracticeStartEnabled("russian"),
+        informatics: coursePracticeStartEnabled("informatics"),
+        literature: coursePracticeStartEnabled("literature"),
+      }}
     />
   );
 }

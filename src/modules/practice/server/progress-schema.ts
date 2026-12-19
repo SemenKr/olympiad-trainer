@@ -144,6 +144,22 @@ export const practiceFinishReceipts = pgTable(
   (table) => [primaryKey({ columns: [table.learnerId, table.sessionId] })],
 );
 
+export const practiceSelectedReceipts = pgTable(
+  "practice_selected_receipts",
+  {
+    learnerId: uuid("learner_id")
+      .notNull()
+      .references(() => learners.id),
+    sessionId: uuid("session_id").notNull(),
+    contributionHash: text("contribution_hash").notNull(),
+    episodeFacts: jsonb("episode_facts").notNull(),
+    completedAt: timestamp("completed_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [primaryKey({ columns: [table.learnerId, table.sessionId] })],
+);
+
 export const practiceCompletedEpisodes = pgTable(
   "practice_completed_episodes",
   {

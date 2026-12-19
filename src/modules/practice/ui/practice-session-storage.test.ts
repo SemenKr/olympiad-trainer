@@ -15,6 +15,8 @@ import {
 } from "./short-numeric-answer-state";
 import {
   clearPracticeSessionSnapshot,
+  practiceExplanationClosesCheckpoint,
+  recordPracticeExplanationBeforeCheckpoint,
   completePracticeSession,
   createPracticeSessionSnapshot,
   getStoredProblemTitle,
@@ -860,3 +862,67 @@ describe("unfinished Practice storage", () => {
     }
   });
 });
+
+it.each([false, true])(
+  "preserves the saved answer and only retains checkpoints saved before explanation (%s)",
+  async (checkpointFirst) => {
+    const local = memoryStorage();
+    const draft = memoryStorage();
+    vi.stubGlobal("window", { localStorage: local });
+    try {
+      const session = advanceTwoProblemSession(startTwoProblemSession(), {
+        problemId: first.id,
+        problemTitle: first.title,
+        summary: getPracticeSummary(
+          finishPractice(
+            recordAnswerResult(startPractice(), {
+              status: "correct",
+              normalizedAnswer: "17",
+            }),
+          ),
+        ),
+      })!;
+      const answer = {
+        rawAnswer: "7",
+        status: "correct" as const,
+        practice: recordAnswerResult(startPractice(), {
+          status: "correct",
+          normalizedAnswer: "7",
+        }),
+      };
+      const checkpoint = {
+        checkpointId: "guaranteed-sock-pair-guarantee-argument",
+        selectedOptionId: "A",
+        outcome: "correct",
+        validSubmissionCountAtSubmit: 1,
+      } as const;
+      await seedActiveSnapshot(session, answer, draft);
+      if (checkpointFirst)
+        expect(
+          await savePracticeSessionSnapshot(session, answer, draft, checkpoint),
+        ).toBe(true);
+      const before = draft.getItem(PRACTICE_SESSION_STORAGE_KEY);
+      expect(
+        await recordPracticeExplanationBeforeCheckpoint(
+          session.sessionId,
+          second.id,
+          draft,
+        ),
+      ).toBe(true);
+      expect(
+        practiceExplanationClosesCheckpoint(session.sessionId, first.id),
+      ).toBe(false);
+      expect(
+        practiceExplanationClosesCheckpoint(session.sessionId, second.id),
+      ).toBe(true);
+      const restored = await readActiveSnapshot(draft);
+      expect(restoreAnswerState(restored)).toEqual(answer);
+      expect(
+        await savePracticeSessionSnapshot(session, answer, draft, checkpoint),
+      ).toBe(checkpointFirst);
+      expect(draft.getItem(PRACTICE_SESSION_STORAGE_KEY)).toBe(before);
+    } finally {
+      vi.stubGlobal("window", undefined);
+    }
+  },
+);

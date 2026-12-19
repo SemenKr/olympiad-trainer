@@ -1,6 +1,9 @@
 import { plannedCourse, courseCopy } from "./course-presentation";
-import { courseHref } from "./course-routes";
-import { PRACTICE_COURSES } from "../domain/practice-course";
+import { courseHref, selectedPracticeHref } from "./course-routes";
+import {
+  PRACTICE_COURSES,
+  type CoursePracticeSubject,
+} from "../domain/practice-course";
 import Link from "next/link";
 import type { RefObject } from "react";
 import { HomeNavigation } from "../../../app/home-navigation";
@@ -11,6 +14,7 @@ import styles from "./session-summary.module.scss";
 import type { PracticeSessionResult } from "./two-problem-session-state";
 import {
   packById,
+  SELECTED_PRACTICE_VERSION,
   packHref,
   packIdFromCompletedProblemIds,
   type CorePracticePlan,
@@ -36,6 +40,7 @@ type SessionSummaryProps = Readonly<{
   russianPracticeAvailable?: boolean;
   informaticsPracticeAvailable?: boolean;
   literaturePracticeAvailable?: boolean;
+  courseStartAvailability?: Readonly<Record<CoursePracticeSubject, boolean>>;
 }>;
 
 export function getPracticeRemainingText(
@@ -120,9 +125,11 @@ export function SessionSummary({
   russianPracticeAvailable,
   informaticsPracticeAvailable,
   literaturePracticeAvailable,
+  courseStartAvailability,
 }: SessionSummaryProps) {
   const course = plannedCourse(plan) ?? "mathematics";
   const overviewHref = courseHref(course);
+  const selected = plan?.version === SELECTED_PRACTICE_VERSION ? plan : null;
   const courseAvailable =
     course === "mathematics" ||
     (course === "russian"
@@ -197,30 +204,42 @@ export function SessionSummary({
   const nextPathPack = learningPath?.nextPackId
     ? packById(learningPath.nextPackId)
     : null;
+  const canContinue =
+    courseAvailable &&
+    (course === "mathematics" || courseStartAvailability?.[course]);
+  const continuation = !canContinue
+    ? null
+    : nextPathPack
+      ? { href: packHref(nextPathPack.id), label: "Продолжить путь" }
+      : completedPackId
+        ? { href: "/practice/choose", label: "Выбрать тренировку" }
+        : { href: overviewHref + "/practice", label: "Продолжить практику" };
   const sockResult = results.find(
     (result) =>
       result.problemId === "guaranteed-sock-pair" ||
       result.problemId === "parrots-guaranteed-colors",
   );
-  const reasoning = sockResult
-    ? (reasoningInterpretation ?? {
-        learnerLabel: "Как гарантировать результат",
-        progressGroup: null,
-        conclusion: "Пока рано сказать",
-      })
-    : null;
+  const reasoning =
+    !selected && sockResult
+      ? (reasoningInterpretation ?? {
+          learnerLabel: "Как гарантировать результат",
+          progressGroup: null,
+          conclusion: "Пока рано сказать",
+        })
+      : null;
   const tableResult = results.find(
     (result) =>
       result.problemId === "table-impossible-sums" ||
       result.problemId === "brothers-ages-products",
   );
-  const tableReasoning = tableResult
-    ? (tableInterpretation ?? {
-        learnerLabel: "Доказывать, что что-то невозможно",
-        progressGroup: null,
-        conclusion: "Пока рано сказать",
-      })
-    : null;
+  const tableReasoning =
+    !selected && tableResult
+      ? (tableInterpretation ?? {
+          learnerLabel: "Доказывать, что что-то невозможно",
+          progressGroup: null,
+          conclusion: "Пока рано сказать",
+        })
+      : null;
 
   return (
     <main className={styles.summary}>
@@ -230,6 +249,7 @@ export function SessionSummary({
           <header className={styles.header}>
             <p className={styles.eyebrow}>
               {PRACTICE_COURSES[course].label} · 5 класс
+              {selected && " · Самостоятельный выбор"}
             </p>
             <h1 ref={headingRef} tabIndex={-1}>
               {mode === "review"
@@ -237,6 +257,15 @@ export function SessionSummary({
                 : "Тренировка завершена"}
             </h1>
             <p className={styles.encouragement}>{encouragement}</p>
+            {continuation && (
+              <Link
+                className={styles.primary}
+                href={continuation.href}
+                prefetch={false}
+              >
+                {continuation.label}
+              </Link>
+            )}
             <p>
               Здесь только факты об этой тренировке — не оценка твоих
               способностей.
@@ -372,7 +401,10 @@ export function SessionSummary({
           >
             <h2>Что дальше</h2>
             {courseAvailable ? (
-              <Link className={styles.primary} href={overviewHref}>
+              <Link
+                className={continuation ? styles.secondary : styles.primary}
+                href={overviewHref}
+              >
                 К обзору курса
               </Link>
             ) : (
@@ -390,29 +422,35 @@ export function SessionSummary({
             >
               Прогресс {courseCopy[course].topic}
             </Link>
-            {completedPackId && nextPathPack ? (
+            {selected && courseAvailable && (
               <>
-                <p>
-                  Следующий ориентир пути — «{nextPathPack.name}». Это не оценка
-                  сложности или знаний.
-                </p>
+                {canContinue && (
+                  <Link
+                    className={styles.secondary}
+                    href={selectedPracticeHref(course, selected.problemIds[0])}
+                    prefetch={false}
+                  >
+                    Решить ещё раз
+                  </Link>
+                )}
                 <Link
                   className={styles.secondary}
-                  href={packHref(nextPathPack.id)}
+                  href={`${overviewHref}/catalog`}
                 >
-                  Продолжить путь
+                  Открыть каталог задач
                 </Link>
               </>
+            )}
+            {completedPackId && nextPathPack ? (
+              <p>
+                Следующий ориентир пути — «{nextPathPack.name}». Это не оценка
+                сложности или знаний.
+              </p>
             ) : completedPackId && learningPath?.allRecorded ? (
-              <>
-                <p>
-                  Во всех наборах пути есть сохранённое завершение. Можно
-                  выбрать любой набор и пройти его ещё раз.
-                </p>
-                <Link className={styles.secondary} href="/practice/choose">
-                  Выбрать тренировку
-                </Link>
-              </>
+              <p>
+                Во всех наборах пути есть сохранённое завершение. Можно выбрать
+                любой набор и пройти его ещё раз.
+              </p>
             ) : null}
             {courseAvailable ? (
               <Link className={styles.secondary} href="/">

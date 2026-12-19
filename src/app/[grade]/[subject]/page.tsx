@@ -1,3 +1,5 @@
+import Link from "next/link";
+import { courseHref } from "../../../modules/practice/ui/course-routes";
 import { notFound } from "next/navigation";
 import {
   coursePracticeStartEnabled,
@@ -29,6 +31,19 @@ export default async function CoursePage({
             canStart={coursePracticeStartEnabled(course)}
           />
         )}
+        <section
+          className={styles["next-action"]}
+          aria-labelledby="catalog-entry"
+        >
+          <h2 id="catalog-entry">Своя тренировка</h2>
+          <p>Выбери одну задачу по теме или вернись к уже решённой.</p>
+          <Link
+            className={styles.secondary}
+            href={`${courseHref(course)}/catalog`}
+          >
+            Открыть каталог задач
+          </Link>
+        </section>
       </main>
     </>
   );

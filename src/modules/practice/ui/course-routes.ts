@@ -16,9 +16,17 @@ export function readCoursePath(pathname: string) {
     !course ||
     (section !== undefined &&
       section !== "practice" &&
+      section !== "catalog" &&
       section !== "progress" &&
       section !== "history")
   )
     return null;
   return { subject: course, section };
+}
+
+export function selectedPracticeHref(
+  subject: PracticeSubject,
+  problemId: string,
+) {
+  return `${courseHref(subject)}/practice?task=${encodeURIComponent(problemId)}`;
 }

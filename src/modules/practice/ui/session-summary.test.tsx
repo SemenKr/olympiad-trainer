@@ -7,6 +7,7 @@ import type {
   PracticeSummary,
 } from "../application/practice-state";
 import { SOCK_REASONING_CHECKPOINT_ID } from "../application/reasoning-checkpoint";
+import { LEARNING_PATH_V1 } from "../application/learning-path";
 import { SessionSummary } from "./session-summary";
 
 const problemTitle = "Совпадающие места";
@@ -62,6 +63,31 @@ describe("SessionSummary", () => {
     expect(markup).toContain('href="/practice/pack?pack=pack-j"');
     expect(markup).toContain("Продолжить путь");
     expect(markup).not.toMatch(/освоен|готов к следующему уровню/i);
+  });
+
+  it("offers the pack chooser when every Mathematics path pack has a recorded Finish", () => {
+    const markup = renderToStaticMarkup(
+      <SessionSummary
+        mode="pack"
+        completedPackIds={LEARNING_PATH_V1.map(({ packId }) => packId)}
+        results={[
+          "granddaughters-first",
+          "cutout-area-ratio",
+          "domino-placements",
+        ].map((problemId) => ({
+          problemId,
+          problemTitle: problemId,
+          summary: {
+            outcome: "no-valid-submissions",
+            validSubmissionCount: 0,
+            hintExposures: [],
+            solutionExposure: null,
+          },
+        }))}
+      />,
+    );
+    expect(markup).toContain('href="/practice/choose">Выбрать тренировку</a>');
+    expect(markup).not.toContain("Продолжить путь");
   });
 
   it.each(["core", "transfer", "exploration", "review"] as const)(
@@ -841,4 +867,55 @@ it("labels Review separately and never calls solution-exposed work unsupported",
   expect(summary).toContain("Посмотрено полное решение");
   expect(summary).not.toContain("Решено самостоятельно");
   expect(summary).not.toContain("Как гарантировать результат");
+});
+
+const openCourses = { russian: true, informatics: true, literature: true };
+
+it.each([
+  ["mathematics", "coinciding-seats"],
+  ["russian", "ru5-01"],
+  ["informatics", "inf5-01"],
+  ["literature", "lit5-04"],
+] as const)(
+  "offers explicit same-course continuation and repetition for selected %s",
+  (subject, task) => {
+    const markup = renderToStaticMarkup(
+      <SessionSummary
+        results={[]}
+        plan={{ version: 6, grade: 5, subject, problemIds: [task] }}
+        russianPracticeAvailable
+        informaticsPracticeAvailable
+        literaturePracticeAvailable
+        courseStartAvailability={openCourses}
+      />,
+    );
+    expect(markup).toContain("Самостоятельный выбор");
+    expect(markup).toContain(
+      `href="/5/${subject}/practice">Продолжить практику</a>`,
+    );
+    expect(markup).toContain(
+      `href="/5/${subject}/practice?task=${task}">Решить ещё раз</a>`,
+    );
+  },
+);
+
+it("keeps navigation available while a course pauses new sessions", () => {
+  const markup = renderToStaticMarkup(
+    <SessionSummary
+      results={[]}
+      plan={{
+        version: 6,
+        grade: 5,
+        subject: "informatics",
+        problemIds: ["inf5-01"],
+      }}
+      informaticsPracticeAvailable
+      courseStartAvailability={{ ...openCourses, informatics: false }}
+    />,
+  );
+  expect(markup).toContain('href="/5/informatics">К обзору курса</a>');
+  expect(markup).toContain(
+    'href="/5/informatics/catalog">Открыть каталог задач</a>',
+  );
+  expect(markup).not.toContain("/5/informatics/practice");
 });

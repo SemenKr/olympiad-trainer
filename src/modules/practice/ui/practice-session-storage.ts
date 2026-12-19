@@ -4,7 +4,7 @@ import {
   isCoursePracticeSubject,
   type CoursePracticePlan,
   type CoursePracticePlanVersion,
-  type CoursePracticeSubject,
+  type PracticeSubject,
 } from "../domain/practice-course";
 import { isSupervisedCourseSubject } from "../domain/supervised-course-route";
 import { plannedCourse } from "./course-presentation";
@@ -47,6 +47,8 @@ import {
 import {
   completedEpisodeFacts,
   validateCorePracticePlan,
+  SELECTED_PRACTICE_VERSION,
+  type SelectedPracticePlan,
   type CorePracticePlan,
   PRACTICE_PACKS,
   packProblemIds,
@@ -85,6 +87,67 @@ const PRACTICE_SERVER_FINISH_REQUEST_KEY =
   "olympiad-trainer:practice-server-finish-request";
 const PRACTICE_SESSION_MUTATION_LOCK =
   "olympiad-trainer:practice-session-mutation";
+export const PRACTICE_EXPLANATION_CHECKPOINT_KEY =
+  "olympiad-trainer:practice-explanation-checkpoint";
+
+function explanationProblemIds(sessionId: string) {
+  if (typeof window === "undefined") return [];
+  const raw = parsedRaw(
+    window.localStorage.getItem(PRACTICE_EXPLANATION_CHECKPOINT_KEY),
+  );
+  return record(raw) &&
+    raw.sessionId === sessionId &&
+    Array.isArray(raw.problemIds)
+    ? raw.problemIds
+    : [];
+}
+
+export function practiceExplanationClosesCheckpoint(
+  sessionId: string,
+  problemId: string,
+) {
+  try {
+    return explanationProblemIds(sessionId).includes(problemId);
+  } catch {
+    return false;
+  }
+}
+
+export async function recordPracticeExplanationBeforeCheckpoint(
+  sessionId: string,
+  problemId: string,
+  storage?: Storage,
+) {
+  if (!navigator.locks?.request) return false;
+  const store = storage ?? captureLearnerStorage();
+  return withLocalIdentityRead(() =>
+    navigator.locks.request(
+      PRACTICE_SESSION_MUTATION_LOCK,
+      { mode: "exclusive" },
+      async () => {
+        await refreshCanonicalStorage(store, PRACTICE_SESSION_STORAGE_KEY);
+        const draft = validatePracticeSessionSnapshot(
+          parsedRaw(store.getItem(PRACTICE_SESSION_STORAGE_KEY)),
+        );
+        if (
+          !draft ||
+          "status" in draft ||
+          draft.sessionId !== sessionId ||
+          draft.problemIds[draft.activeProblemIndex] !== problemId
+        )
+          return false;
+        const problemIds = [
+          ...new Set([...explanationProblemIds(sessionId), problemId]),
+        ];
+        window.localStorage.setItem(
+          PRACTICE_EXPLANATION_CHECKPOINT_KEY,
+          JSON.stringify({ sessionId, problemIds }),
+        );
+        return explanationProblemIds(sessionId).includes(problemId);
+      },
+    ),
+  );
+}
 
 function withPracticeSessionLock<T>(
   operation: (draft: Storage) => T,
@@ -861,14 +924,30 @@ function knownProblem(id: unknown) {
 }
 
 function finishVersion(plan: CorePracticePlan | undefined) {
-  return isCoursePlanVersion(plan?.version) ? plan.version : 2;
+  return isCoursePlanVersion(plan?.version) ||
+    plan?.version === SELECTED_PRACTICE_VERSION
+    ? plan.version
+    : 2;
+}
+
+function finishContributions(
+  results: readonly PracticeSessionResult[],
+  plan: CorePracticePlan | undefined,
+) {
+  return plan?.version === SELECTED_PRACTICE_VERSION
+    ? []
+    : results
+        .map(getPracticeProgressContribution)
+        .filter((entry) => entry !== null);
 }
 
 type CourseStartIntent = Readonly<{
   sessionId: string;
   status: "starting";
   admissions?: true;
-  plan: Pick<CoursePracticePlan, "grade" | "policy" | "version" | "subject">;
+  plan:
+    | Pick<CoursePracticePlan, "grade" | "policy" | "version" | "subject">
+    | SelectedPracticePlan;
 }>;
 
 function courseStartIntent(value: unknown): CourseStartIntent | null {
@@ -879,7 +958,17 @@ function courseStartIntent(value: unknown): CourseStartIntent | null {
       : exactKeys(value, ["status", "sessionId", "plan"])) ||
     value.status !== "starting" ||
     !validSessionId(value.sessionId) ||
-    !record(value.plan) ||
+    !record(value.plan)
+  )
+    return null;
+  if (value.plan.version === SELECTED_PRACTICE_VERSION) {
+    return value.admissions === undefined &&
+      validateCorePracticePlan(value.plan)?.version ===
+        SELECTED_PRACTICE_VERSION
+      ? (value as CourseStartIntent)
+      : null;
+  }
+  if (
     !exactKeys(value.plan, ["version", "grade", "subject", "policy"]) ||
     !isCoursePracticeSubject(value.plan.subject) ||
     (value.admissions === true &&
@@ -895,16 +984,20 @@ function courseStartIntent(value: unknown): CourseStartIntent | null {
 function inspectPracticeTransition(store: Storage): {
   pending: boolean;
   startingCourse: boolean;
-  subject: "mathematics" | CoursePracticeSubject;
+  subject: PracticeSubject;
+  selectedProblemId?: string;
 } {
   const unfinished = parsedRaw(store.getItem(PRACTICE_SESSION_STORAGE_KEY));
   const pending =
     store.getItem(PRACTICE_SERVER_FINISH_REQUEST_KEY) !== null ||
     store.getItem(PRACTICE_PROGRESS_FINISH_PENDING_KEY) !== null;
+  const intent = courseStartIntent(unfinished);
   return {
     pending,
-    startingCourse:
-      isCanonicalStorage(store) && !!courseStartIntent(unfinished),
+    ...(intent?.plan.version === SELECTED_PRACTICE_VERSION
+      ? { selectedProblemId: intent.plan.problemIds[0] }
+      : {}),
+    startingCourse: isCanonicalStorage(store) && !!intent,
     subject:
       record(unfinished) &&
       record(unfinished.plan) &&
@@ -917,11 +1010,15 @@ function inspectPracticeTransition(store: Storage): {
 export type PracticeTransition = ReturnType<typeof inspectPracticeTransition>;
 
 export async function claimCoursePracticeStart(
-  subject: CoursePracticeSubject,
+  subject: PracticeSubject,
   storage?: Storage,
   admissions?: true,
+  selectedProblemId?: string,
 ) {
-  if (admissions && !isSupervisedCourseSubject(subject))
+  if (
+    admissions &&
+    (selectedProblemId !== undefined || !isSupervisedCourseSubject(subject))
+  )
     throw new Error("Invalid supervised Practice course.");
   const store = storage ?? captureLearnerStorage();
   if (!isCanonicalStorage(store))
@@ -942,22 +1039,43 @@ export async function claimCoursePracticeStart(
           throw new CanonicalPersistenceError("conflict");
         const raw = store.getItem(PRACTICE_SESSION_STORAGE_KEY);
         const existing = courseStartIntent(parsedRaw(raw));
-        if (existing?.plan.subject === subject)
+        if (
+          existing?.plan.subject === subject &&
+          (existing.plan.version === SELECTED_PRACTICE_VERSION
+            ? existing.plan.problemIds[0] === selectedProblemId
+            : selectedProblemId === undefined)
+        )
           return {
             sessionId: existing.sessionId,
             admissions: existing.admissions,
           };
         if (raw !== null) throw new CanonicalPersistenceError("conflict");
+        const plan =
+          selectedProblemId === undefined
+            ? isCoursePracticeSubject(subject) &&
+              ({
+                version: COURSE_PLAN_VERSIONS[subject],
+                grade: 5,
+                subject,
+                policy: 1,
+              } as const)
+            : validateCorePracticePlan({
+                version: SELECTED_PRACTICE_VERSION,
+                grade: 5,
+                subject,
+                problemIds: [selectedProblemId],
+              });
+        if (
+          !plan ||
+          !("subject" in plan) ||
+          ("problemIds" in plan && plan.version !== SELECTED_PRACTICE_VERSION)
+        )
+          throw new Error("Invalid Practice start.");
         const intent: CourseStartIntent = {
           status: "starting",
           sessionId: crypto.randomUUID(),
           ...(admissions && { admissions }),
-          plan: {
-            version: COURSE_PLAN_VERSIONS[subject],
-            grade: 5,
-            subject,
-            policy: 1,
-          },
+          plan,
         };
         await mutateCanonicalStorage(store, (draft, record) => {
           if (
@@ -981,7 +1099,7 @@ export async function cancelLocalCourseStart(
   cancel: (
     sessionId: string,
     owner: ReturnType<typeof currentLocalLearnerOwner>,
-    subject: CoursePracticeSubject,
+    subject: PracticeSubject,
   ) => Promise<void>,
 ) {
   const store = storage ?? captureLearnerStorage();
@@ -1534,6 +1652,24 @@ export async function savePracticeSessionSnapshot(
           )
         )
           return false;
+        if (
+          reasoningCheckpointObservation &&
+          practiceExplanationClosesCheckpoint(
+            session.sessionId,
+            snapshot.problemIds[snapshot.activeProblemIndex],
+          )
+        ) {
+          const current = validatePracticeSessionSnapshot(
+            parsedRaw(store.getItem(PRACTICE_SESSION_STORAGE_KEY)),
+          );
+          if (
+            !current ||
+            "status" in current ||
+            JSON.stringify(current.reasoningCheckpointObservation) !==
+              JSON.stringify(reasoningCheckpointObservation)
+          )
+            return false;
+        }
         const raw = JSON.stringify(snapshot);
         store.setItem(PRACTICE_SESSION_STORAGE_KEY, raw);
         return store.getItem(PRACTICE_SESSION_STORAGE_KEY) === raw;
@@ -1779,7 +1915,7 @@ type PendingPracticeProgressFinish = Readonly<{
 }>;
 
 export type ServerPracticeFinishPayload = Readonly<{
-  version?: 2 | CoursePracticePlanVersion;
+  version?: 2 | CoursePracticePlanVersion | typeof SELECTED_PRACTICE_VERSION;
   sessionId: string;
   contributions: readonly PracticeProgressContribution[];
   episodeMode?: CompletedPracticeEpisodeMode;
@@ -1825,7 +1961,9 @@ function readServerPracticeFinishRequest(
       !record(value) ||
       !exactKeys(value, requestKeys) ||
       (Object.hasOwn(value, "version") &&
-        ((value.version !== 2 && !isCoursePlanVersion(value.version)) ||
+        ((value.version !== 2 &&
+          value.version !== SELECTED_PRACTICE_VERSION &&
+          !isCoursePlanVersion(value.version)) ||
           Object.hasOwn(value, "adaptiveFacts") ||
           !Object.hasOwn(value, "episodeMode"))) ||
       !validSessionId(value.sessionId) ||
@@ -1886,9 +2024,7 @@ function readServerPracticeFinishRequest(
             restoreAnswerState(unfinished),
             results,
           );
-    const contributions = results
-      .map(getPracticeProgressContribution)
-      .filter((entry) => entry !== null);
+    const contributions = finishContributions(results, corePlanOf(unfinished));
     const adaptiveFacts = adaptiveFinishFacts(unfinished, results);
     const mode = "mode" in unfinished ? unfinished.mode : "core";
     const expectedEpisode = completedEpisodeFacts(
@@ -2494,9 +2630,10 @@ async function completeCanonicalPracticeSession(
               session.mode === "review" ? "review" : undefined,
               corePlanOf(session),
             );
-            const contributions = results
-              .map(getPracticeProgressContribution)
-              .filter((x) => x !== null);
+            const contributions = finishContributions(
+              results,
+              corePlanOf(session),
+            );
             const episodeMode = "mode" in session ? session.mode : "core";
             const episodeFacts = completedEpisodeFacts(
               results,
@@ -2660,9 +2797,7 @@ export async function completeServerBackedPracticeSession(
           results,
         );
         const before = readPracticeFinishValues(store);
-        const contributions = results
-          .map(getPracticeProgressContribution)
-          .filter((entry) => entry !== null);
+        const contributions = finishContributions(results, corePlanOf(session));
         const episodeMode = "mode" in session ? session.mode : "core";
         const episodeFacts = completedEpisodeFacts(
           results,
