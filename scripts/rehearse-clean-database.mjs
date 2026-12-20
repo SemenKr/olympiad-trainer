@@ -84,6 +84,7 @@ try {
   await runtime.query("SELECT id FROM learners WHERE id=$1 FOR UPDATE", [
     learner,
   ]);
+  await runtime.query("SELECT set_config('ot.finish_protocol', '1', true)");
   await runtime.query(
     "INSERT INTO practice_finish_receipts(learner_id, session_id, contribution_hash) VALUES($1,$2,$3)",
     [learner, session, "a".repeat(64)],

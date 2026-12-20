@@ -1,3 +1,4 @@
+import { FINISH_PROTOCOL } from "./finish-protocol";
 import "server-only";
 
 import {
@@ -724,6 +725,9 @@ export async function persistFinishContributions(
         );
       return award ?? null;
     }
+    await tx.execute(
+      sql`SELECT set_config('ot.finish_protocol', ${String(FINISH_PROTOCOL)}, true)`,
+    );
     if (
       completedPackId &&
       isMathBatchAPack(completedPackId) &&

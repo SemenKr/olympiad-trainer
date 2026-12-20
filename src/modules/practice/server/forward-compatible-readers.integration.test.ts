@@ -28,6 +28,7 @@ beforeAll(async () => {
   await client.query(`CREATE SCHEMA "${schema}"`);
   await client.query(`SET search_path TO "${schema}"`);
   await migrateTestSchema(client, { contract: true });
+  await client.query("SET ot.finish_protocol = '1'");
   // This disposable fixture also admits malformed receipts for strict-reader
   // tests. Migration 0023 separately verifies the actual SQL format bound.
   await client.query(`ALTER TABLE practice_finish_receipts
