@@ -49,6 +49,7 @@ describe.skipIf(!testUrl)(
         "0013_learner_recovery_credentials.sql",
         "0014_adaptive_target_usage.sql",
         "0025_practice_courses.sql",
+        "0029_practice_task_xp.sql",
       ];
       for (const name of names)
         await client.query(await readFile(`db/migrations/${name}`, "utf8"));

@@ -68,10 +68,10 @@ describe("Summary and Progress hierarchy", () => {
     expect(journey.textContent).toContain("Уровень пути 2 · В движении");
     expect(journey.textContent).not.toContain("50 XP практики");
     expect(journey.textContent).toContain(
-      "XP показывает участие, а не уровень знаний.",
+      "XP — награда за решения. Повтор задачи приносит только прибавку к лучшей награде.",
     );
     expect(journey.textContent).toContain(
-      "Уровень пути и медали тоже показывают участие.",
+      "Уровень пути и медали отражают накопленные XP.",
     );
     for (const section of [journey, sidebar]) {
       expect(section.textContent).not.toContain("Решено самостоятельно");
@@ -170,9 +170,7 @@ describe("Summary and Progress hierarchy", () => {
         ).toBe("Выбрать тренировку");
         expect(container.querySelector('a[href="/"]')).not.toBeNull();
         expect(container.textContent).toContain("70 XP");
-        expect(container.textContent).toContain(
-          "XP отмечает практику, а не уровень знаний.",
-        );
+        expect(container.textContent).toContain("XP — награда за решения.");
         expect(
           container.querySelector('a[href="/practice/review"]') !== null,
         ).toBe(available === true);

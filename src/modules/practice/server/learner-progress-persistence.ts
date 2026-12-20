@@ -82,6 +82,8 @@ import {
 import type { LearnerProgressInterpretation } from "../application/reasoning-checkpoint";
 import {
   calculatePracticeJourneyFinish,
+  calculatePracticeTaskAwards,
+  PRACTICE_XP_PER_PROBLEM,
   type PracticeJourneyFinish,
 } from "../application/practice-journey";
 import {
@@ -813,6 +815,59 @@ export async function persistFinishContributions(
         })
         .where(eq(learners.id, learnerId));
     }
+    let journeyFinish: PracticeJourneyFinish | null = null;
+    if (completedEpisode) {
+      const priorAwards = await tx
+        .select({
+          earnedXp: practiceJourneyAwards.earnedXp,
+          taskDetails: practiceJourneyAwards.taskDetails,
+        })
+        .from(practiceJourneyAwards)
+        .where(eq(practiceJourneyAwards.learnerId, learnerId));
+      const previousTotalXp = priorAwards.reduce(
+        (total, award) => total + award.earnedXp,
+        0,
+      );
+      const priorXp = new Map<string, number>();
+      for (const { taskDetails } of priorAwards) {
+        if (taskDetails?.subject !== subject) continue;
+        for (const { problemId, xp } of taskDetails.awards)
+          priorXp.set(problemId, (priorXp.get(problemId) ?? 0) + xp);
+      }
+      for (const { taskDetails } of priorAwards) {
+        if (taskDetails?.subject !== subject) continue;
+        for (const problemId of taskDetails.legacyCaps)
+          priorXp.set(problemId, PRACTICE_XP_PER_PROBLEM);
+      }
+      // Snapshot confidently attributed old awards before this Finish may prune
+      // their source episodes. The snapshot is separate from newly earned XP.
+      const hasUnattributedAwards = priorAwards.some(
+        ({ earnedXp, taskDetails }) => earnedXp > 0 && taskDetails === null,
+      );
+      const legacyCaps = hasUnattributedAwards
+        ? (await readLegacyTaskXp(tx, learnerId, subject)).filter(
+            (id) => priorXp.get(id) !== PRACTICE_XP_PER_PROBLEM,
+          )
+        : [];
+      for (const id of legacyCaps) priorXp.set(id, PRACTICE_XP_PER_PROBLEM);
+      const awards = calculatePracticeTaskAwards(
+        completedEpisode.facts,
+        priorXp,
+        selectedReservation && selectedReservation.activity.hints > 0
+          ? selectedReservation.plan.problemIds[0]
+          : undefined,
+      );
+      journeyFinish = calculatePracticeJourneyFinish(
+        awards.reduce((total, award) => total + award.xp, 0),
+        previousTotalXp,
+      );
+      await tx.insert(practiceJourneyAwards).values({
+        learnerId,
+        sessionId,
+        ...journeyFinish,
+        taskDetails: { subject, awards, legacyCaps },
+      });
+    }
     if (completedEpisode && !selectedFinish) {
       await tx.insert(practiceCompletedEpisodes).values({
         learnerId,
@@ -832,36 +887,6 @@ export async function persistFinishContributions(
           AND coalesce(subject, 'mathematics') = ${subject}
           ORDER BY completed_at DESC, session_id DESC OFFSET 50
         )`);
-    }
-    let journeyFinish: PracticeJourneyFinish | null = null;
-    if (completedEpisode) {
-      const priorAwards = await tx
-        .select({ earnedXp: practiceJourneyAwards.earnedXp })
-        .from(practiceJourneyAwards)
-        .where(eq(practiceJourneyAwards.learnerId, learnerId));
-      const previousTotalXp = priorAwards.reduce(
-        (total, award) => total + award.earnedXp,
-        0,
-      );
-      const alreadyAwarded =
-        selectedFinish &&
-        (await hasSelectedTaskXp(
-          tx,
-          learnerId,
-          subject,
-          completedEpisode.facts.problems[0].problemId,
-        ));
-      journeyFinish = alreadyAwarded
-        ? { earnedXp: 0, totalXp: previousTotalXp, newlyReachedMilestone: null }
-        : calculatePracticeJourneyFinish(
-            completedEpisode.facts,
-            previousTotalXp,
-          );
-      await tx.insert(practiceJourneyAwards).values({
-        learnerId,
-        sessionId,
-        ...journeyFinish,
-      });
     }
     if (selectedFinish) {
       await tx.insert(practiceSelectedReceipts).values({
@@ -1276,34 +1301,67 @@ async function findSelectedReceipt(
   return receipt;
 }
 const selectedSubject = sql`${practiceSelectedReceipts.episodeFacts}->'plan'->>'subject'`;
-const selectedProblem = sql`${practiceSelectedReceipts.episodeFacts}->'plan'->'problemIds'->>0`;
 
-async function hasSelectedTaskXp(
+async function readLegacyTaskXp(
   tx: LearnerTransaction,
   learnerId: string,
   subject: PracticeSubject,
-  problemId: string,
 ) {
-  const [award] = await tx
-    .select({ sessionId: practiceJourneyAwards.sessionId })
-    .from(practiceSelectedReceipts)
-    .innerJoin(
-      practiceJourneyAwards,
+  const rows = await tx
+    .select({
+      amount: practiceJourneyAwards.earnedXp,
+      mode: practiceCompletedEpisodes.mode,
+      episode: practiceCompletedEpisodes.episodeFacts,
+      selected: practiceSelectedReceipts.episodeFacts,
+    })
+    .from(practiceJourneyAwards)
+    .leftJoin(
+      practiceCompletedEpisodes,
       and(
-        eq(practiceJourneyAwards.learnerId, practiceSelectedReceipts.learnerId),
-        eq(practiceJourneyAwards.sessionId, practiceSelectedReceipts.sessionId),
+        eq(
+          practiceCompletedEpisodes.learnerId,
+          practiceJourneyAwards.learnerId,
+        ),
+        eq(
+          practiceCompletedEpisodes.sessionId,
+          practiceJourneyAwards.sessionId,
+        ),
+      ),
+    )
+    .leftJoin(
+      practiceSelectedReceipts,
+      and(
+        eq(practiceSelectedReceipts.learnerId, practiceJourneyAwards.learnerId),
+        eq(practiceSelectedReceipts.sessionId, practiceJourneyAwards.sessionId),
       ),
     )
     .where(
       and(
-        eq(practiceSelectedReceipts.learnerId, learnerId),
-        sql`${selectedSubject} = ${subject}`,
-        sql`${selectedProblem} = ${problemId}`,
+        eq(practiceJourneyAwards.learnerId, learnerId),
+        sql`${practiceJourneyAwards.taskDetails} IS NULL`,
         sql`${practiceJourneyAwards.earnedXp} > 0`,
+        sql`((${practiceSelectedReceipts.episodeFacts}->'plan'->>'subject') = ${subject}
+          OR (${practiceCompletedEpisodes.sessionId} IS NOT NULL
+            AND coalesce(${practiceCompletedEpisodes.subject}, 'mathematics') = ${subject}))`,
       ),
-    )
-    .limit(1);
-  return !!award;
+    );
+  const caps = new Set<string>();
+  for (const row of rows) {
+    if (row.selected && row.episode) continue;
+    const facts = row.selected
+      ? readSelectedEpisode(row.selected)
+      : validateCompletedEpisode(row.mode, row.episode);
+    if (!facts) continue;
+    const factSubject =
+      "version" in facts ? episodeCourse(facts) : facts.plan.subject;
+    if (factSubject !== subject) continue;
+    const paid = facts.problems.filter(
+      (problem) => problem.validSubmissionCount > 0 || problem.solutionExposed,
+    );
+    if (row.amount !== paid.length * PRACTICE_XP_PER_PROBLEM) continue;
+    for (const { problemId } of paid) caps.add(problemId);
+  }
+  return [...caps].sort();
 }
 
 async function readSelectedEpisodes(

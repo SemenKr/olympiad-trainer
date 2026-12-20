@@ -246,7 +246,7 @@ describe("server-owned Review boundary", () => {
     ).rejects.toThrow();
     expect(state.operations).toEqual([]);
   });
-  it("persists explicit server provenance and engagement award without evidence changes", async () => {
+  it("persists explicit server provenance and an outcome-based award without evidence changes", async () => {
     state.rows = [
       [learner],
       [],

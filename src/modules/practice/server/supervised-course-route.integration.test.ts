@@ -204,9 +204,9 @@ it.skipIf(!testUrl).each(routes)(
       finish(sessionId, plan, facts),
       finish(sessionId, plan, facts),
     ]);
-    expect(firstAck?.earnedXp).toBe(30);
+    expect(firstAck?.earnedXp).toBe(25);
     expect(replay).toEqual(firstAck);
-    expect(await readPracticeJourneyTotal(owner)).toBe(30);
+    expect(await readPracticeJourneyTotal(owner)).toBe(25);
     expect(await readRecentPracticeEpisodes(owner, subject)).toMatchObject([
       {
         problems: problems.map((problem, index) => ({

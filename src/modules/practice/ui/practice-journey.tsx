@@ -68,8 +68,7 @@ export function ProgressPracticeJourney({
     <section className={`${styles.journey} ${className ?? ""}`}>
       <JourneyLevelProgress totalXp={totalXp} />
       <p>
-        XP отмечает практику, а не уровень знаний. Уровни пути и медали тоже
-        показывают участие.
+        XP — награда за решения. Уровень пути и медали отражают накопленные XP.
       </p>
 
       <div className={styles.badges}>

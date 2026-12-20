@@ -200,7 +200,7 @@ describe.skipIf(!testUrl)(
         await readBoundCoursePracticePlan(owner, firstId, "informatics"),
       ).toEqual(first);
       expect(await replay()).toEqual(awarded);
-      expect(await readPracticeJourneyTotal(owner)).toBe(520);
+      expect(await readPracticeJourneyTotal(owner)).toBe(310);
       expect(await readRecentPracticeEpisodes(owner)).toHaveLength(0);
       expect(await readRecentPracticeEpisodes(owner, "russian")).toHaveLength(
         1,

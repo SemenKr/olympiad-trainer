@@ -21,7 +21,8 @@
     "0025_practice_courses.sql",
     "0026_informatics_practice.sql",
     "0027_literature_practice.sql",
-    "0028_selected_practice.sql"
+    "0028_selected_practice.sql",
+    "0029_practice_task_xp.sql"
   ],
   "expansion": [
     "0018_adaptive_compat_expand_basis.sql",

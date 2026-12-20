@@ -27,6 +27,74 @@ For persistence, migration, security, authentication or infrastructure changes, 
 
 P2 requires owner authorization for the additive [selected Practice migration](../04-architecture/server-backed-learner-persistence.md#selected-practice) before any P2 deployment. Apply migration 0028 separately from the build. An application rollback retains the new table. The P1 reader preserves version 6 browser state, and a P2 reader is required to reopen it.
 
+## Additive Production migrations on Neon
+
+Use the [P2 release record](../00-project/product-roadmap.md#p2-production-release) as the rehearsal and Production evidence for this procedure. Work from the exact owner-approved PR revision. Verify green CI, the expected base, the migration plan, and compatibility with the current Production reader on disposable PostgreSQL. Reserve each Production mutation for its explicit approval. Stop at any unexpected target, ledger, schema, or privilege result.
+
+1. **Identify the target.** Use the authenticated Neon CLI with an explicit project and branch on every command. The current canonical project is `cold-term-51552787`, its primary branch is `br-orange-hat-avwbh983`, and its direct endpoint is `ep-winter-meadow-avbe2kcf.c-11.us-east-1.aws.neon.tech`. Verify primary status, database `ot_learning`, its existing owner `ot_learning_owner`, and the endpoint against current release evidence. Check branch count, project usage and current plan limits before creating a recovery point.
+2. **Retrieve the existing credential privately.** From a local Node process, spawn the following Neon command with both output streams captured. The CLI can return a plain URI even with JSON output selected. Parse it in memory, reject unexpected query parameters and require the expected user, direct hostname, database, and `sslmode=verify-full`. Confirm authenticated owner identity, including database ownership, and verify the client TLS certificate and hostname. Use the client connection for TLS evidence because the backend view reports the backend connection. Print only allowlisted pass or fail fields. Keep the URI out of arguments, shell history, files, logs, Vercel and tool output.
+3. **Pin a fresh recovery point.** Use one expiring copy-on-write child of the canonical primary with no compute. On Free, verify the existing project has room for the branch and storage. Give it an explicit UTC expiry that covers the release and verification window, following the existing retention policy. Read back the branch ID, parent, parent LSN, expiry and ready state. Use that ID in `RELEASE_RECOVERY_POINT_ID`. Keep the branch available for recovery until expiry.
+4. **Run once.** Compare the live ledger to the reviewed pre-migration ledger and require the exact expected pending set. Check prerequisites and collect read-only preservation evidence over affected historical records and their privileges. From the verified checkout use the existing `node scripts/migrate-db.mjs` with the environment below. Pass the URI only through the runner child's environment, capture both output streams and report bounded outcomes. A failed or uncertain runner result stops the release. Inspect the ledger read-only before deciding whether any retry is safe.
+5. **Read back before merging.** Require the exact expected new ledger markers, schema and effective runtime privileges. Compare historical row evidence before and after. Account for ordinary learner activity when interpreting the comparison. After migration verification, reconfirm the Git gate and merge only under owner authorization. Verify the exact automatically deployed SHA, canonical alias and scoped runtime logs. Keep the verified rollback reader and recovery point available per the release plan.
+
+Use this read-only credential and identity check from the repository root with Node 24 and the existing Neon CLI profile. This captures every CLI output stream and prints only the result. For the runner, reuse the verified URI inside the controlled Node process as `DATABASE_MIGRATION_URL` in the runner child's environment. Invoke the runner only after verifying the exact pending migration set and recovery point.
+
+```sh
+node --input-type=module <<'NODE'
+import { spawnSync } from "node:child_process";
+import { checkServerIdentity } from "node:tls";
+import pg from "pg";
+
+const host = "ep-winter-meadow-avbe2kcf.c-11.us-east-1.aws.neon.tech";
+const result = spawnSync("neon", [
+  "connection-string", "br-orange-hat-avwbh983", "--project-id", "cold-term-51552787",
+  "--database-name", "ot_learning", "--role-name", "ot_learning_owner",
+  "--endpoint-type", "read_write", "--ssl", "verify-full",
+], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], timeout: 30000 });
+
+let client;
+try {
+  if (result.status !== 0) throw new Error();
+  const uri = new URL(result.stdout.trim());
+  if (uri.protocol !== "postgresql:" || uri.hostname !== host ||
+      (uri.port && uri.port !== "5432") || uri.pathname !== "/ot_learning" ||
+      uri.username !== "ot_learning_owner" || !uri.password || uri.hash ||
+      uri.searchParams.getAll("sslmode").join() !== "verify-full" ||
+      [...uri.searchParams.keys()].some((key) => !["sslmode", "channel_binding"].includes(key)))
+    throw new Error();
+  client = new pg.Client({ connectionString: uri.href, connectionTimeoutMillis: 10000 });
+  await client.connect();
+  const tls = client.connection.stream;
+  if (!tls.encrypted || !tls.authorized ||
+      checkServerIdentity(host, tls.getPeerCertificate())) throw new Error();
+  const { rows: [identity] } = await client.query(
+    `SELECT current_database() = 'ot_learning' AND current_user = 'ot_learning_owner'
+       AND session_user = current_user AND current_schema() = 'public'
+       AND EXISTS (SELECT FROM pg_database WHERE datname = current_database()
+                    AND datdba = current_user::regrole) AS verified`,
+  );
+  if (!identity.verified) throw new Error();
+  console.log("Production owner identity and TLS verified");
+} catch {
+  console.error("Production owner identity or TLS verification failed");
+  process.exitCode = 1;
+} finally {
+  await client?.end().catch(() => { process.exitCode = 1; });
+}
+NODE
+```
+
+Set an explicit RFC 3339 UTC `RECOVERY_EXPIRES_AT` after checking capacity.
+
+```sh
+neon branches create --project-id cold-term-51552787 \
+  --parent br-orange-hat-avwbh983 --name "pre-release-$(date -u +%Y%m%dT%H%M%SZ)" \
+  --no-compute --no-secrets --expires-at "${RECOVERY_EXPIRES_AT:?}" -o json
+neon branches get "${RELEASE_RECOVERY_POINT_ID:?}" --project-id cold-term-51552787 -o json
+```
+
+Set `MIGRATION_TARGET=production`, `MIGRATION_PHASE=expand`, `PRODUCTION_DATABASE_NAME=ot_learning`, and `PRODUCTION_DATABASE_HOST` to the pinned direct hostname. Inject `DATABASE_MIGRATION_URL` and the verified `RELEASE_RECOVERY_POINT_ID` into the runner child. The historical clean cutover below uses a different phase and requires separate authorization. For 0029, verify the nullable award detail column and unchanged XP totals and receipts before promotion. Require a compatible Finish writer at policy activation and pause Finish writes if rolling back to the P2 reader.
+
 ## Historical clean database cutover
 
 This record preserves the one-time migration and release procedure from integrated main `2008907`. Its manual staging, isolated database creation, and promotion steps apply to that cutover.

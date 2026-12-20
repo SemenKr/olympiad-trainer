@@ -143,7 +143,7 @@ it.skipIf(!testUrl)(
       );
     expect(pruned).toHaveLength(0);
     expect(await finish()).toEqual(receipt);
-    expect(await readPracticeJourneyTotal(owner)).toBe(530);
+    expect(await readPracticeJourneyTotal(owner)).toBe(310);
     expect(await readRecentPracticeEpisodes(owner, "literature")).toHaveLength(
       10,
     );

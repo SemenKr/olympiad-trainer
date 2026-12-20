@@ -1,3 +1,4 @@
+import type { PracticeTaskXpDetails } from "../application/practice-journey";
 import type { PracticeSubject } from "../domain/practice-course";
 import type { AdaptiveTargetId } from "../application/adaptive-recommendation";
 import { sql } from "drizzle-orm";
@@ -196,6 +197,7 @@ export const practiceJourneyAwards = pgTable(
       .references(() => learners.id),
     sessionId: uuid("session_id").notNull(),
     earnedXp: integer("earned_xp").notNull(),
+    taskDetails: jsonb("task_details").$type<PracticeTaskXpDetails>(),
     totalXp: integer("total_xp").notNull(),
     newlyReachedMilestone: text("newly_reached_milestone").$type<
       "Первый шаг" | "50 XP практики" | "100 XP практики" | null
