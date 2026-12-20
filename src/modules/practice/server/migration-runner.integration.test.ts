@@ -56,6 +56,7 @@ async function fixture(
       await client.query(await readFile(`db/migrations/${name}`, "utf8"));
       await client.query("INSERT INTO schema_migrations VALUES($1)", [name]);
     }
+    await client.query("SET ot.finish_protocol = '1'");
     const learnerId = randomUUID();
     await client.query(
       "INSERT INTO learners(id,anonymous_token_hash,guarantee_evidence,impossibility_evidence,enumeration_evidence,browser_credential_expires_at) VALUES($1,$2,$3,$4,$5,now()+interval '1 day')",
@@ -70,7 +71,7 @@ async function fixture(
     // Deliberately permissive startup settings must be overridden inside BEGIN.
     address.searchParams.set(
       "options",
-      `-c search_path=${schema} -c lock_timeout=0 -c statement_timeout=0`,
+      `-c search_path=${schema} -c ot.finish_protocol=1 -c lock_timeout=0 -c statement_timeout=0`,
     );
     await run({
       client,
@@ -426,7 +427,7 @@ describe.skipIf(!url)("atomic migration runner safety", () => {
                   capture: history === "0013" ? 2 : 1,
                 },
               ]);
-              expect(after.markers).toHaveLength(26);
+              expect(after.markers).toHaveLength(27);
               expect(await migrate(connectionString, app)).toMatchObject({
                 code: 0,
               });

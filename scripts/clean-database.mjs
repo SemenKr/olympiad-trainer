@@ -4,7 +4,8 @@ import { migrationTarget } from "./migration-target.mjs";
 
 const role = "ot_learning_runtime";
 const database = "ot_learning";
-const grants = {
+export const runtimeGrants = {
+  practice_finish_policy: "",
   learners: "SELECT INSERT UPDATE",
   practice_finish_receipts: "SELECT INSERT",
   practice_selected_receipts: "SELECT INSERT",
@@ -100,7 +101,7 @@ export async function grantRuntime(client) {
     REVOKE ALL ON SCHEMA public FROM PUBLIC;
     GRANT CONNECT ON DATABASE ot_learning TO ot_learning_runtime;
     GRANT USAGE ON SCHEMA public TO ot_learning_runtime`);
-  for (const [table, privileges] of Object.entries(grants)) {
+  for (const [table, privileges] of Object.entries(runtimeGrants)) {
     if (privileges)
       await client.query(
         `GRANT ${privileges.replaceAll(" ", ", ")} ON public.${table} TO ot_learning_runtime`,
@@ -161,11 +162,11 @@ export async function verifyCleanDatabase(env) {
       FROM pg_class c CROSS JOIN unnest(ARRAY['SELECT','INSERT','UPDATE','DELETE','TRUNCATE','REFERENCES','TRIGGER']) AS privilege
       WHERE relnamespace='public'::regnamespace AND relkind IN ('r','p')`);
     if (
-      permissions.rows.length !== Object.keys(grants).length * 7 ||
+      permissions.rows.length !== Object.keys(runtimeGrants).length * 7 ||
       permissions.rows.some(
         ({ relname, privilege, allowed }) =>
-          !Object.hasOwn(grants, relname) ||
-          allowed !== grants[relname].split(" ").includes(privilege),
+          !Object.hasOwn(runtimeGrants, relname) ||
+          allowed !== runtimeGrants[relname].split(" ").includes(privilege),
       )
     )
       throw new Error("Runtime privileges mismatch");

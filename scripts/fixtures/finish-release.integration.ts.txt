@@ -1,0 +1,85 @@
+import { randomUUID } from "node:crypto";
+import pg from "pg";
+import { expect, it, vi } from "vitest";
+import {
+  importLegacyProgress,
+  persistFinishContributions,
+} from "./learner-progress-persistence";
+import { CORE_PLAN_V1_PROBLEM_IDS } from "../application/completed-practice-episode";
+
+vi.mock("server-only", () => ({}));
+
+const mode = process.env.FINISH_RELEASE_REHEARSAL;
+const context = { learnerId: process.env.FINISH_RELEASE_LEARNER!, tokenHash: "release-fixture", generation: 0n };
+const oldSession = "db487ba2-54dd-4f49-a1e4-22489d0fd048";
+const nextSession = "fd53e5e2-2790-4b3f-8259-6bfbffa43da7";
+const ids = CORE_PLAN_V1_PROBLEM_IDS.slice(0, 3);
+const episode = {
+  mode: "core",
+  facts: {
+    version: 2,
+    plan: { version: 1, problemIds: ids },
+    problems: ids.map((problemId) => ({
+      problemId, outcome: "eventually-correct", skipped: false,
+      validSubmissionCount: 1,
+      hintLevelsExposed: [], solutionExposed: false, checkpoint: null,
+    })),
+  },
+};
+// The archived versions use their own validation and persistence implementation.
+const finish = (session: string) =>
+  persistFinishContributions(context, session, [], undefined, episode, 2);
+
+it.skipIf(!mode)("enforces the Finish release across archived writers", async () => {
+  const db = new pg.Client({ connectionString: process.env.FINISH_RELEASE_OWNER });
+  await db.connect();
+  try {
+    if (mode === "seed") {
+      await db.query(`INSERT INTO learners
+        (id, anonymous_token_hash, guarantee_evidence, impossibility_evidence, enumeration_evidence, browser_credential_expires_at)
+        VALUES ($1, $2, '{}', '{}', '{}', now()+interval '1 day')`, [context.learnerId, context.tokenHash]);
+      await importLegacyProgress(context, null);
+      expect(await finish(oldSession)).toMatchObject({ earnedXp: 30, totalXp: 30 });
+      return;
+    }
+    const replay = await finish(oldSession);
+    expect(replay).toMatchObject({ earnedXp: 30, totalXp: 30 });
+    if (mode === "activate") {
+      await expect(finish(nextSession)).rejects.toMatchObject({ cause: { code: "OT001" } });
+      await db.query("UPDATE practice_finish_policy SET paused=false, revision=revision+1");
+      const accepted = await finish(nextSession);
+      expect(accepted).toMatchObject({ earnedXp: 0, totalXp: 30 });
+      expect(await finish(nextSession)).toEqual(accepted);
+
+      const shared = new pg.Client({ connectionString: process.env.DATABASE_URL });
+      await shared.connect();
+      try {
+        await shared.query("BEGIN");
+        await shared.query("SELECT set_config('ot.finish_protocol', '1', true)");
+        const insert = () => shared.query(
+          "INSERT INTO practice_finish_receipts(learner_id, session_id, contribution_hash) VALUES ($1,$2,$3)",
+          [context.learnerId, randomUUID(), "fixture"],
+        );
+        await insert();
+        await db.query("SET lock_timeout='100ms'");
+        await expect(db.query("UPDATE practice_finish_policy SET active_protocol=2, revision=revision+1"))
+          .rejects.toMatchObject({ code: "55P03" });
+        await shared.query("COMMIT");
+        await expect(insert()).rejects.toMatchObject({ code: "OT001" });
+        await db.query("UPDATE practice_finish_policy SET active_protocol=2, revision=revision+1");
+        await shared.query("BEGIN");
+        await shared.query("SELECT set_config('ot.finish_protocol', '1', true)");
+        await expect(insert()).rejects.toMatchObject({ code: "OT001" });
+        await shared.query("ROLLBACK");
+        await db.query("UPDATE practice_finish_policy SET active_protocol=1, revision=revision+1");
+      } finally {
+        await shared.end();
+      }
+    } else {
+      await expect(finish(randomUUID())).rejects.toMatchObject({ cause: { code: "OT001" } });
+    }
+    expect(await finish(oldSession)).toEqual(replay);
+  } finally {
+    await db.end();
+  }
+});

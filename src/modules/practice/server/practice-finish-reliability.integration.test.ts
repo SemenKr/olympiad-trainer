@@ -1,6 +1,7 @@
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { and, eq } from "drizzle-orm";
+import pg from "pg";
 
 vi.mock("server-only", () => ({}));
 // This legacy Storage/real-DB fixture isolates the canonical existence check.
@@ -153,7 +154,10 @@ describe.skipIf(!testUrl)(
       },
     );
 
-    it.each(["lost-response", "local-write"])(
+    const retryCases = ["lost-response", "local-write"];
+    if (process.env.FINISH_RELEASE_REHEARSAL === "browser")
+      retryCases.push("release-pause");
+    it.each(retryCases)(
       "replays exact facts after %s, keeping one receipt, episode and XP award",
       async (failure) => {
         const id = await createTestLearner(
@@ -207,6 +211,21 @@ describe.skipIf(!testUrl)(
         expect(
           await createPracticeSessionSnapshot(session, answer, storage),
         ).toBe(true);
+        async function setPaused(paused: boolean) {
+          const owner = new pg.Client({
+            connectionString: process.env.FINISH_RELEASE_OWNER,
+          });
+          await owner.connect();
+          try {
+            await owner.query(
+              "UPDATE practice_finish_policy SET paused=$1, revision=revision+1",
+              [paused],
+            );
+          } finally {
+            await owner.end();
+          }
+        }
+        if (failure === "release-pause") await setPaused(true);
         const requests: ServerPracticeFinishPayload[] = [];
         let first = true;
         const persist = async (request: ServerPracticeFinishPayload) => {
@@ -249,9 +268,9 @@ describe.skipIf(!testUrl)(
             persist,
           ),
         ).toBe(
-          failure === "lost-response"
-            ? "outcome-unknown"
-            : "reconciliation-pending",
+          failure === "local-write"
+            ? "reconciliation-pending"
+            : "outcome-unknown",
         );
         const requestKey = "olympiad-trainer:practice-server-finish-request";
         const exactRequest = storage.getItem(requestKey);
@@ -273,7 +292,10 @@ describe.skipIf(!testUrl)(
                 eq(practiceFinishReceipts.sessionId, session.sessionId),
               ),
             );
-        expect(await receipt()).toHaveLength(1);
+        expect(await receipt()).toHaveLength(
+          failure === "release-pause" ? 0 : 1,
+        );
+        if (failure === "release-pause") await setPaused(false);
         expect(
           await completeServerBackedPracticeSession(
             session,

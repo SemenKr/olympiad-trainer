@@ -44,7 +44,7 @@ import {
   practiceReviewAssignments,
   practiceAdaptiveTargetUsage,
 } from "./progress-schema";
-import { and, eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 
 const testUrl = process.env.DATABASE_TEST_URL;
 
@@ -533,11 +533,14 @@ describe.skipIf(!testUrl)("PostgreSQL learner Progress", () => {
       .set({ ...legacy, taskDetails: null })
       .where(eq(practiceJourneyAwards.sessionId, legacyId));
     // An old session whose detailed episode was lost still contributes to total XP.
-    await db.insert(practiceJourneyAwards).values({
-      learnerId: id,
-      sessionId: randomUUID(),
-      earnedXp: 10,
-      totalXp: 30,
+    await db.transaction(async (tx) => {
+      await tx.execute(sql`SELECT set_config('ot.finish_protocol', '1', true)`);
+      await tx.insert(practiceJourneyAwards).values({
+        learnerId: id,
+        sessionId: randomUUID(),
+        earnedXp: 10,
+        totalXp: 30,
+      });
     });
     expect(await replay()).toEqual(legacy);
     const firstId = randomUUID();
@@ -822,12 +825,17 @@ describe.skipIf(!testUrl)("PostgreSQL learner Progress", () => {
     async (episodeMode) => {
       const id = await learner();
       await expect(
-        getProgressDb().insert(practiceFinishReceipts).values({
-          learnerId: id,
-          sessionId: randomUUID(),
-          contributionHash: "test",
-          episodeMode,
-          packId: "pack-a",
+        getProgressDb().transaction(async (tx) => {
+          await tx.execute(
+            sql`SELECT set_config('ot.finish_protocol', '1', true)`,
+          );
+          await tx.insert(practiceFinishReceipts).values({
+            learnerId: id,
+            sessionId: randomUUID(),
+            contributionHash: "test",
+            episodeMode,
+            packId: "pack-a",
+          });
         }),
       ).rejects.toThrow();
       expect(await readCompletedPackIds(learnerContext(id))).toEqual([]);

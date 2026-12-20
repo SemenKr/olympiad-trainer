@@ -1,6 +1,8 @@
 import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import pg from "pg";
+import { createHash } from "node:crypto";
+import assert from "node:assert/strict";
 import { migrationTarget } from "./migration-target.mjs";
 
 import { cleanTarget, grantRuntime, requireEmpty } from "./clean-database.mjs";
@@ -32,6 +34,70 @@ try {
   await client.query(
     "CREATE TABLE IF NOT EXISTS schema_migrations (name text PRIMARY KEY)",
   );
+  if (
+    !clean &&
+    process.env.MIGRATION_PHASE !== "contract" &&
+    (target === "production" ||
+      (target === "local" && process.env.RELEASE_MIGRATIONS))
+  ) {
+    const { before, pending } =
+      JSON.parse(process.env.RELEASE_MIGRATIONS ?? "null") ?? {};
+    assert(
+      Array.isArray(before) && Array.isArray(pending) && pending.length > 0,
+    );
+    if (target === "production") {
+      assert.equal(
+        (
+          await client.query(
+            "SELECT current_user = 'ot_learning_owner' AND session_user = current_user AS ok",
+          )
+        ).rows[0].ok,
+        true,
+      );
+    }
+    const ledger = async () =>
+      (
+        await client.query(
+          "SELECT name FROM public.schema_migrations ORDER BY name",
+        )
+      ).rows.map(({ name }) => name);
+    assert.deepEqual(await ledger(), before);
+    assert.deepEqual(
+      plan.base.filter((name) => !before.includes(name)),
+      pending.map(({ name }) => name),
+    );
+    for (const { name, digest } of pending) {
+      assert.match(name, /^\d{4}_[a-z0-9_]+\.sql$/);
+      const sql = await readFile(resolve("db/migrations", name), "utf8");
+      assert.equal(createHash("sha256").update(sql).digest("hex"), digest);
+      await client.query(sql);
+      if (name === "0030_finish_writer_compatibility.sql") {
+        const result = await client.query(
+          "UPDATE public.practice_finish_policy SET paused = true WHERE singleton AND revision = 0 AND active_protocol = 1",
+        );
+        assert.equal(result.rowCount, 1);
+      }
+      await client.query(
+        "INSERT INTO public.schema_migrations (name) VALUES ($1)",
+        [name],
+      );
+    }
+    assert.deepEqual(
+      await ledger(),
+      [...before, ...pending.map(({ name }) => name)].sort(),
+    );
+  } else {
+    await migrateHistory();
+  }
+  await client.query("COMMIT");
+} catch (error) {
+  await client.query("ROLLBACK");
+  throw error;
+} finally {
+  await client.end();
+}
+
+async function migrateHistory() {
   const superseded = await client.query(
     "SELECT 1 FROM schema_migrations WHERE name = '0014_adaptive_finish_problem_identity.sql'",
   );
@@ -73,12 +139,12 @@ try {
   const fullyContracted = await applied("0017_adaptive_compat_contract.sql");
   const shape = (
     await client.query(`SELECT
-      to_regclass('practice_adaptive_target_usage') IS NOT NULL AS ledger,
-      (SELECT count(*)::integer FROM information_schema.columns
-       WHERE table_schema=current_schema() AND table_name='learners'
-         AND column_name IN ('brothers_ages_attempted','brothers_ages_solution_exposed',
-           'parrots_attempted','parrots_solution_exposed','pages_attempted',
-           'pages_solution_exposed')) AS flags`)
+    to_regclass('practice_adaptive_target_usage') IS NOT NULL AS ledger,
+    (SELECT count(*)::integer FROM information_schema.columns
+     WHERE table_schema=current_schema() AND table_name='learners'
+       AND column_name IN ('brothers_ages_attempted','brothers_ages_solution_exposed',
+         'parrots_attempted','parrots_solution_exposed','pages_attempted',
+         'pages_solution_exposed')) AS flags`)
   ).rows[0];
   if ((contracted && expanded) || (legacyExpanded && correctedExpanded))
     throw new Error("Both adaptive schema histories are marked applied.");
@@ -135,10 +201,4 @@ try {
     throw new Error("MIGRATION_PHASE must be expand or contract.");
   }
   if (clean) await grantRuntime(client);
-  await client.query("COMMIT");
-} catch (error) {
-  await client.query("ROLLBACK");
-  throw error;
-} finally {
-  await client.end();
 }

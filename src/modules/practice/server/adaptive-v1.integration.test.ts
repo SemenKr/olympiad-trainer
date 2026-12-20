@@ -2,7 +2,7 @@ import { randomUUID, createHash } from "node:crypto";
 import pg from "pg";
 import { beforeAll, afterAll, describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
-import { eq, and } from "drizzle-orm";
+import { eq, and, sql } from "drizzle-orm";
 import {
   createTestLearner,
   learnerContext,
@@ -469,14 +469,17 @@ describe.skipIf(!testUrl)("Adaptive v1 PostgreSQL", () => {
     await persistFinishContributions(context, randomUUID(), sources);
     const before = await readAdaptiveRecommendation(context);
     for (const episodeMode of [null, "transfer"] as const)
-      await getProgressDb()
-        .insert(practiceFinishReceipts)
-        .values({
+      await getProgressDb().transaction(async (tx) => {
+        await tx.execute(
+          sql`SELECT set_config('ot.finish_protocol', '1', true)`,
+        );
+        await tx.insert(practiceFinishReceipts).values({
           learnerId: context.learnerId,
           sessionId: randomUUID(),
           contributionHash: "0".repeat(64),
           episodeMode,
         });
+      });
     expect(await readAdaptiveRecommendation(context)).toEqual(before);
     expect(before.availability).toMatchObject({
       status: "recommendation",
@@ -507,14 +510,15 @@ describe.skipIf(!testUrl)("Adaptive v1 PostgreSQL", () => {
   it("Pack Finish opens exploration without producing capability evidence; Review receipt does not", async () => {
     const context = await learner();
     const before = await readLearnerProgress(context);
-    await getProgressDb()
-      .insert(practiceFinishReceipts)
-      .values({
+    await getProgressDb().transaction(async (tx) => {
+      await tx.execute(sql`SELECT set_config('ot.finish_protocol', '1', true)`);
+      await tx.insert(practiceFinishReceipts).values({
         learnerId: context.learnerId,
         sessionId: randomUUID(),
         contributionHash: "0".repeat(64),
         episodeMode: "review",
       });
+    });
     expect(
       (await readAdaptiveRecommendation(context)).availability.status,
     ).toBe("none");

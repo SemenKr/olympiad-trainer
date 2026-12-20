@@ -73,6 +73,8 @@ Anonymous Production smoke returned HTTP 200 for all four catalogs. Mathematics,
 
 Learner feedback showed that an unsuccessful attempt earned 10 XP under the original participation rule. The follow-up uses [outcome-sensitive XP](../04-architecture/practice-journey-v0.md) across all four courses and Practice modes. Rewards stay separate from mastery and recommendations. Deployment requires the additive 0029 migration via the [Production migration procedure](../05-development/production-release.md#additive-production-migrations-on-neon).
 
+**OT-RELEASE-HARDENING.** The adopted operator workflow and Finish compatibility gate are implemented on the release-hardening branch. Production adoption requires green PR CI, strict main protection and the one-time paused bootstrap. See the [bootstrap and rehearsal](../05-development/production-release.md#one-time-finish-bootstrap).
+
 ## P3 metadata and review backlog
 
 The [four-subject release record](../05-development/grade5-four-subject-release.md) documents the 412 released tasks and existing subject reviews. The [mathematics curriculum coverage](../02-research/grade5-curriculum-coverage-v1.md), [Russian practice bank](../02-research/grade5-russian-practice-bank.md), [informatics coverage](../02-research/grade5-informatics-olympiad-bank-v2/coverage.md) and [literature coverage](../02-research/grade5-literature-olympiad-bank-v2/coverage.md) record the current mappings and limits. The [content validator](../../src/modules/practice/server/content-validation.ts) checks structure and hint order. Difficulty calibration, explanatory quality and transfer require educational evidence.
